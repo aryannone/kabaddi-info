@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kabaddi Court Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Kabaddi explained interactively: a 3D court, rules, scoring, revival, achievements and the sport's development.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Tiro+Devanagari+Hindi&display=swap">
+<link rel="stylesheet" href="shared/base.css">
+<style>
+  /* Mixed layout: 3D court hero, then a single reading column with 2D interactives beside the text. */
+  .wrap { max-width: 1160px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+  .topbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .topbar .wrap { display: flex; align-items: center; gap: 1rem; height: 56px; }
+  .brand { font: 900 1.3rem/1 var(--f-display); letter-spacing: .06em; text-transform: uppercase; text-decoration: none; color: var(--ink); display: flex; gap: .5rem; align-items: baseline; }
+  .brand small { font: 400 1rem var(--f-deva); color: var(--clay); text-transform: none; letter-spacing: 0; }
+  .nav { display: flex; gap: .2rem; overflow-x: auto; scrollbar-width: none; margin-left: auto; min-width: 0; }
+  .nav a { font: 600 .72rem var(--f-mono); color: var(--muted); text-decoration: none; padding: .4rem .55rem; border-radius: 6px; white-space: nowrap; }
+  .nav a.on, .nav a:hover { color: var(--ink); background: var(--surface-2); }
+  .nav a b { color: var(--clay); }
+  .theme-btn { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; width: 34px; height: 34px; cursor: pointer; flex: none; }
+
+  .hero { padding-block: 2.5rem 1rem; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1.5rem; align-items: center; }
+  .hero h1 { font-size: clamp(4.5rem, 13vw, 9.5rem); line-height: .82; font-weight: 900; letter-spacing: -.005em; }
+  .hero .deva { font: 2.4rem/1 var(--f-deva); color: var(--clay); display: block; margin-top: .5rem; }
+  .hero .lede { font-size: 1.12rem; max-width: 40ch; margin-top: 1.1rem; }
+  .stage { position: relative; height: clamp(340px, 52vw, 560px); border-radius: 18px; overflow: hidden; background: radial-gradient(ellipse at 50% 60%, var(--surface) 0%, var(--bg) 70%); }
+  .stage-ui { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; gap: .4rem; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; pointer-events: none; }
+  .stage-ui > * { pointer-events: auto; }
+  .stage-info { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: .55rem .75rem; font-size: .86rem; max-width: 330px; box-shadow: var(--shadow); }
+  .stage-hint { position: absolute; top: 12px; left: 12px; font: 600 .68rem var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); background: var(--surface); padding: .3rem .55rem; border-radius: 6px; border: 1px solid var(--line); }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-block: 1.5rem 0; }
+  .stats div { background: var(--surface); padding: .9rem 1rem; display: grid; gap: .15rem; }
+  .stats b { font: 800 1.9rem/1 var(--f-display); font-variant-numeric: tabular-nums; }
+  .stats span { font-size: .8rem; color: var(--muted); }
+
+  section.chap { padding-block: clamp(3rem, 7vw, 5.5rem); border-top: 1px solid var(--line); scroll-margin-top: 60px; }
+  .chap-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(1.5rem, 4vw, 3.5rem); align-items: start; }
+  .chap-text { display: grid; gap: 1.2rem; position: sticky; top: 80px; }
+  .chap-side { display: grid; gap: 1rem; min-width: 0; }
+  .chap.full .chap-grid { grid-template-columns: 1fr; }
+  .chap.full .chap-text { position: static; max-width: 70ch; }
+  .band { background: var(--surface-2); }
+  .conclusion { padding-block: 4rem; display: grid; gap: 1.2rem; max-width: 70ch; }
+  .conclusion p.big { font-size: clamp(1.2rem, 2.5vw, 1.5rem); line-height: 1.45; }
+  .fact { border-left: 4px solid var(--saffron); padding: .6rem 1rem; background: var(--surface); border-radius: 0 8px 8px 0; }
+  ol.refs { display: grid; gap: .35rem; padding-left: 1.3rem; font-size: .88rem; color: var(--muted); columns: 2 320px; }
+  ol.refs li { break-inside: avoid; margin-bottom: .35rem; }
+  footer { padding-block: 2rem 3rem; color: var(--muted); font-size: .82rem; border-top: 1px solid var(--line); }
+  .switch { display: inline-flex; gap: .4rem; align-items: center; }
+
+  @media (max-width: 860px) {
+    .hero, .chap-grid { grid-template-columns: 1fr; }
+    .chap-text { position: static; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .stage { height: 440px; }
+    .nav { display: none; }
+    .theme-btn { margin-left: auto; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar"><div class="wrap">
+  <a class="brand" href="#top">Kabaddi <small>कबड्डी</small></a>
+  <nav class="nav" id="nav" aria-label="Sections"></nav>
+  <button class="theme-btn" id="themeBtn" type="button" aria-label="Toggle light or dark theme">◐</button>
+</div></header>
+
+<main id="top">
+  <div class="wrap">
+    <div class="hero">
+      <div>
+        <span class="eyebrow" id="heroEyebrow"></span>
+        <h1 id="heroTitle"></h1>
+        <span class="deva" id="heroDeva" lang="hi"></span>
+        <p class="lede" id="heroLede"></p>
+        <div class="raid-row" style="margin-top:1.4rem">
+          <button class="btn primary" type="button" id="heroRaid">Watch a raid</button>
+          <a class="btn" href="#what" style="text-decoration:none">Start the guide</a>
+        </div>
+      </div>
+      <div class="stage" id="stage">
+        <span class="stage-hint">Drag to rotate · tap the court</span>
+        <div class="stage-ui">
+          <div class="stage-info" id="stageInfo"><b>Senior men's court.</b> Tap any line or zone to learn what it does.</div>
+          <div class="seg" role="group" aria-label="Camera">
+            <button type="button" data-v="hero" aria-pressed="true">3D</button>
+            <button type="button" data-v="top" aria-pressed="false">Top</button>
+            <button type="button" data-v="low" aria-pressed="false">Low</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="stats" id="stats"></div>
+  </div>
+
+  <div id="chapters"></div>
+
+  <div class="wrap">
+    <div class="conclusion" id="conclusion"></div>
+  </div>
+</main>
+<footer><div class="wrap" style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap">
+  <span>Compiled from IKF / AKFI rulebooks, IOC records and the 2026 Kabaddi development report.</span>
+  <span class="switch">Other version: <a href="full-3d.html">Full 3D experience →</a></span>
+</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="shared/content.js"></script>
+<script src="shared/widgets.js"></script>
+<script src="shared/court3d.js"></script>
+<script>
+(function () {
+  const KB = window.KB, W = window.KBW, $ = (s, r = document) => r.querySelector(s);
+
+  // theme toggle (remembered per viewer)
+  const root = document.documentElement;
+  try { const t = localStorage.getItem("kb-theme"); if (t) root.dataset.theme = t; } catch (e) {}
+  $("#themeBtn").addEventListener("click", () => {
+    const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+    try { localStorage.setItem("kb-theme", root.dataset.theme); } catch (e) {}
+  });
+
+  // hero
+  $("#heroEyebrow").textContent = KB.hero.eyebrow;
+  $("#heroTitle").textContent = KB.hero.title;
+  $("#heroDeva").textContent = KB.hero.deva;
+  $("#heroLede").textContent = KB.hero.lede;
+  $("#stats").innerHTML = KB.hero.stats.map((s) => `<div><b>${s.v}</b><span>${s.l}</span></div>`).join("");
+
+  // 3D stage
+  let court = null;
+  if (window.THREE) {
+    court = KB3D.create($("#stage"), {
+      view: "hero", autoRotate: true, clickZones: true, lockTouch: false,
+      onZone: (z) => { $("#stageInfo").innerHTML = z ? `<b>${KB.zones[z][0]}.</b> ${KB.zones[z][1]}` : "<b>Senior men's court.</b> Tap any line or zone to learn what it does."; }
+    });
+    document.querySelectorAll("#stage [data-v]").forEach((b) => b.addEventListener("click", () => {
+      document.querySelectorAll("#stage [data-v]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+      court.resetUser(); court.setView(b.dataset.v); court.setAutoRotate(b.dataset.v === "hero"); court.setLabels(b.dataset.v !== "hero");
+    }));
+    let n = 0;
+    $("#heroRaid").addEventListener("click", async () => {
+      if (court.busy) return;
+      const scen = [{ touches: 1 }, { touches: 2, bonus: true }, { touches: 1, tackled: true }][n++ % 3];
+      $("#stageInfo").innerHTML = scen.tackled ? "<b>Tackle!</b> The defenders stop the raider from getting back: 1 point to the defence." : `<b>Raid:</b> ${scen.touches} touch${scen.touches > 1 ? "es" : ""}${scen.bonus ? " plus the bonus line" : ""}. The raider must get back across the mid-line while still chanting.`;
+      await court.playRaid({ team: "A", ...scen });
+      setTimeout(() => court.sync({ A: [], B: [] }), 700);
+    });
+  } else {
+    $("#stage").innerHTML = `<div class="tbl-wrap" style="padding:1rem" id="fallbackCourt"></div>`;
+    W.courtSVG($("#fallbackCourt"));
+  }
+
+  // chapters
+  const layout = {
+    what:     (side, s) => { side.innerHTML = `<div class="widget"><div class="widget-title"><span>Match format</span></div>
+                <div class="tbl-wrap"><table class="tbl"><tbody>
+                <tr><th>Squad</th><td class="mono">12 players</td></tr><tr><th>On court</th><td class="mono">7 per side</td></tr>
+                <tr><th>Substitutes</th><td class="mono">up to 5</td></tr><tr><th>Duration</th><td class="mono">2 × 20 min + 5 min break</td></tr>
+                <tr><th>Time-outs</th><td class="mono">2 × 30 s per team, per half</td></tr><tr><th>Surface (elite)</th><td>Indoor synthetic foam mats</td></tr></tbody></table></div></div>`;
+                const tl = W.h(`<div class="widget"></div>`); side.appendChild(tl);
+                tl.innerHTML = `<div class="widget-title"><span>From village ground to Asian Games</span></div>
+                <div class="record">${[[1936, "Demonstrated at the Berlin Olympics"], [1951, "Asian Games demonstration"], [1982, "Asian Games demonstration"], [1990, "Permanent medal sport, Beijing Asian Games"]].map(([y, t]) => `<div style="grid-template-columns:3.4rem 1fr"><span class="mono">${y}</span><span>${t}</span></div>`).join("")}</div>`; },
+    roles:    (side) => { const w = W.h(`<div class="widget"></div>`); side.appendChild(w); W.scoreSim(w); },
+    court:    (side) => { const w = W.h(`<div class="widget"></div>`); side.appendChild(w); W.courtSVG(w, { onZone: (z) => court && court.highlight(z) });
+                side.insertAdjacentHTML("beforeend", `<div class="widget"><div class="widget-title"><span>Dimensions by category</span><span>metres</span></div><div class="tbl-wrap"><table class="tbl mono"><thead><tr><th></th><th>Men</th><th>Women</th><th>Sub-junior</th></tr></thead><tbody>
+                <tr><td>Total incl. lobbies</td><td>13 × 10</td><td>12 × 8</td><td>11 × 8</td></tr><tr><td>Each half</td><td>6.5 × 10</td><td>6 × 8</td><td>5.5 × 8</td></tr>
+                <tr><td>Mid → Baulk</td><td>3.75</td><td>3.00</td><td>3.00</td></tr><tr><td>Baulk → Bonus</td><td>1.00</td><td>1.00</td><td>1.00</td></tr>
+                <tr><td>Bonus → End</td><td>1.75</td><td>2.00</td><td>1.50</td></tr><tr><td>Sitting block</td><td>8 × 1</td><td>6 × 1</td><td>6 × 1</td></tr></tbody></table></div></div>`); },
+    cant:     (side) => { const w = W.h(`<div class="widget"></div>`); side.appendChild(w); W.cantGame(w); },
+    scoring:  (side, s) => { side.innerHTML = `<div class="widget"><div class="widget-title"><span>Scoring at a glance</span></div>${W.scoringTable(s)}</div>`;
+                side.insertAdjacentHTML("beforeend", `<p class="note">Try these rules in the <a href="#roles">scoreboard simulator</a>: touch 3 defenders for a Super Raid, or tackle with 3 or fewer defenders left for a Super Tackle.</p>`); },
+    revival:  (side) => { const w = W.h(`<div class="widget"></div>`); side.appendChild(w); W.revivalDemo(w); },
+    allout:   (side) => { const w = W.h(`<div class="widget"></div>`); side.appendChild(w); W.allOutDemo(w); },
+    fouls:    (side, s) => W.fouls(side, s),
+    achievements: (side, s) => W.achievements(side, s),
+    ipl:      (side, s) => W.ipl(side, s),
+    contributors: (side, s) => W.contributors(side, s),
+    women:    (side, s) => W.women(side, s),
+    strategies: (side, s) => W.strategies(side, s)
+  };
+  const intro = {
+    ipl: "Kabaddi is one of India's traditional sports, but it hasn't reached the commercial popularity or audience of the Indian Premier League. Here are the six reasons, side by side.",
+    contributors: "Federations, players, coaches, organisers and the professional league turned kabaddi from a village game into an organised competitive sport.",
+    fouls: "Kabaddi is physical, but players must follow the rules to keep the game fair and safe. Tap a violation to see what it means."
+  };
+  const host = $("#chapters");
+  KB.sections.forEach((s, i) => {
+    const el = W.h(`<section class="chap ${i % 2 ? "band" : ""}" id="${s.id}"><div class="wrap"><div class="chap-grid">
+      <div class="chap-text">${W.head(s)}${intro[s.id] ? `<p>${intro[s.id]}</p>` : ""}${W.points(s)}${W.more(s, s.n >= 10 ? "Read the conclusion" : "Read the full rules")}</div>
+      <div class="chap-side"></div></div></div></section>`);
+    host.appendChild(el);
+    layout[s.id] && layout[s.id]($(".chap-side", el), s);
+  });
+
+  $("#conclusion").innerHTML = `<span class="eyebrow">Overall conclusion</span><h2>A heritage sport with a big future</h2><p class="big">${KB.conclusion.text}</p>
+    <div class="fact"><b>Important fact:</b> ${KB.conclusion.fact}</div>
+    <h3 style="margin-top:1.5rem">References &amp; sources</h3>${W.refs()}`;
+
+  // nav + scrollspy
+  const nav = $("#nav");
+  nav.innerHTML = KB.sections.map((s) => `<a href="#${s.id}"><b>${String(s.n).padStart(2, "0")}</b> ${s.title.split(/[:?]/)[0].replace("How Points Are Scored", "Scoring").replace("Court Layout & Dimensions", "Court").replace("Raiders vs. Defenders", "Raiders").replace("One Breath", "Cant").replace("Why Isn't Kabaddi as Popular as the IPL", "vs IPL").replace("Common Violations & Fouls", "Fouls").replace("The Revival System", "Revival").replace("The All-Out Rule", "All-Out").replace("Major Achievements", "Records").replace("Key Contributors", "Builders").replace("Women in Kabaddi", "Women").replace("Growing Kabaddi's Popularity", "Growth").replace("What is Kabaddi", "Origins")}</a>`).join("");
+  const links = [...nav.querySelectorAll("a")];
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) links.forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#" + e.target.id)); }), { rootMargin: "-45% 0px -50% 0px" });
+  document.querySelectorAll("section.chap").forEach((s) => io.observe(s));
+})();
+</script>
+</body>
+</html>

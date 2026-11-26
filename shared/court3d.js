@@ -1,0 +1,484 @@
+/* 3D kabaddi court built with three.js (global THREE, r128).
+   Units are metres: x runs along the 13 m length (mid-line at x = 0), z across the 10 m width. */
+(function () {
+  const HALF = 6.5, WIDTH = 10, INNER = 8, BAULK = 3.75, BONUS = 4.75, BLOCK_X = 9;
+
+  function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888"; }
+
+  function zoneAt(x, z) {
+    const ax = Math.abs(x), az = Math.abs(z);
+    if (ax < 0.28 && az <= 5.1) return "mid";
+    if (Math.abs(ax - BAULK) < 0.25 && az < INNER / 2) return "baulk";
+    if (Math.abs(ax - BONUS) < 0.25 && az < INNER / 2) return "bonus";
+    if (Math.abs(ax - HALF) < 0.25 && az <= 5.1) return "end";
+    if (ax < HALF && az >= INNER / 2 && az <= WIDTH / 2) return "lobby";
+    if (Math.abs(ax - BLOCK_X) < 0.75 && az < INNER / 2 + .3) return "block";
+    if (ax < HALF && az < INNER / 2) return "half";
+    return null;
+  }
+
+  /* home spots: a defensive arc in each half */
+  function homeSpot(team, n) {
+    const s = team === "A" ? -1 : 1;
+    const angles = [-62, -40, -18, 0, 18, 40, 62];
+    const a = (angles[n - 1] * Math.PI) / 180, r = 3.3;
+    return { x: s * (HALF - 0.4 - r * Math.cos(a)) , z: r * Math.sin(a) * 1.05 };
+  }
+  function seatSpot(team, idx) { const s = team === "A" ? -1 : 1; return { x: s * (BLOCK_X + 0.12), z: -3 + idx * 1.0 }; }
+
+  function create(container, opts = {}) {
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    container.appendChild(renderer.domElement);
+    renderer.domElement.style.display = "block";
+    renderer.domElement.style.touchAction = opts.lockTouch ? "none" : "pan-y";
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
+    const labelLayer = document.createElement("div");
+    Object.assign(labelLayer.style, { position: "absolute", inset: "0", pointerEvents: "none", overflow: "hidden" });
+    if (getComputedStyle(container).position === "static") container.style.position = "relative";
+    container.appendChild(labelLayer);
+
+    scene.add(new THREE.HemisphereLight(0xfff4e6, 0x6b4a33, 0.75));
+    const sun = new THREE.DirectionalLight(0xffffff, 0.85);
+    sun.position.set(-8, 18, 10); sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 10, bottom: -10, near: 1, far: 50 });
+    sun.shadow.bias = -0.0005;
+    scene.add(sun);
+
+    const C = () => ({ mat: cssVar("--mat"), clay: cssVar("--clay"), indigo: cssVar("--indigo"), saffron: cssVar("--saffron"), gold: cssVar("--gold"), ground: cssVar("--surface-2"), block: cssVar("--surface"), ink: cssVar("--ink") });
+    let col = C();
+    const lin = (c) => new THREE.Color(c).convertSRGBToLinear();
+    const std = (c, extra = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: lin(c), roughness: 0.85, metalness: 0 }, extra));
+
+    // ground disc that fades into the page
+    const gc = document.createElement("canvas"); gc.width = gc.height = 256;
+    const g2 = gc.getContext("2d"); const grd = g2.createRadialGradient(128, 128, 20, 128, 128, 128);
+    grd.addColorStop(0, "#fff"); grd.addColorStop(0.55, "#999"); grd.addColorStop(1, "#000");
+    g2.fillStyle = grd; g2.fillRect(0, 0, 256, 256);
+    const groundMat = new THREE.MeshStandardMaterial({ color: lin(col.ground), alphaMap: new THREE.CanvasTexture(gc), transparent: true, roughness: 1 });
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(26, 64), groundMat);
+    ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+    // mat + lobbies
+    const matMat = std(col.mat), lobbyMat = std(col.clay);
+    const mat = new THREE.Mesh(new THREE.BoxGeometry(2 * HALF, 0.1, INNER), matMat);
+    mat.position.y = 0.05; mat.receiveShadow = true; scene.add(mat);
+    [-1, 1].forEach((s) => { const l = new THREE.Mesh(new THREE.BoxGeometry(2 * HALF, 0.1, 1), lobbyMat); l.position.set(0, 0.05, s * 4.5); l.receiveShadow = true; scene.add(l); });
+
+    // lines
+    const white = new THREE.MeshBasicMaterial({ color: 0xffffff }), goldM = new THREE.MeshBasicMaterial({ color: lin(col.gold) }), inkM = new THREE.MeshBasicMaterial({ color: lin(col.ink) });
+    const lineBox = (x, z, lx, lz, m = white) => { const b = new THREE.Mesh(new THREE.BoxGeometry(lx, 0.012, lz), m); b.position.set(x, 0.106, z); scene.add(b); return b; };
+    [-1, 1].forEach((s) => {
+      lineBox(s * HALF, 0, 0.06, WIDTH);            // end lines
+      lineBox(0, s * WIDTH / 2, 2 * HALF, 0.06);    // outer side lines
+      lineBox(0, s * INNER / 2, 2 * HALF, 0.05);    // lobby lines
+      lineBox(s * BAULK, 0, 0.05, INNER);           // baulk
+      lineBox(s * BONUS, 0, 0.05, INNER, goldM);    // bonus
+    });
+    lineBox(0, 0, 0.09, WIDTH, inkM);               // mid-line
+
+    // sitting blocks
+    const blockMat = std("#8A6646", { roughness: 0.7 });
+    [-1, 1].forEach((s) => { const b = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.45, INNER), blockMat); b.position.set(s * (BLOCK_X + 0.05), 0.225, 0); b.receiveShadow = true; b.castShadow = true; b.receiveShadow = true; scene.add(b); });
+
+    // zone highlight overlay
+    const hlMat = new THREE.MeshBasicMaterial({ color: 0xffd36b, transparent: true, opacity: 0.45, depthWrite: false });
+    const hlGroup = new THREE.Group(); scene.add(hlGroup);
+    const zoneRects = {
+      mid: [[-0.15, -5, 0.15, 5]],
+      baulk: [[-BAULK - .12, -4, -BAULK + .12, 4], [BAULK - .12, -4, BAULK + .12, 4]],
+      bonus: [[-BONUS - .12, -4, -BONUS + .12, 4], [BONUS - .12, -4, BONUS + .12, 4]],
+      end: [[-HALF - .12, -5, -HALF + .12, 5], [HALF - .12, -5, HALF + .12, 5]],
+      lobby: [[-HALF, -5, HALF, -4], [-HALF, 4, HALF, 5]],
+      block: [[-BLOCK_X - .5, -4, -BLOCK_X + .5, 4], [BLOCK_X - .5, -4, BLOCK_X + .5, 4]],
+      half: [[-HALF, -4, 0, 4], [0, -4, HALF, 4]]
+    };
+    function highlight(zone) {
+      while (hlGroup.children.length) hlGroup.remove(hlGroup.children[0]);
+      if (!zone) return;
+      zoneRects[zone].forEach(([x0, z0, x1, z1]) => {
+        const p = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), hlMat);
+        p.rotation.x = -Math.PI / 2; p.position.set((x0 + x1) / 2, 0.125, (z0 + z1) / 2); hlGroup.add(p);
+      });
+    }
+
+    // players: jointed humanoids (jersey with number, shorts, skin, shoes), animated procedurally
+    const players = { A: [], B: [] };
+    const L1 = 0.44, L2 = 0.44, FOOT = 0.06;
+    const geo = {
+      torso: new THREE.CylinderGeometry(0.2, 0.15, 0.56, 14),
+      chest: new THREE.SphereGeometry(0.2, 14, 10),
+      shorts: new THREE.CylinderGeometry(0.17, 0.19, 0.22, 14),
+      shortLeg: new THREE.CylinderGeometry(0.1, 0.092, 0.2, 10),
+      head: new THREE.SphereGeometry(0.115, 18, 14),
+      hair: new THREE.SphereGeometry(0.122, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+      neck: new THREE.CylinderGeometry(0.05, 0.056, 0.12, 8),
+      shoulder: new THREE.SphereGeometry(0.068, 10, 8),
+      upperArm: new THREE.CylinderGeometry(0.056, 0.046, 0.3, 8),
+      foreArm: new THREE.CylinderGeometry(0.044, 0.036, 0.27, 8),
+      hand: new THREE.SphereGeometry(0.047, 8, 6),
+      thigh: new THREE.CylinderGeometry(0.088, 0.062, L1, 10),
+      knee: new THREE.SphereGeometry(0.062, 8, 6),
+      shin: new THREE.CylinderGeometry(0.06, 0.042, L2, 10),
+      shoe: new THREE.BoxGeometry(0.1, 0.075, 0.25),
+      num: new THREE.PlaneGeometry(0.22, 0.22)
+    };
+    const shortsMat = std("#1d1a18", { roughness: 0.8 }), shoeMat = std("#f1efe9", { roughness: 0.55 }), soleMat = std("#c0392b"), hairMat = std("#17110c", { roughness: 0.95 });
+    const skinMats = ["#8d5a3b", "#a86b48", "#7a4a30", "#b97a55", "#94603f", "#6f4329"].map((c) => std(c, { roughness: 0.62 }));
+    const numCanvases = [];
+    function drawNum(c, n) { const x = c.getContext("2d"); x.clearRect(0, 0, 128, 128); x.fillStyle = "#fff"; x.font = "800 96px 'Big Shoulders Display', 'Arial Narrow', sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(String(n), 64, 70); }
+    function numTex(n) { const c = document.createElement("canvas"); c.width = c.height = 128; drawNum(c, n); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; numCanvases.push([c, n, t]); return t; }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => numCanvases.forEach(([c, n, t]) => { drawNum(c, n); t.needsUpdate = true; }));
+    const mesh = (g, m, y = 0) => { const o = new THREE.Mesh(g, m); o.position.y = y; o.castShadow = true; return o; };
+
+    function makePlayer(team, n) {
+      const g = new THREE.Group();
+      const jersey = std(team === "A" ? col.indigo : col.saffron, { roughness: 0.55 });
+      const skin = skinMats[(n * 5 + (team === "A" ? 0 : 3)) % skinMats.length];
+      const pelvis = new THREE.Group(); g.add(pelvis);
+      pelvis.add(mesh(geo.shorts, shortsMat, 0));
+      const torso = new THREE.Group(); torso.position.y = 0.08; pelvis.add(torso);
+      torso.add(mesh(geo.torso, jersey, 0.3));
+      const chest = mesh(geo.chest, jersey, 0.53); chest.scale.set(1.08, 0.5, 0.78); torso.add(chest);
+      torso.add(mesh(geo.neck, skin, 0.66));
+      const head = new THREE.Group(); head.position.y = 0.8; torso.add(head);
+      head.add(mesh(geo.head, skin)); const hair = mesh(geo.hair, hairMat, 0.012); hair.rotation.x = -0.3; head.add(hair);
+      const nm = new THREE.MeshBasicMaterial({ map: numTex(n), transparent: true, depthWrite: false });
+      const nf = new THREE.Mesh(geo.num, nm); nf.position.set(0, 0.34, 0.186); torso.add(nf);
+      const nb = new THREE.Mesh(geo.num, nm); nb.position.set(0, 0.36, -0.186); nb.rotation.y = Math.PI; torso.add(nb);
+      const arm = (side) => {
+        const sh = new THREE.Group(); sh.position.set(side * 0.235, 0.55, 0); torso.add(sh);
+        sh.add(mesh(geo.shoulder, jersey)); sh.add(mesh(geo.upperArm, skin, -0.15));
+        const el = new THREE.Group(); el.position.y = -0.3; sh.add(el);
+        el.add(mesh(geo.foreArm, skin, -0.135)); el.add(mesh(geo.hand, skin, -0.29));
+        return { sh, el };
+      };
+      const leg = (side) => {
+        const hip = new THREE.Group(); hip.position.set(side * 0.095, -0.02, 0); pelvis.add(hip);
+        hip.add(mesh(geo.shortLeg, shortsMat, -0.08)); hip.add(mesh(geo.thigh, skin, -L1 / 2));
+        const kn = new THREE.Group(); kn.position.y = -L1; hip.add(kn);
+        kn.add(mesh(geo.knee, skin)); kn.add(mesh(geo.shin, skin, -L2 / 2));
+        const ft = new THREE.Group(); ft.position.y = -L2; kn.add(ft);
+        const shoe = mesh(geo.shoe, shoeMat, -0.025); shoe.position.z = 0.055; ft.add(shoe);
+        return { hip, kn, ft };
+      };
+      const rig = { pelvis, torso, head, aL: arm(1), aR: arm(-1), lL: leg(1), lR: leg(-1) };
+      const hs = homeSpot(team, n); g.position.set(hs.x, 0.1, hs.z);
+      const yaw = team === "A" ? Math.PI / 2 : -Math.PI / 2; g.rotation.y = yaw;
+      scene.add(g);
+      return { g, m: jersey, rig, team, n, target: new THREE.Vector3(hs.x, 0.1, hs.z), home: { x: hs.x, z: hs.z }, speed: 4, flash: 0,
+        yaw, vel: 0, phase: Math.random() * 6, mode: "ready", look: null, locked: false, reach: 0, hit: 0, seated: false,
+        pose: { crouch: 0.35, lean: 0.3, armF: 0.6, elbow: 0.7, spread: 0.25, sit: 0, swing: 0 } };
+    }
+    ["A", "B"].forEach((t) => { for (let n = 1; n <= 7; n++) players[t].push(makePlayer(t, n)); });
+    const P = (t, n) => players[t][n - 1];
+    let outLists = { A: [], B: [] };
+
+    const POSES = {
+      ready:  { crouch: 0.35, lean: 0.3,  armF: 0.6,  elbow: 0.7,  spread: 0.25, sit: 0 },
+      defend: { crouch: 0.62, lean: 0.5,  armF: 1.05, elbow: 0.5,  spread: 0.45, sit: 0 },
+      stand:  { crouch: 0.12, lean: 0.08, armF: 0.15, elbow: 0.35, spread: 0.08, sit: 0 },
+      raid:   { crouch: 0.42, lean: 0.32, armF: 0.65, elbow: 0.4,  spread: 0.6,  sit: 0 },
+      tackle: { crouch: 0.55, lean: 0.95, armF: 1.6,  elbow: 0.2,  spread: 0.12, sit: 0 },
+      caught: { crouch: 0.8,  lean: -0.2, armF: 0.5,  elbow: 0.9,  spread: 0.7,  sit: 0 },
+      sit:    { crouch: 0,    lean: 0.18, armF: 0.35, elbow: 1.35, spread: 0.05, sit: 1 }
+    };
+    function applyPose(p, time) {
+      const Q = p.pose, R = p.rig, sw = Q.swing, ph = p.phase;
+      const crouch = Q.crouch * (1 - sw * 0.55);
+      const a = crouch * 0.85 * (1 - Q.sit) + Q.sit * 1.55, b = crouch * 1.45 * (1 - Q.sit) + Q.sit * 1.55;
+      const legA = Math.sin(ph) * 0.8 * sw;
+      R.lL.hip.rotation.x = -(a + legA); R.lR.hip.rotation.x = -(a - legA);
+      R.lL.kn.rotation.x = b + sw * Math.max(0, Math.sin(ph - 1.5)) * 1.3;
+      R.lR.kn.rotation.x = b + sw * Math.max(0, Math.sin(ph - 1.5 + Math.PI)) * 1.3;
+      R.lL.ft.rotation.x = -(R.lL.hip.rotation.x + R.lL.kn.rotation.x) * (1 - sw * 0.4);
+      R.lR.ft.rotation.x = -(R.lR.hip.rotation.x + R.lR.kn.rotation.x) * (1 - sw * 0.4);
+      R.lL.hip.rotation.z = 0.16 * crouch * (1 - sw); R.lR.hip.rotation.z = -0.16 * crouch * (1 - sw);
+      const breathe = Math.sin(time * 2.2 + p.n) * 0.012;
+      R.pelvis.position.y = L1 * Math.cos(a) + L2 * Math.cos(b - a) + FOOT + Math.abs(Math.sin(ph)) * 0.06 * sw + (1 - sw) * breathe;
+      R.torso.rotation.x = Q.lean + sw * 0.22 - p.hit * 0.55; R.torso.rotation.y = Math.sin(ph) * 0.18 * sw;
+      R.head.rotation.x = -Math.max(0, Q.lean) * 0.65;
+      R.aL.sh.rotation.x = -Q.armF + legA * 1.0; R.aR.sh.rotation.x = -Q.armF - legA * 1.0 - p.reach * 1.1;
+      R.aL.sh.rotation.z = Q.spread * 0.55; R.aR.sh.rotation.z = -Q.spread * 0.55 - p.reach * 0.3;
+      R.aL.el.rotation.x = -(Q.elbow + sw * 0.9); R.aR.el.rotation.x = -(Q.elbow + sw * 0.9) * (1 - p.reach * 0.8);
+    }
+
+    function sync(out = outLists, instant = false) {
+      raidToken++;
+      outLists = { A: [...out.A], B: [...out.B] };
+      ["A", "B"].forEach((t) => players[t].forEach((p) => {
+        const idx = outLists[t].indexOf(p.n);
+        const s = idx >= 0 ? seatSpot(t, idx) : homeSpot(t, p.n);
+        p.home = idx >= 0 ? null : { x: s.x, z: s.z };
+        p.target.set(s.x, 0.1, s.z); p.speed = 3.2; p.locked = false;
+        if (p._arrive) { const f = p._arrive; p._arrive = null; f(); }
+        if (instant) { p.g.position.copy(p.target); }
+      }));
+    }
+
+    // AI: what every player does this frame
+    let raid = null, raidToken = 0;
+    function updateAI(time) {
+      ["A", "B"].forEach((t) => players[t].forEach((p) => {
+        const out = outLists[t].includes(p.n), gp = p.g.position;
+        if (out) {
+          const sd = Math.hypot(p.target.x - gp.x, p.target.z - gp.z);
+          p.mode = sd < 0.15 ? "sit" : "stand"; p.look = { x: 0, z: gp.z };
+          return;
+        }
+        if (p.locked) return;
+        const s = t === "A" ? -1 : 1; // side of the court this team defends
+        if (raid && raid.raider) {
+          const r = raid.raider.g.position;
+          if (t === raid.D) {
+            const h = p.home || { x: gp.x, z: gp.z };
+            let tx = h.x, tz = h.z + (r.z - h.z) * 0.22 + r.z * 0.25;
+            const inHalf = s * r.x > -0.6;
+            const dx = gp.x - r.x, dz = gp.z - r.z, dist = Math.hypot(dx, dz) || 1;
+            if (raid.phase === "in" && inHalf && dist < 2.1) { tx += (dx / dist) * (2.1 - dist) * 1.1; tz += (dz / dist) * (2.1 - dist) * 1.1; }
+            if (raid.phase === "out" && raid.chasers && raid.chasers.includes(p)) {
+              const i = raid.chasers.indexOf(p);
+              tx = r.x + s * 0.9; tz = r.z + (i ? 0.7 : -0.7);
+            }
+            tx = s * Math.min(6.2, Math.max(0.35, s * tx)); tz = Math.max(-3.8, Math.min(3.8, tz));
+            p.target.set(tx, 0.1, tz); p.speed = raid.phase === "out" ? 4.2 : 3.0;
+            p.mode = "defend"; p.look = { x: r.x, z: r.z };
+          } else {
+            p.mode = "stand"; p.look = { x: r.x, z: r.z };
+            if (p.home) p.target.set(p.home.x, 0.1, p.home.z);
+          }
+        } else {
+          p.mode = "ready";
+          if (p.home) { p.target.set(p.home.x + Math.sin(time * 0.7 + p.n * 2.1) * 0.12, 0.1, p.home.z + Math.sin(time * 0.9 + p.n * 1.7) * 0.22); p.speed = 1.2; }
+          p.look = { x: 0, z: gp.z * 0.4 };
+        }
+      }));
+      if (raid && raid.raider) {
+        const rd = raid.raider, r = rd.g.position;
+        rd.mode = raid.phase === "tackle" ? "caught" : "raid";
+        let best = null, bd = 1e9;
+        players[raid.D].forEach((d) => { if (outLists[raid.D].includes(d.n)) return; const dd = Math.hypot(d.g.position.x - r.x, d.g.position.z - r.z); if (dd < bd) { bd = dd; best = d; } });
+        rd.look = best ? { x: best.g.position.x, z: best.g.position.z } : { x: r.x + raid.s, z: r.z };
+      }
+    }
+
+    // labels
+    const labels = [];
+    function addLabel(text, pos, cls = "", group = "court") {
+      const el = document.createElement("div");
+      el.className = "k3-label " + cls; el.textContent = text;
+      Object.assign(el.style, { position: "absolute", left: 0, top: 0, transform: "translate(-50%,-50%)", whiteSpace: "nowrap", font: "600 11px/1.2 'JetBrains Mono', monospace", padding: "3px 7px", borderRadius: "4px", background: "rgba(20,16,12,.78)", color: "#fff", transition: "opacity .3s", opacity: 0 });
+      labelLayer.appendChild(el);
+      const L = { el, pos: new THREE.Vector3(pos[0], pos[1], pos[2]), group, follow: null };
+      labels.push(L); return L;
+    }
+    addLabel("Mid-line", [0, 0.2, -5.6]);
+    addLabel("Baulk line", [BAULK, 0.2, -4.4]); addLabel("Bonus line", [BONUS + .2, 0.2, 4.4]);
+    addLabel("End line", [HALF, 0.2, -5.6]);
+    addLabel("Lobby · 1 m", [-3.3, 0.2, 4.5]);
+    addLabel("Sitting block", [-BLOCK_X, 0.2, 4.6]);
+    addLabel("3.75 m", [BAULK / 2, 0.2, 0.35], "dim"); addLabel("1 m", [(BAULK + BONUS) / 2, 0.2, 0.9], "dim"); addLabel("1.75 m", [(BONUS + HALF) / 2, 0.2, 0.35], "dim");
+    addLabel("13 m × 10 m", [0, 0.2, 5.9], "dim");
+    addLabel("Team A sitting block", [-BLOCK_X, 0.4, 4.7], "", "block"); addLabel("Team B sitting block", [BLOCK_X, 0.4, 4.7], "", "block");
+    const chantLabel = addLabel("KABADDI-KABADDI…", [0, 2, 0], "chant", "chant");
+    chantLabel.el.style.background = cssVar("--clay"); chantLabel.el.style.font = "800 13px/1 'Big Shoulders Display', sans-serif"; chantLabel.el.style.letterSpacing = ".08em";
+    let showGroups = { court: false, chant: false, block: false };
+
+    // camera rig (spherical around a target, with user drag offsets)
+    const VIEWS = {
+      hero:    { r: 31, theta: -0.55, phi: 0.95, target: [0, 0, 0] },
+      wide:    { r: 28, theta: 0.0, phi: 0.85, target: [0, 0, 0] },
+      top:     { r: 30, theta: 0.0, phi: 0.06, target: [0, 0, 0] },
+      court:   { r: 25, theta: 0.0, phi: 0.5, target: [0.5, 0, 0] },
+      raid:    { r: 14, theta: -1.2, phi: 0.9, target: [2, 0, 0] },
+      follow:  { r: 17, theta: 0.0, phi: 0.78, target: [1.5, 0, 0] },
+      block:   { r: 15, theta: 0.0, phi: 0.8, target: [-6.8, 0, 0] },
+      blockB:  { r: 15, theta: 0.0, phi: 0.8, target: [6.8, 0, 0] },
+      low:     { r: 21, theta: 0.6, phi: 1.15, target: [0, 0.5, 0] }
+    };
+    const cam = { r: 25, theta: -0.55, phi: 0.95, target: new THREE.Vector3() };
+    let goal = { ...VIEWS.hero, target: new THREE.Vector3(...VIEWS.hero.target) };
+    const user = { theta: 0, phi: 0, zoom: 1 };
+    let autoRotate = !!opts.autoRotate, spin = 0;
+    function setView(name) {
+      const v = VIEWS[name] || VIEWS.hero;
+      goal = { ...v, target: new THREE.Vector3(...v.target) };
+      showGroups.court = name === "court"; showGroups.block = name === "block" || name === "blockB";
+    }
+
+    // drag to rotate
+    let drag = null;
+    const el = renderer.domElement;
+    el.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, moved: 0 }; el.setPointerCapture(e.pointerId); });
+    el.addEventListener("pointermove", (e) => {
+      if (drag) {
+        const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.moved += Math.abs(dx) + Math.abs(dy);
+        if (e.pointerType !== "touch" || opts.lockTouch) { user.theta -= dx * 0.006; user.phi = Math.max(-0.8, Math.min(0.5, user.phi - dy * 0.004)); }
+        drag.x = e.clientX; drag.y = e.clientY;
+      } else hover(e);
+    });
+    el.addEventListener("pointerup", (e) => { if (drag && drag.moved < 6) click(e); drag = null; });
+    el.addEventListener("wheel", (e) => { if (!opts.wheelZoom) return; e.preventDefault(); user.zoom = Math.max(0.55, Math.min(1.5, user.zoom * (1 + e.deltaY * 0.001))); }, { passive: false });
+
+    const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.1), hitP = new THREE.Vector3();
+    function pick(e) {
+      const r = el.getBoundingClientRect();
+      ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      return ray.ray.intersectPlane(plane, hitP) ? zoneAt(hitP.x, hitP.z) : null;
+    }
+    let hoverZone = null, pinned = null;
+    function hover(e) { if (!opts.clickZones) return; const z = pick(e); if (z !== hoverZone) { hoverZone = z; el.style.cursor = z ? "pointer" : "grab"; highlight(z || pinned); } }
+    function click(e) { if (!opts.clickZones) return; const z = pick(e); pinned = z; highlight(z); opts.onZone && opts.onZone(z); }
+
+    // animation helpers
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    function moveTo(p, x, z, speed = 4) { p.target.set(x, 0.1, z); p.speed = speed; return new Promise((res) => { p._arrive = res; }); }
+    let raiding = false;
+    const onCourt = (t) => players[t].filter((p) => !outLists[t].includes(p.n));
+    const nearest = (list, pos, k) => [...list].sort((a, b) => a.g.position.distanceTo(pos) - b.g.position.distanceTo(pos)).slice(0, k);
+    async function playRaid({ team = "A", touches = 1, bonus = false, tackled = false, quick = false } = {}) {
+      if (raiding) return; raiding = true;
+      const tok = raidToken, ABORT = {};
+      const mv = async (...a) => { await moveTo(...a); if (tok !== raidToken) throw ABORT; };
+      const wt = async (ms) => { await wait(ms); if (tok !== raidToken) throw ABORT; };
+      const s = team === "A" ? 1 : -1, D = team === "A" ? "B" : "A";
+      const raider = onCourt(team)[0]; if (!raider) { raiding = false; return; }
+      try {
+      const sp = quick ? 5 : 3.4;
+      raider.locked = true; raid = { raider, D, s, phase: "in", chasers: null };
+      showGroups.chant = true; chantLabel.follow = raider;
+      await mv(raider, -s * 0.7, raider.g.position.z * 0.4, sp * 0.8);
+      await mv(raider, s * 1.4, 0.3, sp);
+      await mv(raider, s * 2.3, -0.9, sp * 0.7);           // probe one side
+      await mv(raider, s * 2.5, 0.8, sp * 0.7);            // feint to the other
+      if (bonus) { await mv(raider, s * (BONUS + 0.35), 1.6, sp); await wt(120); }
+      const victims = nearest(onCourt(D), raider.g.position, touches);
+      for (const v of victims) {
+        const vp = v.g.position;
+        await mv(raider, vp.x - s * 0.75, vp.z, sp * 1.1);
+        raider.reach = 1; v.flash = 1; v.hit = 1; await wt(quick ? 120 : 220);
+      }
+      if (!victims.length && !bonus) await mv(raider, s * (BAULK + 0.3), 0.6, sp);
+      if (tackled) {
+        raid.phase = "tackle";
+        const grab = nearest(onCourt(D), raider.g.position, 3);
+        grab.forEach((d, i) => { d.locked = true; d.mode = "tackle"; d.look = { x: raider.g.position.x, z: raider.g.position.z };
+          const ang = (i - 1) * 0.9; moveTo(d, raider.g.position.x + s * 0.55 * Math.cos(ang), raider.g.position.z + 0.55 * Math.sin(ang), 6); });
+        await mv(raider, raider.g.position.x - s * 0.5, raider.g.position.z, 1.6);
+        await wt(quick ? 450 : 800);
+      } else {
+        raid.phase = "out"; raid.chasers = nearest(onCourt(D), raider.g.position, 2);
+        await mv(raider, -s * 1.7, raider.g.position.z * 0.3, sp + 1.2);
+      }
+      return { raider, victims };
+      } catch (e) { if (e !== ABORT) throw e; return null; }
+      finally { showGroups.chant = false; raid = null; raiding = false; players.A.concat(players.B).forEach((d) => { d.locked = false; }); }
+    }
+    let lastM = null;
+    function raiderTo(m) {
+      const r = P("A", 1);
+      r.locked = true; r.target.set(m, 0.1, 0); r.speed = 30;
+      if (!raid) raid = { raider: r, D: "B", s: 1, phase: "in", chasers: null };
+      if (lastM !== null && m < lastM - 0.001 && raid.phase === "in") { raid.phase = "out"; raid.chasers = nearest(onCourt("B"), r.g.position, 2); }
+      lastM = m; chantLabel.follow = r;
+    }
+    function chant(on) {
+      showGroups.chant = on; chantLabel.follow = chantLabel.follow || P("A", 1);
+      if (!on) { raid = null; lastM = null; P("A", 1).locked = false; }
+    }
+
+    // theme updates
+    function retheme() {
+      col = C();
+      matMat.color.copy(lin(col.mat)); lobbyMat.color.copy(lin(col.clay)); groundMat.color.copy(lin(col.ground));
+      goldM.color.copy(lin(col.gold)); inkM.color.copy(lin(col.ink));
+      players.A.forEach((p) => p.m.color.copy(lin(col.indigo))); players.B.forEach((p) => p.m.color.copy(lin(col.saffron)));
+      chantLabel.el.style.background = col.clay;
+    }
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    mq.addEventListener && mq.addEventListener("change", () => setTimeout(retheme, 30));
+    new MutationObserver(() => setTimeout(retheme, 30)).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+    // resize
+    function resize() {
+      const w = container.clientWidth, hgt = container.clientHeight;
+      renderer.setSize(w, hgt, false); renderer.domElement.style.width = w + "px"; renderer.domElement.style.height = hgt + "px";
+      camera.aspect = w / Math.max(1, hgt);
+      camera.fov = camera.aspect < 0.8 ? 58 : camera.aspect < 1.2 ? 46 : 38;
+      const sh = opts.shift ? opts.shift(w, hgt) : null;
+      if (sh) camera.setViewOffset(w, hgt, -w * sh[0], hgt * sh[1], w, hgt); else camera.clearViewOffset();
+      camera.updateProjectionMatrix();
+    }
+    new ResizeObserver(resize).observe(container); resize();
+
+    // loop
+    let last = performance.now(), visible = true;
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(container);
+    const tmp = new THREE.Vector3();
+    function frame(now) {
+      requestAnimationFrame(frame);
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      if (!visible) return;
+      const k = 1 - Math.pow(0.02, dt);
+      cam.r += (goal.r - cam.r) * k; cam.theta += (goal.theta - cam.theta) * k; cam.phi += (goal.phi - cam.phi) * k;
+      cam.target.lerp(goal.target, k);
+      if (autoRotate && !drag) spin += dt * 0.08;
+      const th = cam.theta + user.theta + spin, ph = Math.max(0.04, Math.min(1.45, cam.phi + user.phi)), r = cam.r * user.zoom * (camera.aspect > 0.8 && camera.aspect < 1.3 ? 0.82 : 1);
+      camera.position.set(cam.target.x + r * Math.sin(ph) * Math.sin(th), cam.target.y + r * Math.cos(ph), cam.target.z + r * Math.sin(ph) * Math.cos(th));
+      camera.lookAt(cam.target);
+
+      const time = now / 1000;
+      updateAI(time);
+      ["A", "B"].forEach((t) => players[t].forEach((p) => {
+        const d = tmp.copy(p.target).sub(p.g.position); d.y = 0; const dist = d.length();
+        const step = p.speed * dt; let moved = 0;
+        if (dist > 0.0005) { moved = Math.min(dist, step); p.g.position.addScaledVector(d, moved / dist); }
+        p.g.position.y = 0.1;
+        if (dist <= 0.03 && p._arrive) { const f = p._arrive; p._arrive = null; f(); }
+        const v = moved / Math.max(dt, 1e-4);
+        p.vel += (v - p.vel) * Math.min(1, dt * 10);
+        p.phase += moved * 5.2;
+        let yaw = p.yaw;
+        if (p.vel > 1.3 && dist > 0.05 && p.mode !== "defend" && p.mode !== "caught") yaw = Math.atan2(d.x, d.z);
+        else if (p.mode === "sit") yaw = t === "A" ? Math.PI / 2 : -Math.PI / 2;
+        else if (p.look) yaw = Math.atan2(p.look.x - p.g.position.x, p.look.z - p.g.position.z);
+        let dy = yaw - p.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+        p.yaw += dy * Math.min(1, dt * 9); p.g.rotation.y = p.yaw;
+        const tg = POSES[p.mode] || POSES.ready, kk = Math.min(1, dt * 7);
+        for (const key in tg) p.pose[key] += (tg[key] - p.pose[key]) * kk;
+        p.pose.swing += (Math.min(1, p.vel / 2.4) - p.pose.swing) * Math.min(1, dt * 8);
+        p.reach = Math.max(0, p.reach - dt * 2.2); p.hit = Math.max(0, p.hit - dt * 2.2);
+        applyPose(p, time);
+        if (p.flash > 0) { p.flash = Math.max(0, p.flash - dt * 1.2); p.m.emissive.setRGB(p.flash * .9, p.flash * .2, 0); }
+      }));
+
+      const w = container.clientWidth, hgt = container.clientHeight;
+      labels.forEach((L) => {
+        const on = showGroups[L.group];
+        L.el.style.opacity = on ? 1 : 0;
+        if (!on) return;
+        if (L.follow) L.pos.set(L.follow.g.position.x, 1.9, L.follow.g.position.z);
+        tmp.copy(L.pos).project(camera);
+        L.el.style.transform = `translate(-50%,-50%) translate(${(tmp.x * 0.5 + 0.5) * w}px, ${(-tmp.y * 0.5 + 0.5) * hgt}px)`;
+      });
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(frame);
+    setView(opts.view || "hero");
+
+    return {
+      setView, highlight: (z) => { pinned = z; highlight(z); }, sync, playRaid, raiderTo, chant,
+      setAutoRotate: (v) => { autoRotate = v; }, resetUser: () => { user.theta = 0; user.phi = 0; user.zoom = 1; },
+      setLabels: (on) => { showGroups.court = on; },
+      get busy() { return raiding; }, outLists: () => outLists
+    };
+  }
+
+  window.KB3D = { create, zoneAt };
+})();

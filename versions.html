@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kabaddi Site Versions</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Instrument+Sans:wght@400;600&family=JetBrains+Mono:wght@600&family=Tiro+Devanagari+Hindi&display=swap">
+<link rel="stylesheet" href="shared/base.css">
+<style>
+  main { max-width: 900px; margin: 0 auto; padding: 10vh max(16px, env(safe-area-inset-right, 0px)) 6vh max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 2rem; }
+  h1 { font-size: clamp(4rem, 14vw, 8rem); line-height: .85; }
+  .deva { font: 2rem var(--f-deva); color: var(--clay); }
+  .pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+  .pick a { display: grid; gap: .5rem; padding: 1.4rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); text-decoration: none; box-shadow: var(--shadow); transition: transform .15s; }
+  .pick a:hover { transform: translateY(-3px); border-color: var(--clay); }
+  .pick h2 { font-size: 2rem; }
+  .pick p { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <div><span class="eyebrow">Choose a version</span><h1>Kabaddi</h1><span class="deva" lang="hi">कबड्डी</span></div>
+  <div class="pick">
+    <a href="full-3d.html"><span class="eyebrow">Version A</span><h2>Full 3D</h2><p>The 3D court stays on screen and every chapter moves the camera and players as you scroll.</p></a>
+    <a href="mixed.html"><span class="eyebrow">Version B</span><h2>Mixed</h2><p>A 3D court at the top, then a readable guide with 2D diagrams, games and simulators.</p></a>
+  </div>
+</main>
+</body>
+</html>

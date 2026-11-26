@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kabaddi in 3D</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Scroll through kabaddi on a live 3D court: raids, the cant, scoring, revival, All-Outs, records and the sport's growth.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Tiro+Devanagari+Hindi&display=swap">
+<link rel="stylesheet" href="shared/base.css">
+<style>
+  /* Full-3D layout: the court is a fixed stage; chapter cards scroll over its left side and drive the camera. */
+  body { overflow-x: hidden; }
+  #stage { position: fixed; inset: 0; z-index: 0; background: radial-gradient(ellipse at 62% 55%, var(--surface) 0%, var(--bg) 65%); }
+  body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+  .bar { position: fixed; top: env(safe-area-inset-top, 0px); left: 0; right: 0; z-index: 20; display: flex; align-items: center; gap: .8rem; height: 56px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); pointer-events: none; }
+  .bar > * { pointer-events: auto; }
+  .brand { font: 900 1.3rem/1 var(--f-display); letter-spacing: .06em; text-transform: uppercase; color: var(--ink); text-decoration: none; display: flex; gap: .5rem; align-items: baseline; }
+  .brand small { font: 400 1rem var(--f-deva); color: var(--clay); text-transform: none; }
+  .bar .sp { flex: 1; }
+  .theme-btn { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; width: 34px; height: 34px; cursor: pointer; }
+  .alt { font: 600 .72rem var(--f-mono); color: var(--muted); text-decoration: none; background: var(--surface); border: 1px solid var(--line); padding: .45rem .7rem; border-radius: 999px; }
+
+  .rail { position: fixed; right: max(14px, env(safe-area-inset-right, 0px)); top: 50%; transform: translateY(-50%); z-index: 15; display: grid; gap: 6px; }
+  .rail a { width: 30px; height: 22px; display: grid; place-items: center; font: 700 .62rem var(--f-mono); color: var(--muted); text-decoration: none; border-radius: 5px; background: color-mix(in srgb, var(--surface) 80%, transparent); border: 1px solid var(--line); }
+  .rail a.on { background: var(--clay); color: #fff; border-color: var(--clay); }
+
+  .story { position: relative; z-index: 5; pointer-events: none; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .chap { min-height: 115vh; display: flex; align-items: center; padding-block: 12vh; }
+  .card { pointer-events: auto; width: min(480px, 100%); margin-left: clamp(0px, 4vw, 64px); background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 16px; padding: clamp(1.1rem, 3vw, 1.6rem); display: grid; gap: 1.1rem; box-shadow: var(--shadow); }
+  .card.wide { width: min(640px, 100%); }
+  .card h2 { font-size: clamp(2rem, 4.4vw, 3rem); }
+  .card .widget { background: var(--bg); }
+  .zone-info { min-height: 3.2em; font-size: .92rem; padding: .6rem .8rem; border-radius: 8px; background: var(--clay-soft); }
+
+  .hero { min-height: 100vh; display: flex; align-items: flex-end; padding-block: 90px 9vh; }
+  .hero-inner { pointer-events: auto; display: grid; gap: .9rem; max-width: 640px; margin-left: clamp(0px, 4vw, 64px); }
+  .hero h1 { font-size: clamp(5rem, 14vw, 10rem); line-height: .8; font-weight: 900; }
+  .hero .deva { font: clamp(2rem, 4vw, 3rem)/1 var(--f-deva); color: var(--clay); }
+  .hero .lede { font-size: 1.12rem; max-width: 42ch; background: color-mix(in srgb, var(--bg) 70%, transparent); border-radius: 8px; }
+  .stats { display: flex; gap: 1.4rem; flex-wrap: wrap; }
+  .stats div { display: grid; } .stats b { font: 800 1.7rem/1 var(--f-display); } .stats span { font-size: .78rem; color: var(--muted); max-width: 14ch; }
+  .scroll-cue { font: 600 .72rem var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+
+  .end { min-height: auto; padding-block: 12vh 6vh; }
+  ol.refs { display: grid; gap: .35rem; padding-left: 1.2rem; font-size: .84rem; color: var(--muted); margin: 0; }
+  .fact { border-left: 4px solid var(--saffron); padding: .6rem .9rem; background: var(--bg); border-radius: 0 8px 8px 0; font-size: .92rem; }
+
+  .nogl { position: fixed; inset: 0; display: grid; place-items: center; color: var(--muted); }
+
+  @media (max-width: 760px) {
+    .rail { display: none; }
+    .chap { min-height: 100vh; align-items: flex-end; padding-block: 52vh 6vh; }
+    .card { margin-left: 0; }
+    .hero { padding-block: 80px 4vh; }
+    .alt { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="stage" aria-label="3D kabaddi court" role="img"></div>
+
+<header class="bar">
+  <a class="brand" href="#hero">Kabaddi <small>कबड्डी</small></a>
+  <span class="sp"></span>
+  <a class="alt" href="mixed.html">Switch to the mixed version</a>
+  <button class="theme-btn" id="themeBtn" type="button" aria-label="Toggle light or dark theme">◐</button>
+</header>
+<nav class="rail" id="rail" aria-label="Chapters"></nav>
+
+<main class="story" id="story">
+  <section class="hero" id="hero" data-view="hero">
+    <div class="hero-inner">
+      <span class="eyebrow" id="heroEyebrow"></span>
+      <h1 id="heroTitle"></h1>
+      <span class="deva" lang="hi" id="heroDeva"></span>
+      <p class="lede" id="heroLede"></p>
+      <div class="stats" id="stats"></div>
+      <span class="scroll-cue">Scroll to step onto the court ↓ · drag to rotate</span>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="shared/content.js"></script>
+<script src="shared/widgets.js"></script>
+<script src="shared/court3d.js"></script>
+<script>
+(function () {
+  const KB = window.KB, W = window.KBW, $ = (s, r = document) => r.querySelector(s);
+  const root = document.documentElement;
+  try { const t = localStorage.getItem("kb-theme"); if (t) root.dataset.theme = t; } catch (e) {}
+  $("#themeBtn").addEventListener("click", () => {
+    const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+    try { localStorage.setItem("kb-theme", root.dataset.theme); } catch (e) {}
+  });
+
+  $("#heroEyebrow").textContent = KB.hero.eyebrow; $("#heroTitle").textContent = KB.hero.title;
+  $("#heroDeva").textContent = KB.hero.deva; $("#heroLede").textContent = KB.hero.lede;
+  $("#stats").innerHTML = KB.hero.stats.map((s) => `<div><b>${s.v}</b><span>${s.l}</span></div>`).join("");
+
+  let court = null, zonesOn = false;
+  const zoneBox = () => $("#zoneInfo");
+  if (window.THREE) {
+    court = KB3D.create($("#stage"), {
+      view: "hero", autoRotate: true, clickZones: true,
+      shift: (w, h) => (w > 760 ? [Math.min(0.2, (w - 560) / w / 2.2), 0] : [0, 0.27]),
+      onZone: (z) => { if (zoneBox()) zoneBox().innerHTML = z ? `<b>${KB.zones[z][0]}.</b> ${KB.zones[z][1]}` : "Tap a line or zone on the court."; }
+    });
+  } else {
+    $("#stage").innerHTML = `<div class="nogl">3D needs WebGL. Try the <a href="mixed.html">mixed version</a>.</div>`;
+  }
+  const C = court || { setView() {}, sync() {}, playRaid: async () => {}, raiderTo() {}, chant() {}, setAutoRotate() {}, highlight() {}, setLabels() {}, busy: false };
+
+  /* each chapter: view preset, what happens when you arrive, and its card content */
+  let simState = null;
+  const chapters = {
+    what: { view: "wide", spin: true, build: (card, s) => { card.insertAdjacentHTML("beforeend", W.points(s) + W.more(s)); } },
+    roles: { view: "raid", build: (card, s) => {
+      card.insertAdjacentHTML("beforeend", W.points(s) + `<div class="widget"><div class="widget-title"><span>Play a raid on the court</span></div>
+        <div class="raid-row"><button class="btn primary sm" data-r='{"touches":1}'>1 touch, safe return</button><button class="btn sm" data-r='{"touches":2,"bonus":true}'>2 touches + bonus</button><button class="btn sm" data-r='{"touches":0}'>Empty raid (past baulk)</button><button class="btn sm" data-r='{"touches":1,"tackled":true}'>Raider gets tackled</button></div>
+        <p class="verdict" data-rv style="font-weight:400">Pick a raid. The blue raider crosses into the orange half.</p></div>` + W.more(s));
+      card.querySelectorAll("[data-r]").forEach((b) => b.addEventListener("click", async () => {
+        if (C.busy) return; const o = JSON.parse(b.dataset.r); const v = card.querySelector("[data-rv]");
+        C.sync({ A: [], B: [] });
+        v.textContent = o.tackled ? "The defenders chain up and hold the raider: 1 point and a revival for the defence." : o.touches ? `${o.touches} defender${o.touches > 1 ? "s" : ""} tagged${o.bonus ? ", bonus line crossed" : ""}. Points only count once the raider is back over the mid-line.` : "No touch, but the raider puts a foot past the baulk line, so it's a valid empty raid.";
+        const res = await C.playRaid({ team: "A", ...o });
+        if (!res) return;
+        await new Promise((r) => setTimeout(r, 400));
+        if (o.tackled) C.sync({ A: [1], B: [] }); else C.sync({ A: [], B: res.victims.map((p) => p.n) });
+      }));
+    } },
+    court: { view: "court", labels: true, build: (card, s) => {
+      card.insertAdjacentHTML("beforeend", W.points(s) + `<div class="zone-info" id="zoneInfo" aria-live="polite">Tap a line or zone on the 3D court.</div>
+        <div class="raid-row">${["mid", "baulk", "bonus", "lobby", "block"].map((z) => `<button class="btn sm" data-z="${z}">${KB.zones[z][0]}</button>`).join("")}</div>
+        <div class="seg" role="group" aria-label="Camera"><button type="button" data-cv="court" aria-pressed="true">Angled</button><button type="button" data-cv="top" aria-pressed="false">Top-down</button></div>` + W.more(s, "Dimensions for women & sub-juniors"));
+      card.querySelector(".more .body").insertAdjacentHTML("beforeend", `<div class="tbl-wrap"><table class="tbl mono"><thead><tr><th></th><th>Men</th><th>Women</th><th>Sub-jr</th></tr></thead><tbody>
+        <tr><td>Total</td><td>13×10</td><td>12×8</td><td>11×8</td></tr><tr><td>Mid→Baulk</td><td>3.75</td><td>3.00</td><td>3.00</td></tr><tr><td>Baulk→Bonus</td><td>1.00</td><td>1.00</td><td>1.00</td></tr><tr><td>Bonus→End</td><td>1.75</td><td>2.00</td><td>1.50</td></tr><tr><td>Block</td><td>8×1</td><td>6×1</td><td>6×1</td></tr></tbody></table></div>`);
+      card.querySelectorAll("[data-z]").forEach((b) => b.addEventListener("click", () => { C.highlight(b.dataset.z); zoneBox().innerHTML = `<b>${KB.zones[b.dataset.z][0]}.</b> ${KB.zones[b.dataset.z][1]}`; }));
+      card.querySelectorAll("[data-cv]").forEach((b) => b.addEventListener("click", () => { card.querySelectorAll("[data-cv]").forEach((x) => x.setAttribute("aria-pressed", x === b)); C.setView(b.dataset.cv); }));
+    }, leave: () => C.highlight(null) },
+    cant: { view: "follow", build: (card, s) => {
+      card.insertAdjacentHTML("beforeend", W.points(s));
+      const w = W.h(`<div class="widget"></div>`); card.appendChild(w);
+      W.cantGame(w, { onStart: () => { C.sync({ A: [], B: [] }); C.chant(true); }, onMove: (m) => C.raiderTo(m), onEnd: (ok) => { C.chant(false); setTimeout(() => C.sync(ok ? { A: [], B: [] } : { A: [1], B: [] }), 900); } });
+      card.insertAdjacentHTML("beforeend", W.more(s));
+    } },
+    scoring: { view: "wide", build: (card, s) => {
+      card.classList.add("wide");
+      card.insertAdjacentHTML("beforeend", `<p>Play a match. Every raid you enter is acted out on the court, and the sitting blocks fill up and empty by the real rules.</p>`);
+      const w = W.h(`<div class="widget"></div>`); card.appendChild(w);
+      let prev = { A: [], B: [] };
+      W.scoreSim(w, {
+        onChange: (S) => { simState = S; },
+        onRaid: async (outcome, S) => {
+          const R = S.raiding === "A" ? "B" : "A"; // raiding has already switched
+          const snap = { A: [...S.A.out], B: [...S.B.out] };
+          C.sync(prev);
+          const D = R === "A" ? "B" : "A";
+          const newlyOutD = snap[D].filter((n) => !prev[D].includes(n)).length;
+          await C.playRaid({ team: R, touches: outcome === "tackle" ? 0 : newlyOutD, tackled: outcome === "tackle", quick: true });
+          C.sync(snap); prev = snap;
+        }
+      });
+      card.insertAdjacentHTML("beforeend", `<details class="more"><summary>All scoring rules</summary><div class="body">${W.scoringTable(s)}${s.more}</div></details>`);
+    }, enter: () => { if (simState) C.sync({ A: simState.A.out, B: simState.B.out }); } },
+    revival: { view: "block", build: (card, s) => {
+      card.insertAdjacentHTML("beforeend", W.points(s));
+      const w = W.h(`<div class="widget"></div>`); card.appendChild(w);
+      W.revivalDemo(w, { onStep: (st) => C.sync({ A: st.block, B: [] }) });
+      card.insertAdjacentHTML("beforeend", W.more(s, "Worked example"));
+    }, enter: () => C.sync({ A: [], B: [] }) },
+    allout: { view: "blockB", build: (card, s) => {
+      card.insertAdjacentHTML("beforeend", W.points(s));
+      const w = W.h(`<div class="widget"></div>`); card.appendChild(w);
+      W.allOutDemo(w, { onChange: (n) => C.sync({ A: [], B: Array.from({ length: n }, (_, i) => i + 1) }) });
+      card.insertAdjacentHTML("beforeend", W.more(s, "Worked example"));
+    } },
+    fouls: { view: "low", build: (card, s) => { card.classList.add("wide"); const w = W.h(`<div style="display:grid;gap:1rem"></div>`); card.appendChild(w); W.fouls(w, s); card.insertAdjacentHTML("beforeend", W.more(s, "Note on penalties")); } },
+    achievements: { view: "top", spin: true, build: (card, s) => { card.classList.add("wide"); card.insertAdjacentHTML("beforeend", W.points(s)); const w = W.h(`<div style="display:grid;gap:1rem"></div>`); card.appendChild(w); W.achievements(w, s); card.insertAdjacentHTML("beforeend", W.more(s, "Pro Kabaddi League & conclusion")); } },
+    ipl: { view: "hero", spin: true, build: (card, s) => { card.classList.add("wide"); card.insertAdjacentHTML("beforeend", `<p>Kabaddi is one of India's traditional sports, but it hasn't matched the IPL's commercial reach. The six reasons:</p>`); const w = W.h(`<div></div>`); card.appendChild(w); W.ipl(w, s); card.insertAdjacentHTML("beforeend", W.more(s, "Conclusion")); } },
+    contributors: { view: "wide", spin: true, build: (card, s) => { card.classList.add("wide"); const w = W.h(`<div style="display:grid;gap:1rem"></div>`); card.appendChild(w); W.contributors(w, s); card.insertAdjacentHTML("beforeend", W.more(s, "Conclusion")); } },
+    women: { view: "low", spin: true, build: (card, s) => { card.classList.add("wide"); card.insertAdjacentHTML("beforeend", W.points(s)); const w = W.h(`<div style="display:grid;gap:1rem"></div>`); card.appendChild(w); W.women(w, s); card.insertAdjacentHTML("beforeend", W.more(s, "Conclusion")); } },
+    strategies: { view: "hero", spin: true, build: (card, s) => { card.classList.add("wide"); const w = W.h(`<div></div>`); card.appendChild(w); W.strategies(w, s); card.insertAdjacentHTML("beforeend", W.more(s, "The PKL model & conclusion")); } }
+  };
+
+  const story = $("#story");
+  KB.sections.forEach((s) => {
+    const ch = chapters[s.id];
+    const sec = W.h(`<section class="chap" id="${s.id}" data-view="${ch.view}"><div class="card">${W.head(s)}</div></section>`);
+    story.appendChild(sec);
+    ch.build(sec.querySelector(".card"), s);
+  });
+  story.insertAdjacentHTML("beforeend", `<section class="chap end" id="end" data-view="hero"><div class="card wide">
+    <span class="eyebrow">Overall conclusion</span><h2>A heritage sport with a big future</h2><p>${KB.conclusion.text}</p>
+    <div class="fact"><b>Important fact:</b> ${KB.conclusion.fact}</div>
+    <details class="more"><summary>References &amp; sources</summary><div class="body">${W.refs()}</div></details>
+    <p class="note">Compiled from IKF / AKFI rulebooks, IOC records and the 2026 Kabaddi development report. · <a href="mixed.html">Open the mixed version</a></p></div></section>`);
+
+  // rail + scroll-driven camera
+  const secs = [...document.querySelectorAll("#hero, .chap")];
+  $("#rail").innerHTML = secs.map((s) => { const d = KB.sections.find((x) => x.id === s.id); return `<a href="#${s.id}" title="${d ? d.title : s.id === "hero" ? "Intro" : "Conclusion"}">${d ? String(d.n).padStart(2, "0") : s.id === "hero" ? "◆" : "✓"}</a>`; }).join("");
+  const rail = [...document.querySelectorAll("#rail a")];
+  let current = null;
+  function activate(id) {
+    if (id === current) return;
+    const prev = chapters[current]; prev && prev.leave && prev.leave();
+    current = id;
+    const sec = document.getElementById(id), ch = chapters[id];
+    C.setView(sec.dataset.view); C.setAutoRotate(id === "hero" || id === "end" || !!(ch && ch.spin));
+    C.setLabels(!!(ch && ch.labels));
+    if (ch && ch.enter) ch.enter(); else if (!["scoring"].includes(id)) C.sync({ A: [], B: [] });
+    rail.forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#" + id));
+  }
+  const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && activate(e.target.id)), { rootMargin: "-48% 0px -48% 0px" });
+  secs.forEach((s) => io.observe(s));
+  activate("hero");
+
+  // ambient raid in the intro so the court feels alive
+  setInterval(() => { if (current === "hero" && court && !court.busy && document.visibilityState === "visible") { C.playRaid({ team: Math.random() < .5 ? "A" : "B", touches: 1 + (Math.random() * 2 | 0) }).then(() => setTimeout(() => current === "hero" && C.sync({ A: [], B: [] }), 600)); } }, 7000);
+})();
+</script>
+</body>
+</html>
