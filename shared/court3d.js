@@ -17,13 +17,10 @@
     return null;
   }
 
-  /* home spots: a defensive arc in each half */
-  function homeSpot(team, n) {
-    const s = team === "A" ? -1 : 1;
-    const angles = [-62, -40, -18, 0, 18, 40, 62];
-    const a = (angles[n - 1] * Math.PI) / 180, r = 3.3;
-    return { x: s * (HALF - 0.4 - r * Math.cos(a)) , z: r * Math.sin(a) * 1.05 };
-  }
+  /* Defensive formation (depth from the mid-line, position across). Corners 1 & 7 sit furthest forward near
+     the lobbies, covers 2 & 6 beside them, ins 3 & 5 and the centre 4 deepest: a cup that traps the raider. */
+  const FORM = [[4.1, -3.3], [4.75, -2.2], [5.25, -1.1], [5.5, 0], [5.25, 1.1], [4.75, 2.2], [4.1, 3.3]];
+  function homeSpot(team, n) { const s = team === "A" ? -1 : 1, f = FORM[n - 1]; return { x: s * f[0], z: s * f[1] }; }
   function seatSpot(team, idx) { const s = team === "A" ? -1 : 1; return { x: s * (BLOCK_X + 0.12), z: -3 + idx * 1.0 }; }
 
   function create(container, opts = {}) {
@@ -134,6 +131,7 @@
     function drawNum(c, n) { const x = c.getContext("2d"); x.clearRect(0, 0, 128, 128); x.fillStyle = "#fff"; x.font = "800 96px 'Big Shoulders Display', 'Arial Narrow', sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(String(n), 64, 70); }
     function numTex(n) { const c = document.createElement("canvas"); c.width = c.height = 128; drawNum(c, n); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; numCanvases.push([c, n, t]); return t; }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => numCanvases.forEach(([c, n, t]) => { drawNum(c, n); t.needsUpdate = true; }));
+    const POSES_READY = { crouch: 0.5, lean: 0.45, armF: 0.75, elbow: 0.7, spread: 0.3, sit: 0, pitch: 0, roll: 0, drop: 0, kick: 0 };
     const mesh = (g, m, y = 0) => { const o = new THREE.Mesh(g, m); o.position.y = y; o.castShadow = true; return o; };
 
     function makePlayer(team, n) {
@@ -172,40 +170,51 @@
       const yaw = team === "A" ? Math.PI / 2 : -Math.PI / 2; g.rotation.y = yaw;
       scene.add(g);
       return { g, m: jersey, rig, team, n, target: new THREE.Vector3(hs.x, 0.1, hs.z), home: { x: hs.x, z: hs.z }, speed: 4, flash: 0,
-        yaw, vel: 0, phase: Math.random() * 6, mode: "ready", look: null, locked: false, reach: 0, hit: 0, seated: false,
-        pose: { crouch: 0.35, lean: 0.3, armF: 0.6, elbow: 0.7, spread: 0.25, sit: 0, swing: 0 } };
+        yaw, vel: 0, phase: Math.random() * 6, mode: "ready", look: null, locked: false, reach: 0, hit: 0, linkL: 0, linkR: 0, linkTL: 0, linkTR: 0,
+        pose: Object.assign({}, POSES_READY, { swing: 0 }) };
     }
     ["A", "B"].forEach((t) => { for (let n = 1; n <= 7; n++) players[t].push(makePlayer(t, n)); });
     const P = (t, n) => players[t][n - 1];
     let outLists = { A: [], B: [] };
 
+    const BASE = { crouch: 0, lean: 0, armF: 0, elbow: 0, spread: 0, sit: 0, pitch: 0, roll: 0, drop: 0, kick: 0 };
+    const pose = (o) => Object.assign({}, BASE, o);
     const POSES = {
-      ready:  { crouch: 0.35, lean: 0.3,  armF: 0.6,  elbow: 0.7,  spread: 0.25, sit: 0 },
-      defend: { crouch: 0.62, lean: 0.5,  armF: 1.05, elbow: 0.5,  spread: 0.45, sit: 0 },
-      stand:  { crouch: 0.12, lean: 0.08, armF: 0.15, elbow: 0.35, spread: 0.08, sit: 0 },
-      raid:   { crouch: 0.42, lean: 0.32, armF: 0.65, elbow: 0.4,  spread: 0.6,  sit: 0 },
-      tackle: { crouch: 0.55, lean: 0.95, armF: 1.6,  elbow: 0.2,  spread: 0.12, sit: 0 },
-      caught: { crouch: 0.8,  lean: -0.2, armF: 0.5,  elbow: 0.9,  spread: 0.7,  sit: 0 },
-      sit:    { crouch: 0,    lean: 0.18, armF: 0.35, elbow: 1.35, spread: 0.05, sit: 1 }
+      ready:  pose({ crouch: 0.5,  lean: 0.45, armF: 0.75, elbow: 0.7,  spread: 0.3 }),   // defender waiting, low and hands forward
+      defend: pose({ crouch: 0.72, lean: 0.55, armF: 0.95, elbow: 0.55, spread: 0.38 }),  // raider is in the half
+      stand:  pose({ crouch: 0.12, lean: 0.08, armF: 0.15, elbow: 0.35, spread: 0.08 }),
+      walk:   pose({ crouch: 0.1,  lean: 0.1,  armF: 0.1,  elbow: 0.4,  spread: 0.05 }),
+      raid:   pose({ crouch: 0.52, lean: 0.25, armF: 0.55, elbow: 0.45, spread: 0.75 }),  // raider crouched, arms wide for balance
+      toe:    pose({ crouch: 0.35, lean: -0.3, armF: 0.4,  elbow: 0.5,  spread: 0.9, kick: 1 }), // toe touch: leg shoots out
+      sprint: pose({ crouch: 0.15, lean: 0.4,  armF: 0.2,  elbow: 0.95, spread: 0.08 }),
+      lunge:  pose({ crouch: 0.3,  lean: 0.6,  armF: 2.4,  elbow: 0.05, spread: 0.1, pitch: 0.75, drop: 0.4 }), // dive back over the mid-line
+      dive:   pose({ crouch: 0.35, lean: 0.4,  armF: 2.0,  elbow: 0.1,  spread: 0.15, pitch: 1.15, drop: 0.58 }), // ankle hold
+      block:  pose({ crouch: 0.55, lean: 0.7,  armF: 1.35, elbow: 1.0,  spread: 0.12 }),   // thigh hold / wrap
+      fallen: pose({ crouch: 0.6,  lean: 0.3,  armF: 0.7,  elbow: 1.0,  spread: 0.4, roll: 1.4, drop: 0.66 }),
+      sit:    pose({ lean: 0.18, armF: 0.35, elbow: 1.35, spread: 0.05, sit: 1 })
     };
     function applyPose(p, time) {
-      const Q = p.pose, R = p.rig, sw = Q.swing, ph = p.phase;
+      const Q = p.pose, R = p.rig, ph = p.phase;
+      const sw = Q.swing * (1 - Math.min(1, Q.pitch + Q.roll));
       const crouch = Q.crouch * (1 - sw * 0.55);
       const a = crouch * 0.85 * (1 - Q.sit) + Q.sit * 1.55, b = crouch * 1.45 * (1 - Q.sit) + Q.sit * 1.55;
       const legA = Math.sin(ph) * 0.8 * sw;
-      R.lL.hip.rotation.x = -(a + legA); R.lR.hip.rotation.x = -(a - legA);
+      R.lL.hip.rotation.x = -(a + legA); R.lR.hip.rotation.x = -(a - legA) - Q.kick * 1.15;
       R.lL.kn.rotation.x = b + sw * Math.max(0, Math.sin(ph - 1.5)) * 1.3;
-      R.lR.kn.rotation.x = b + sw * Math.max(0, Math.sin(ph - 1.5 + Math.PI)) * 1.3;
+      R.lR.kn.rotation.x = (b + sw * Math.max(0, Math.sin(ph - 1.5 + Math.PI)) * 1.3) * (1 - Q.kick * 0.9);
       R.lL.ft.rotation.x = -(R.lL.hip.rotation.x + R.lL.kn.rotation.x) * (1 - sw * 0.4);
       R.lR.ft.rotation.x = -(R.lR.hip.rotation.x + R.lR.kn.rotation.x) * (1 - sw * 0.4);
-      R.lL.hip.rotation.z = 0.16 * crouch * (1 - sw); R.lR.hip.rotation.z = -0.16 * crouch * (1 - sw);
+      R.lL.hip.rotation.z = 0.2 * crouch * (1 - sw); R.lR.hip.rotation.z = -0.2 * crouch * (1 - sw) - Q.kick * 0.25;
+      const live = p.mode === "defend" || p.mode === "raid" ? Math.abs(Math.sin(time * 5.5 + p.n * 1.3)) * 0.035 : 0; // bouncing on the toes
       const breathe = Math.sin(time * 2.2 + p.n) * 0.012;
-      R.pelvis.position.y = L1 * Math.cos(a) + L2 * Math.cos(b - a) + FOOT + Math.abs(Math.sin(ph)) * 0.06 * sw + (1 - sw) * breathe;
+      R.pelvis.position.y = L1 * Math.cos(a) + L2 * Math.cos(b - a) + FOOT + Math.abs(Math.sin(ph)) * 0.06 * sw + (1 - sw) * (breathe + live) - Q.drop;
+      R.pelvis.rotation.x = Q.pitch; R.pelvis.rotation.z = Q.roll;
       R.torso.rotation.x = Q.lean + sw * 0.22 - p.hit * 0.55; R.torso.rotation.y = Math.sin(ph) * 0.18 * sw;
-      R.head.rotation.x = -Math.max(0, Q.lean) * 0.65;
-      R.aL.sh.rotation.x = -Q.armF + legA * 1.0; R.aR.sh.rotation.x = -Q.armF - legA * 1.0 - p.reach * 1.1;
-      R.aL.sh.rotation.z = Q.spread * 0.55; R.aR.sh.rotation.z = -Q.spread * 0.55 - p.reach * 0.3;
-      R.aL.el.rotation.x = -(Q.elbow + sw * 0.9); R.aR.el.rotation.x = -(Q.elbow + sw * 0.9) * (1 - p.reach * 0.8);
+      R.head.rotation.x = -Math.max(0, Q.lean + Q.pitch) * 0.6;
+      const lk = p.linkL, rk = p.linkR;
+      R.aL.sh.rotation.x = (-Q.armF + legA) * (1 - lk) - 0.35 * lk; R.aR.sh.rotation.x = (-Q.armF - legA - p.reach * 1.1) * (1 - rk) - 0.35 * rk;
+      R.aL.sh.rotation.z = Q.spread * 0.55 * (1 - lk) + 1.25 * lk; R.aR.sh.rotation.z = (-Q.spread * 0.55 - p.reach * 0.3) * (1 - rk) - 1.25 * rk;
+      R.aL.el.rotation.x = -(Q.elbow + sw * 0.9) * (1 - lk * 0.85); R.aR.el.rotation.x = -(Q.elbow + sw * 0.9) * (1 - p.reach * 0.8) * (1 - rk * 0.85);
     }
 
     function sync(out = outLists, instant = false) {
@@ -221,49 +230,71 @@
       }));
     }
 
-    // AI: what every player does this frame
+    // AI: what every player does this frame.
+    // Formation per research: a cup that opens toward the mid-line. Corners (1, 7) stand furthest forward near the lobbies,
+    // covers (2, 6) beside them, ins (3, 5) and centre (4) deepest. Corner-cover pairs link hands as a chain.
     let raid = null, raidToken = 0;
+    const PAIRS = [[1, 2], [6, 7]];
     function updateAI(time) {
       ["A", "B"].forEach((t) => players[t].forEach((p) => {
         const out = outLists[t].includes(p.n), gp = p.g.position;
+        p.linkTL = 0; p.linkTR = 0;
         if (out) {
           const sd = Math.hypot(p.target.x - gp.x, p.target.z - gp.z);
-          p.mode = sd < 0.15 ? "sit" : "stand"; p.look = { x: 0, z: gp.z };
+          p.mode = sd < 0.15 ? "sit" : "walk"; p.look = { x: 0, z: gp.z };
           return;
         }
         if (p.locked) return;
-        const s = t === "A" ? -1 : 1; // side of the court this team defends
-        if (raid && raid.raider) {
-          const r = raid.raider.g.position;
-          if (t === raid.D) {
-            const h = p.home || { x: gp.x, z: gp.z };
-            let tx = h.x, tz = h.z + (r.z - h.z) * 0.22 + r.z * 0.25;
-            const inHalf = s * r.x > -0.6;
-            const dx = gp.x - r.x, dz = gp.z - r.z, dist = Math.hypot(dx, dz) || 1;
-            if (raid.phase === "in" && inHalf && dist < 2.1) { tx += (dx / dist) * (2.1 - dist) * 1.1; tz += (dz / dist) * (2.1 - dist) * 1.1; }
-            if (raid.phase === "out" && raid.chasers && raid.chasers.includes(p)) {
-              const i = raid.chasers.indexOf(p);
-              tx = r.x + s * 0.9; tz = r.z + (i ? 0.7 : -0.7);
-            }
-            tx = s * Math.min(6.2, Math.max(0.35, s * tx)); tz = Math.max(-3.8, Math.min(3.8, tz));
-            p.target.set(tx, 0.1, tz); p.speed = raid.phase === "out" ? 4.2 : 3.0;
-            p.mode = "defend"; p.look = { x: r.x, z: r.z };
-          } else {
-            p.mode = "stand"; p.look = { x: r.x, z: r.z };
-            if (p.home) p.target.set(p.home.x, 0.1, p.home.z);
+        const s = t === "A" ? -1 : 1; // the half this team defends
+        const h = p.home || { x: gp.x, z: gp.z };
+        if (raid && raid.raider && t === raid.D) {
+          const r = raid.raider.g.position, depth = s * r.x;          // how deep the raider is in our half
+          const slide = Math.max(-0.7, Math.min(0.7, r.z * 0.3));      // the whole chain slides with the raider
+          let tx = s * h.x, tz = h.z + slide;
+          const flank = Math.abs(h.z) > 1.6, sameSide = Math.sign(h.z) === Math.sign(r.z || 0.01);
+          if (depth > 0) {
+            if (flank && sameSide) tx += Math.min(0.9, Math.max(0, (depth - 1.5) * 0.35));        // attacked corner drops deep to draw him in
+            if (flank && !sameSide) tx -= Math.min(1.5, Math.max(0, (depth - 1.2) * 0.55));        // far corner moves up to cut the return path
           }
+          const dx = gp.x - r.x, dz = gp.z - r.z, dist = Math.hypot(dx, dz) || 1;
+          let X = s * tx, Z = tz;
+          if (raid.phase !== "out" && dist < 1.35) { X += (dx / dist) * (1.35 - dist); Z += (dz / dist) * (1.35 - dist); } // keep out of reach
+          if (raid.phase === "out" && raid.chasers && raid.chasers.includes(p)) {
+            const i = raid.chasers.indexOf(p); X = r.x + s * 0.75; Z = r.z + (i ? 0.6 : -0.6);
+          }
+          X = s * Math.min(6.2, Math.max(0.3, s * X)); Z = Math.max(-3.85, Math.min(3.85, Z));
+          p.target.set(X, 0.1, Z); p.speed = raid.phase === "out" ? 5 : 2.6;
+          p.mode = "defend"; p.look = { x: r.x, z: r.z };
+        } else if (raid && raid.raider) {
+          p.mode = "stand"; p.look = { x: raid.raider.g.position.x, z: raid.raider.g.position.z };
+          if (p.home) { p.target.set(h.x, 0.1, h.z); p.speed = 2; }
         } else {
           p.mode = "ready";
-          if (p.home) { p.target.set(p.home.x + Math.sin(time * 0.7 + p.n * 2.1) * 0.12, 0.1, p.home.z + Math.sin(time * 0.9 + p.n * 1.7) * 0.22); p.speed = 1.2; }
-          p.look = { x: 0, z: gp.z * 0.4 };
+          if (p.home) { p.target.set(h.x + Math.sin(time * 0.7 + p.n * 2.1) * 0.1, 0.1, h.z + Math.sin(time * 0.9 + p.n * 1.7) * 0.15); p.speed = 1.2; }
+          p.look = { x: 0, z: gp.z * 0.5 };
         }
+      }));
+      // corner-cover pairs hold hands while they are close and still in shape
+      ["A", "B"].forEach((t) => PAIRS.forEach(([i, j]) => {
+        const a = P(t, i), b = P(t, j);
+        if (outLists[t].includes(i) || outLists[t].includes(j) || a.locked || b.locked) return;
+        if (!["ready", "defend"].includes(a.mode) || !["ready", "defend"].includes(b.mode)) return;
+        if (a.g.position.distanceTo(b.g.position) > 1.55) return;
+        [[a, b], [b, a]].forEach(([u, v]) => {
+          const dx = v.g.position.x - u.g.position.x, dz = v.g.position.z - u.g.position.z;
+          const localX = dx * Math.cos(u.yaw) - dz * Math.sin(u.yaw); // + means partner is on this player's left
+          if (localX > 0) u.linkTL = 1; else u.linkTR = 1;
+        });
       }));
       if (raid && raid.raider) {
         const rd = raid.raider, r = rd.g.position;
-        rd.mode = raid.phase === "tackle" ? "caught" : "raid";
-        let best = null, bd = 1e9;
-        players[raid.D].forEach((d) => { if (outLists[raid.D].includes(d.n)) return; const dd = Math.hypot(d.g.position.x - r.x, d.g.position.z - r.z); if (dd < bd) { bd = dd; best = d; } });
-        rd.look = best ? { x: best.g.position.x, z: best.g.position.z } : { x: r.x + raid.s, z: r.z };
+        rd.mode = raid.rmode || "raid";
+        if (rd.mode === "sprint" || rd.mode === "lunge" || rd.mode === "walk") rd.look = { x: r.x - raid.s * 5, z: r.z };
+        else {
+          let best = null, bd = 1e9;
+          players[raid.D].forEach((d) => { if (outLists[raid.D].includes(d.n)) return; const dd = Math.hypot(d.g.position.x - r.x, d.g.position.z - r.z); if (dd < bd) { bd = dd; best = d; } });
+          rd.look = raid.lookAt || (best ? { x: best.g.position.x, z: best.g.position.z } : { x: r.x + raid.s, z: r.z });
+        }
       }
     }
 
@@ -342,41 +373,71 @@
     let raiding = false;
     const onCourt = (t) => players[t].filter((p) => !outLists[t].includes(p.n));
     const nearest = (list, pos, k) => [...list].sort((a, b) => a.g.position.distanceTo(pos) - b.g.position.distanceTo(pos)).slice(0, k);
+    const V = (x, z) => new THREE.Vector3(x, 0.1, z);
+    /* A raid, step by step: walk up chanting → cross in a crouch → probe left/right → foot past the baulk line →
+       toe or hand touches → sprint and dive back over the mid-line (or: corner dives for an ankle hold, cover wraps the thigh). */
     async function playRaid({ team = "A", touches = 1, bonus = false, tackled = false, quick = false } = {}) {
       if (raiding) return; raiding = true;
-      const tok = raidToken, ABORT = {};
-      const mv = async (...a) => { await moveTo(...a); if (tok !== raidToken) throw ABORT; };
-      const wt = async (ms) => { await wait(ms); if (tok !== raidToken) throw ABORT; };
       const s = team === "A" ? 1 : -1, D = team === "A" ? "B" : "A";
       const raider = onCourt(team)[0]; if (!raider) { raiding = false; return; }
+      const tok = raidToken, ABORT = {};
+      const mv = async (...a) => { await moveTo(...a); if (tok !== raidToken) throw ABORT; };
+      const wt = async (ms) => { await wait(quick ? ms * 0.6 : ms); if (tok !== raidToken) throw ABORT; };
+      const k = quick ? 1.35 : 1;
       try {
-      const sp = quick ? 5 : 3.4;
-      raider.locked = true; raid = { raider, D, s, phase: "in", chasers: null };
-      showGroups.chant = true; chantLabel.follow = raider;
-      await mv(raider, -s * 0.7, raider.g.position.z * 0.4, sp * 0.8);
-      await mv(raider, s * 1.4, 0.3, sp);
-      await mv(raider, s * 2.3, -0.9, sp * 0.7);           // probe one side
-      await mv(raider, s * 2.5, 0.8, sp * 0.7);            // feint to the other
-      if (bonus) { await mv(raider, s * (BONUS + 0.35), 1.6, sp); await wt(120); }
-      const victims = nearest(onCourt(D), raider.g.position, touches);
-      for (const v of victims) {
-        const vp = v.g.position;
-        await mv(raider, vp.x - s * 0.75, vp.z, sp * 1.1);
-        raider.reach = 1; v.flash = 1; v.hit = 1; await wt(quick ? 120 : 220);
-      }
-      if (!victims.length && !bonus) await mv(raider, s * (BAULK + 0.3), 0.6, sp);
-      if (tackled) {
-        raid.phase = "tackle";
-        const grab = nearest(onCourt(D), raider.g.position, 3);
-        grab.forEach((d, i) => { d.locked = true; d.mode = "tackle"; d.look = { x: raider.g.position.x, z: raider.g.position.z };
-          const ang = (i - 1) * 0.9; moveTo(d, raider.g.position.x + s * 0.55 * Math.cos(ang), raider.g.position.z + 0.55 * Math.sin(ang), 6); });
-        await mv(raider, raider.g.position.x - s * 0.5, raider.g.position.z, 1.6);
-        await wt(quick ? 450 : 800);
-      } else {
-        raid.phase = "out"; raid.chasers = nearest(onCourt(D), raider.g.position, 2);
-        await mv(raider, -s * 1.7, raider.g.position.z * 0.3, sp + 1.2);
-      }
-      return { raider, victims };
+        raider.locked = true;
+        raid = { raider, D, s, phase: "enter", rmode: "walk", chasers: null, lookAt: null };
+        await mv(raider, -s * 0.45, raider.g.position.z * 0.3, 2.0 * k);
+        showGroups.chant = true; chantLabel.follow = raider; await wt(250);          // chant starts before crossing (Rule 32)
+        raid.rmode = "raid"; raid.phase = "probe";
+        await mv(raider, s * 1.7, 0, 2.3 * k);
+        const side = Math.random() < 0.5 ? -1 : 1;
+        await mv(raider, s * 2.4, side * 1.3, 1.9 * k); await wt(180);              // shuffle toward one flank
+        await mv(raider, s * 2.6, -side * 0.9, 2.1 * k); await wt(160);             // and back to the other
+        await mv(raider, s * 2.5, side * 0.9, 2.1 * k);
+        raid.phase = "attack";
+        if (bonus) {
+          await mv(raider, s * (BONUS + 0.15), -side * 0.3, 2.8 * k);
+          raid.rmode = "toe"; await wt(380); raid.rmode = "raid";                    // foot over the bonus line, other leg up
+        } else {
+          await mv(raider, s * (BAULK + 0.2), side * 0.8, 2.6 * k);                  // foot past the baulk line
+          await wt(120);
+        }
+        const targets = nearest(onCourt(D), V(s * 4.3, side * 3.2), Math.max(touches, 1));
+        const victims = targets.slice(0, touches);
+        for (let i = 0; i < victims.length; i++) {
+          const v = victims[i], vp = v.g.position, rp = raider.g.position;
+          const dx = rp.x - vp.x, dz = rp.z - vp.z, d = Math.hypot(dx, dz) || 1;
+          raid.lookAt = { x: vp.x, z: vp.z };
+          await mv(raider, vp.x + (dx / d) * 1.05, vp.z + (dz / d) * 1.05, 3.2 * k);
+          if (i % 2 === 0) { raid.rmode = "toe"; } else { raider.reach = 1; }          // toe touch, then a running hand touch
+          v.flash = 1; v.hit = 1; await wt(260); raid.rmode = "raid";
+        }
+        raid.lookAt = null;
+        if (tackled) {
+          raid.phase = "tackle";
+          const grab = nearest(onCourt(D), raider.g.position, 3);
+          const rp = raider.g.position.clone();
+          grab.forEach((g) => { g.locked = true; });
+          const back = V(rp.x - s * 0.55, rp.z);
+          if (grab[0]) { grab[0].mode = "dive"; grab[0].look = { x: rp.x, z: rp.z }; moveTo(grab[0], rp.x + s * 0.2, rp.z + 0.55, 7); }  // corner: diving ankle hold
+          raid.rmode = "sprint"; moveTo(raider, back.x, back.z, 2.2);
+          await wt(260);
+          if (grab[1]) { grab[1].mode = "block"; grab[1].look = { x: back.x, z: back.z }; moveTo(grab[1], back.x + s * 0.45, back.z - 0.4, 6.5); } // cover: thigh hold
+          await wt(240);
+          if (grab[2]) { grab[2].mode = "block"; grab[2].look = { x: back.x, z: back.z }; moveTo(grab[2], back.x - s * 0.25, back.z - 0.55, 6.5); } // chain closes the escape
+          await wt(260);
+          raid.rmode = "fallen"; await wt(1100);
+        } else {
+          if (victims[0]) { const v = victims[0], rp = raider.g.position; v.locked = true; v.mode = "dive"; v.look = { x: rp.x, z: rp.z }; moveTo(v, rp.x + s * 0.5, rp.z, 5.5); } // the touched corner dives… and misses
+          raid.phase = "out"; raid.chasers = nearest(onCourt(D).filter((p) => !p.locked), raider.g.position, 2);
+          raid.rmode = "sprint";
+          await mv(raider, s * 0.7, raider.g.position.z * 0.6, 5.2 * k);
+          raid.rmode = "lunge";                                                          // dives back over the mid-line
+          await mv(raider, -s * 0.9, raider.g.position.z, 4.2);
+          await wt(380); raid.rmode = "stand"; await wt(250);
+        }
+        return { raider, victims };
       } catch (e) { if (e !== ABORT) throw e; return null; }
       finally { showGroups.chant = false; raid = null; raiding = false; players.A.concat(players.B).forEach((d) => { d.locked = false; }); }
     }
@@ -384,8 +445,8 @@
     function raiderTo(m) {
       const r = P("A", 1);
       r.locked = true; r.target.set(m, 0.1, 0); r.speed = 30;
-      if (!raid) raid = { raider: r, D: "B", s: 1, phase: "in", chasers: null };
-      if (lastM !== null && m < lastM - 0.001 && raid.phase === "in") { raid.phase = "out"; raid.chasers = nearest(onCourt("B"), r.g.position, 2); }
+      if (!raid) raid = { raider: r, D: "B", s: 1, phase: "probe", rmode: "raid", chasers: null, lookAt: null };
+      if (lastM !== null && m < lastM - 0.001 && raid.phase !== "out") { raid.phase = "out"; raid.rmode = "sprint"; raid.chasers = nearest(onCourt("B"), r.g.position, 2); }
       lastM = m; chantLabel.follow = r;
     }
     function chant(on) {
@@ -445,15 +506,17 @@
         p.vel += (v - p.vel) * Math.min(1, dt * 10);
         p.phase += moved * 5.2;
         let yaw = p.yaw;
-        if (p.vel > 1.3 && dist > 0.05 && p.mode !== "defend" && p.mode !== "caught") yaw = Math.atan2(d.x, d.z);
+        const facesTravel = p.mode === "walk" || p.mode === "sprint" || p.mode === "stand";
+        if (facesTravel && p.vel > 0.8 && dist > 0.05) yaw = Math.atan2(d.x, d.z);
         else if (p.mode === "sit") yaw = t === "A" ? Math.PI / 2 : -Math.PI / 2;
         else if (p.look) yaw = Math.atan2(p.look.x - p.g.position.x, p.look.z - p.g.position.z);
         let dy = yaw - p.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
         p.yaw += dy * Math.min(1, dt * 9); p.g.rotation.y = p.yaw;
-        const tg = POSES[p.mode] || POSES.ready, kk = Math.min(1, dt * 7);
+        const tg = POSES[p.mode] || POSES.ready, kk = Math.min(1, dt * (p.mode === "dive" || p.mode === "lunge" || p.mode === "toe" ? 12 : 7));
         for (const key in tg) p.pose[key] += (tg[key] - p.pose[key]) * kk;
         p.pose.swing += (Math.min(1, p.vel / 2.4) - p.pose.swing) * Math.min(1, dt * 8);
         p.reach = Math.max(0, p.reach - dt * 2.2); p.hit = Math.max(0, p.hit - dt * 2.2);
+        p.linkL += (p.linkTL - p.linkL) * Math.min(1, dt * 6); p.linkR += (p.linkTR - p.linkR) * Math.min(1, dt * 6);
         applyPose(p, time);
         if (p.flash > 0) { p.flash = Math.max(0, p.flash - dt * 1.2); p.m.emissive.setRGB(p.flash * .9, p.flash * .2, 0); }
       }));
