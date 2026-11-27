@@ -349,7 +349,8 @@
     el.addEventListener("pointermove", (e) => {
       if (drag) {
         const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.moved += Math.abs(dx) + Math.abs(dy);
-        if (e.pointerType !== "touch" || opts.lockTouch) { user.theta -= dx * 0.006; user.phi = Math.max(-0.8, Math.min(0.5, user.phi - dy * 0.004)); }
+        user.theta -= dx * 0.006;
+        if (e.pointerType !== "touch" || opts.lockTouch) user.phi = Math.max(-0.8, Math.min(0.5, user.phi - dy * 0.004)); // on touch, vertical drags scroll the page
         drag.x = e.clientX; drag.y = e.clientY;
       } else hover(e);
     });
@@ -490,7 +491,7 @@
       cam.r += (goal.r - cam.r) * k; cam.theta += (goal.theta - cam.theta) * k; cam.phi += (goal.phi - cam.phi) * k;
       cam.target.lerp(goal.target, k);
       if (autoRotate && !drag) spin += dt * 0.08;
-      const th = cam.theta + user.theta + spin, ph = Math.max(0.04, Math.min(1.45, cam.phi + user.phi)), r = cam.r * user.zoom * (camera.aspect > 0.8 && camera.aspect < 1.3 ? 0.82 : 1);
+      const th = cam.theta + user.theta + spin, ph = Math.max(0.04, Math.min(1.45, cam.phi + user.phi)), r = cam.r * user.zoom * (camera.aspect < 0.8 ? 1.05 : camera.aspect < 1.3 ? 0.86 : camera.aspect < 1.6 ? 0.95 : 1);
       camera.position.set(cam.target.x + r * Math.sin(ph) * Math.sin(th), cam.target.y + r * Math.cos(ph), cam.target.z + r * Math.sin(ph) * Math.cos(th));
       camera.lookAt(cam.target);
 

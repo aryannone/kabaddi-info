@@ -29,8 +29,8 @@
 
   .story { position: relative; z-index: 5; pointer-events: none; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
   .chap { min-height: 115vh; display: flex; align-items: center; padding-block: 12vh; }
-  .card { pointer-events: auto; width: min(480px, 100%); margin-left: clamp(0px, 4vw, 64px); background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 16px; padding: clamp(1.1rem, 3vw, 1.6rem); display: grid; gap: 1.1rem; box-shadow: var(--shadow); }
-  .card.wide { width: min(640px, 100%); }
+  .card { pointer-events: auto; width: min(480px, 42vw, 100%); margin-left: clamp(0px, 4vw, 64px); background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 16px; padding: clamp(1.1rem, 3vw, 1.6rem); display: grid; gap: 1.1rem; box-shadow: var(--shadow); }
+  .card.wide { width: min(640px, 46vw, 100%); }
   .card h2 { font-size: clamp(2rem, 4.4vw, 3rem); }
   .card .widget { background: var(--bg); }
   .zone-info { min-height: 3.2em; font-size: .92rem; padding: .6rem .8rem; border-radius: 8px; background: var(--clay-soft); }
@@ -50,17 +50,32 @@
 
   .nogl { position: fixed; inset: 0; display: grid; place-items: center; color: var(--muted); }
 
-  @media (max-width: 760px) {
+  .stage-cap { display: none; }
+
+  /* Phones and portrait tablets: split screen. The court is pinned to the top part of the screen and the
+     chapter cards scroll underneath it, so text never covers the animation. */
+  @media (max-width: 900px), (max-width: 1100px) and (orientation: portrait) {
+    #stage { bottom: auto; height: 46vh; height: 46svh; z-index: 6; border-bottom: 1px solid var(--line); box-shadow: 0 8px 24px rgba(40, 25, 10, .10); }
+    .bar { z-index: 20; }
     .rail { display: none; }
-    .chap { min-height: 100vh; align-items: flex-end; padding-block: 52vh 6vh; }
-    .card { margin-left: 0; }
-    .hero { padding-block: 80px 4vh; }
-    .alt { display: none; }
+    .story { padding-top: 46vh; padding-top: 46svh; }
+    .hero { min-height: auto; align-items: flex-start; padding-block: 1.4rem 2.5rem; }
+    .hero-inner { margin-left: 0; }
+    .hero h1 { font-size: clamp(3.6rem, 17vw, 6.5rem); }
+    .hero .lede { background: none; }
+    .chap { min-height: 85vh; min-height: 85svh; align-items: flex-start; padding-block: 1.2rem 2rem; scroll-margin-top: 46svh; }
+    .chap.end { min-height: auto; }
+    .card, .card.wide { width: 100%; max-width: 680px; margin-inline: auto; backdrop-filter: none; background: var(--surface); }
+    .stage-cap { display: flex; position: absolute; left: max(12px, env(safe-area-inset-left, 0px)); bottom: 10px; z-index: 3; gap: .45rem; align-items: center;
+      font: 600 .7rem var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); background: var(--surface);
+      border: 1px solid var(--line); border-radius: 999px; padding: .3rem .7rem; max-width: calc(100% - 24px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+    .stage-cap b { color: var(--clay); }
   }
+  @media (max-width: 600px) { .alt { display: none; } }
 </style>
 </head>
 <body>
-<div id="stage" aria-label="3D kabaddi court" role="img"></div>
+<div id="stage" aria-label="3D kabaddi court" role="img"><div class="stage-cap" id="stageCap" aria-live="polite"></div></div>
 
 <header class="bar">
   <a class="brand" href="#hero">Kabaddi <small>कबड्डी</small></a>
@@ -102,12 +117,14 @@
   $("#heroDeva").textContent = KB.hero.deva; $("#heroLede").textContent = KB.hero.lede;
   $("#stats").innerHTML = KB.hero.stats.map((s) => `<div><b>${s.v}</b><span>${s.l}</span></div>`).join("");
 
+  const split = matchMedia("(max-width: 900px), (max-width: 1100px) and (orientation: portrait)");
   let court = null, zonesOn = false;
   const zoneBox = () => $("#zoneInfo");
   if (window.THREE) {
     court = KB3D.create($("#stage"), {
       view: "hero", autoRotate: true, clickZones: true,
-      shift: (w, h) => (w > 760 ? [Math.min(0.2, (w - 560) / w / 2.2), 0] : [0, 0.27]),
+      // centre the court in the space to the right of the cards
+      shift: (w, h) => { if (split.matches) return [0, 0]; const cardR = Math.min(64, w * 0.04) + Math.min(640, w * 0.46); return [Math.max(0, ((cardR + w) / 2 - w / 2) / w) * 0.85, 0]; },
       onZone: (z) => { if (zoneBox()) zoneBox().innerHTML = z ? `<b>${KB.zones[z][0]}.</b> ${KB.zones[z][1]}` : "Tap a line or zone on the court."; }
     });
   } else {
@@ -214,9 +231,18 @@
     C.setLabels(!!(ch && ch.labels));
     if (ch && ch.enter) ch.enter(); else if (!["scoring"].includes(id)) C.sync({ A: [], B: [] });
     rail.forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#" + id));
+    const d = KB.sections.find((x) => x.id === id);
+    $("#stageCap").innerHTML = d ? `<b>${String(d.n).padStart(2, "0")}</b> ${d.title}` : id === "hero" ? "<b>◆</b> Drag sideways to rotate" : "<b>✓</b> Conclusion";
   }
-  const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && activate(e.target.id)), { rootMargin: "-48% 0px -48% 0px" });
-  secs.forEach((s) => io.observe(s));
+  // the trigger line sits in the middle of the visible reading area (below the court on split screens)
+  let io = null;
+  function watch() {
+    if (io) io.disconnect();
+    io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && activate(e.target.id)), { rootMargin: split.matches ? "-66% 0px -32% 0px" : "-48% 0px -48% 0px" });
+    secs.forEach((s) => io.observe(s));
+  }
+  watch();
+  split.addEventListener ? split.addEventListener("change", watch) : split.addListener(watch);
   activate("hero");
 
   // ambient raid in the intro so the court feels alive
