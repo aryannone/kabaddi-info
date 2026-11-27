@@ -1,4 +1,4 @@
-# Kabaddi: interactive guide
+# kabaddi-info
 
 Two versions of an interactive kabaddi website built from three research documents:
 - the Research Brief (points 1–4)
