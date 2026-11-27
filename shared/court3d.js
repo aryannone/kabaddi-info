@@ -316,8 +316,8 @@
     addLabel("3.75 m", [BAULK / 2, 0.2, 0.35], "dim"); addLabel("1 m", [(BAULK + BONUS) / 2, 0.2, 0.9], "dim"); addLabel("1.75 m", [(BONUS + HALF) / 2, 0.2, 0.35], "dim");
     addLabel("13 m × 10 m", [0, 0.2, 5.9], "dim");
     addLabel("Team A sitting block", [-BLOCK_X, 0.4, 4.7], "", "block"); addLabel("Team B sitting block", [BLOCK_X, 0.4, 4.7], "", "block");
-    const chantLabel = addLabel("KABADDI-KABADDI…", [0, 2, 0], "chant", "chant");
-    chantLabel.el.style.background = cssVar("--clay"); chantLabel.el.style.font = "800 13px/1 'Big Shoulders Display', sans-serif"; chantLabel.el.style.letterSpacing = ".08em";
+    const chantLabel = addLabel("", [0, 2, 0], "chant", "chant"); chantLabel.el.style.display = "none"; // anchor only; words float separately
+    const words = []; let lastWord = 0, wordSide = 1;
     let showGroups = { court: false, chant: false, block: false };
 
     // camera rig (spherical around a target, with user drag offsets)
@@ -461,7 +461,6 @@
       matMat.color.copy(lin(col.mat)); lobbyMat.color.copy(lin(col.clay)); groundMat.color.copy(lin(col.ground));
       goldM.color.copy(lin(col.gold)); inkM.color.copy(lin(col.ink));
       players.A.forEach((p) => p.m.color.copy(lin(col.indigo))); players.B.forEach((p) => p.m.color.copy(lin(col.saffron)));
-      chantLabel.el.style.background = col.clay;
     }
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     mq.addEventListener && mq.addEventListener("change", () => setTimeout(retheme, 30));
@@ -531,6 +530,32 @@
         tmp.copy(L.pos).project(camera);
         L.el.style.transform = `translate(-50%,-50%) translate(${(tmp.x * 0.5 + 0.5) * w}px, ${(-tmp.y * 0.5 + 0.5) * hgt}px)`;
       });
+      // floating chant: one "KABADDI" at a time, popping up at a new spot around the raider's body and fading away
+      if (showGroups.chant && chantLabel.follow) {
+        if (now - lastWord > 560) {
+          lastWord = now;
+          const el = document.createElement("div");
+          el.textContent = "KABADDI";
+          Object.assign(el.style, { position: "absolute", left: 0, top: 0, whiteSpace: "nowrap", pointerEvents: "none", willChange: "transform, opacity",
+            font: "800 19px/1 'Big Shoulders Display', 'Arial Narrow', sans-serif", letterSpacing: ".1em", color: col.clay,
+            textShadow: "0 0 3px rgba(255,255,255,.95), 0 0 8px rgba(255,255,255,.7), 0 1px 0 rgba(255,255,255,.9)" });
+          labelLayer.appendChild(el);
+          wordSide = -wordSide;
+          const ang = (wordSide > 0 ? 0.35 : Math.PI - 0.35) + (Math.random() - 0.5) * 0.9;
+          words.push({ el, born: now, ox: Math.cos(ang) * (0.55 + Math.random() * 0.25), oz: Math.sin(ang) * 0.3, oy: 1.35 + Math.random() * 0.75, tilt: (Math.random() - 0.5) * 16 });
+        }
+      }
+      for (let i = words.length - 1; i >= 0; i--) {
+        const wd = words[i], age = (now - wd.born) / 720;
+        if (age >= 1 || !chantLabel.follow) { wd.el.remove(); words.splice(i, 1); continue; }
+        const fp = chantLabel.follow.g.position;
+        // offsets are in camera-facing space: sideways (ox) relative to the screen so words flank the body
+        tmp.set(fp.x, fp.y + wd.oy + age * 0.35, fp.z).project(camera);
+        const sx = (tmp.x * 0.5 + 0.5) * w + wd.ox * 70, sy = (-tmp.y * 0.5 + 0.5) * hgt;
+        const op = age < 0.18 ? age / 0.18 : 1 - Math.pow((age - 0.18) / 0.82, 1.6);
+        wd.el.style.opacity = Math.max(0, op).toFixed(3);
+        wd.el.style.transform = `translate(-50%,-50%) translate(${sx}px, ${sy}px) rotate(${wd.tilt}deg) scale(${0.8 + age * 0.4})`;
+      }
       renderer.render(scene, camera);
     }
     requestAnimationFrame(frame);
