@@ -137,17 +137,44 @@
   const chapters = {
     what: { view: "wide", spin: true, build: (card, s) => { card.insertAdjacentHTML("beforeend", W.points(s) + W.more(s)); } },
     roles: { view: "raid", build: (card, s) => {
+      const MOVES = [
+        { g: "Raider moves", k: "scorpion", name: "Scorpion kick", o: { touches: 1, attack: "scorpion" }, why: "The raider turns his back and whips one leg up behind him to tag a defender. Made famous by Jasvir Singh." },
+        { g: "Raider moves", k: "dubki", name: "Dubki", o: { touches: 1, attack: "hand", escape: "dubki" }, why: "Two defenders link arms to block the way home; the raider ducks low and slips under them. Pardeep Narwal's signature move." },
+        { g: "Raider moves", k: "lion", name: "Lion jump", o: { touches: 1, attack: "toe", escape: "lion" }, why: "A defender dives at his legs and the raider leaps clean over him, landing on the run. Popularised by Pawan Sehrawat." },
+        { g: "Raider moves", k: "frog", name: "Frog jump", o: { touches: 1, attack: "hand", escape: "frog" }, why: "With no room at the sides, the raider vaults over a crouching defender's back. Rohit Kumar and Ajay Thakur are known for it." },
+        { g: "Defender tackles", k: "ankle", name: "Ankle hold", o: { touches: 1, tackled: true, tackle: "ankle" }, why: "The corner dives low, grabs the raider's ankle and pulls the leg back so team-mates can pile in." },
+        { g: "Defender tackles", k: "thigh", name: "Thigh hold", o: { touches: 1, tackled: true, tackle: "thigh" }, why: "Timed as the raider turns for home: the defender dives at the thighs and stops him dead." },
+        { g: "Defender tackles", k: "waist", name: "Waist hold", o: { touches: 1, tackled: true, tackle: "waist" }, why: "The defender locks the raider's waist, lifts him off the mat and pins him down." },
+        { g: "Defender tackles", k: "dash", name: "Dash", o: { touches: 1, tackled: true, tackle: "dash" }, why: "A full-speed charge that shoves the raider out over the side line before he can reach the mid-line." },
+        { g: "Defender tackles", k: "back", name: "Back hold", o: { touches: 1, tackled: true, tackle: "back" }, why: "The defender gets behind, locks both arms round the waist and drags the raider back and down." },
+        { g: "Defender tackles", k: "block", name: "Block + double thigh hold", o: { touches: 1, tackled: true, tackle: "block" }, why: "The defender steps into the escape lane at the mid-line, drops and traps both legs." }
+      ];
+      const groups = [...new Set(MOVES.map((m) => m.g))];
       card.insertAdjacentHTML("beforeend", W.points(s) + `<div class="widget"><div class="widget-title"><span>Play a raid on the court</span></div>
         <div class="raid-row"><button class="btn primary sm" data-r='{"touches":1}'>1 touch, safe return</button><button class="btn sm" data-r='{"touches":2,"bonus":true}'>2 touches + bonus</button><button class="btn sm" data-r='{"touches":0}'>Empty raid (past baulk)</button><button class="btn sm" data-r='{"touches":1,"tackled":true}'>Raider gets tackled</button></div>
-        <p class="verdict" data-rv style="font-weight:400">Pick a raid. The blue raider crosses into the orange half.</p></div>` + W.more(s));
-      card.querySelectorAll("[data-r]").forEach((b) => b.addEventListener("click", async () => {
-        if (C.busy) return; const o = JSON.parse(b.dataset.r); const v = card.querySelector("[data-rv]");
+        <p class="verdict" data-rv style="font-weight:400">Pick a raid. The blue raider crosses into the orange half.</p></div>
+        <div class="widget"><div class="widget-title"><span>Signature moves</span><span>slow motion at the key moment</span></div>
+        ${groups.map((g) => `<div style="display:grid;gap:.4rem"><span class="mono muted" style="font-size:.68rem;letter-spacing:.12em;text-transform:uppercase">${g}</span>
+          <div class="raid-row">${MOVES.filter((m) => m.g === g).map((m) => `<button class="btn sm" data-m="${m.k}">${m.name}</button>`).join("")}</div></div>`).join("")}
+        <p class="verdict" data-mv style="font-weight:400">Pick a move to watch it on the court.</p></div>` + W.more(s));
+      const v = card.querySelector("[data-rv]"), mvText = card.querySelector("[data-mv]");
+      const run = async (o) => {
         C.sync({ A: [], B: [] });
-        v.textContent = o.tackled ? "The defenders chain up and hold the raider: 1 point and a revival for the defence." : o.touches ? `${o.touches} defender${o.touches > 1 ? "s" : ""} tagged${o.bonus ? ", bonus line crossed" : ""}. Points only count once the raider is back over the mid-line.` : "No touch, but the raider puts a foot past the baulk line, so it's a valid empty raid.";
         const res = await C.playRaid({ team: "A", ...o });
         if (!res) return;
         await new Promise((r) => setTimeout(r, 400));
         if (o.tackled) C.sync({ A: [1], B: [] }); else C.sync({ A: [], B: res.victims.map((p) => p.n) });
+      };
+      card.querySelectorAll("[data-r]").forEach((b) => b.addEventListener("click", () => {
+        if (C.busy) return; const o = JSON.parse(b.dataset.r);
+        v.textContent = o.tackled ? "The defenders chain up and hold the raider: 1 point and a revival for the defence." : o.touches ? `${o.touches} defender${o.touches > 1 ? "s" : ""} tagged${o.bonus ? ", bonus line crossed" : ""}. Points only count once the raider is back over the mid-line.` : "No touch, but the raider puts a foot past the baulk line, so it's a valid empty raid.";
+        run(o);
+      }));
+      card.querySelectorAll("[data-m]").forEach((b) => b.addEventListener("click", () => {
+        if (C.busy) return; const m = MOVES.find((x) => x.k === b.dataset.m);
+        card.querySelectorAll("[data-m]").forEach((x) => x.classList.toggle("primary", x === b));
+        mvText.innerHTML = `<b>${m.name}.</b> ${m.why}`;
+        run(m.o);
       }));
     } },
     court: { view: "court", labels: true, build: (card, s) => {
@@ -178,7 +205,7 @@
           C.sync(prev);
           const D = R === "A" ? "B" : "A";
           const newlyOutD = snap[D].filter((n) => !prev[D].includes(n)).length;
-          await C.playRaid({ team: R, touches: outcome === "tackle" ? 0 : newlyOutD, tackled: outcome === "tackle", quick: true });
+          await C.playRaid({ team: R, touches: outcome === "tackle" ? 0 : newlyOutD, tackled: outcome === "tackle", quick: true, vary: true });
           C.sync(snap); prev = snap;
         }
       });
@@ -246,7 +273,7 @@
   activate("hero");
 
   // ambient raid in the intro so the court feels alive
-  setInterval(() => { if (current === "hero" && court && !court.busy && document.visibilityState === "visible") { C.playRaid({ team: Math.random() < .5 ? "A" : "B", touches: 1 + (Math.random() * 2 | 0) }).then(() => setTimeout(() => current === "hero" && C.sync({ A: [], B: [] }), 600)); } }, 7000);
+  setInterval(() => { if (current === "hero" && court && !court.busy && document.visibilityState === "visible") { C.playRaid({ team: Math.random() < .5 ? "A" : "B", touches: 1 + (Math.random() * 2 | 0), tackled: Math.random() < 0.35, vary: true }).then(() => setTimeout(() => current === "hero" && C.sync({ A: [], B: [] }), 600)); } }, 7000);
 })();
 </script>
 </body>

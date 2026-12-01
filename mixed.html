@@ -148,7 +148,7 @@
       if (court.busy) return;
       const scen = [{ touches: 1 }, { touches: 2, bonus: true }, { touches: 1, tackled: true }][n++ % 3];
       $("#stageInfo").innerHTML = scen.tackled ? "<b>Tackle!</b> The defenders stop the raider from getting back: 1 point to the defence." : `<b>Raid:</b> ${scen.touches} touch${scen.touches > 1 ? "es" : ""}${scen.bonus ? " plus the bonus line" : ""}. The raider must get back across the mid-line while still chanting.`;
-      await court.playRaid({ team: "A", ...scen });
+      await court.playRaid({ team: "A", ...scen, vary: true });
       setTimeout(() => court.sync({ A: [], B: [] }), 700);
     });
   } else {
