@@ -29,15 +29,28 @@
 
   .story { position: relative; z-index: 5; pointer-events: none; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
   .chap { min-height: 115vh; display: flex; align-items: center; padding-block: 12vh; }
-  .card { pointer-events: auto; width: min(480px, 42vw, 100%); margin-left: clamp(0px, 4vw, 64px); background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 16px; padding: clamp(1.1rem, 3vw, 1.6rem); display: grid; gap: 1.1rem; box-shadow: var(--shadow); }
-  .card.wide { width: min(640px, 46vw, 100%); }
+  .card { pointer-events: auto; width: clamp(340px, 28vw, 560px); margin-left: 2vw; background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 16px; padding: clamp(1.1rem, 3vw, 1.6rem); display: grid; gap: 1.1rem; box-shadow: var(--shadow); }
+  .card.wide { width: clamp(340px, 28vw, 560px); }   /* content keeps the left 30%; the court owns the right 70% */
   .card h2 { font-size: clamp(2rem, 4.4vw, 3rem); }
   .card .widget { background: var(--bg); }
   .zone-info { min-height: 3.2em; font-size: .92rem; padding: .6rem .8rem; border-radius: 8px; background: var(--clay-soft); }
 
   .hero { min-height: 100vh; display: flex; align-items: flex-end; padding-block: 90px 9vh; }
-  .hero-inner { pointer-events: auto; display: grid; gap: .9rem; max-width: 640px; margin-left: clamp(0px, 4vw, 64px); }
-  .hero h1 { font-size: clamp(5rem, 14vw, 10rem); line-height: .8; font-weight: 900; }
+  .hero-inner { pointer-events: auto; display: grid; gap: .9rem; width: clamp(340px, 28vw, 560px); margin-left: 2vw; }
+  .hero h1 { font-size: clamp(4rem, 7.4vw, 8.5rem); line-height: .8; font-weight: 900; }
+  /* intro reveal: the title rises in while the court lines draw and the players jog on */
+  @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+  .hero-inner > * { animation: rise .9s cubic-bezier(.2,.8,.2,1) both; }
+  .hero-inner > :nth-child(1) { animation-delay: .5s; } .hero-inner > :nth-child(2) { animation-delay: .65s; } .hero-inner > :nth-child(3) { animation-delay: .8s; }
+  .hero-inner > :nth-child(4) { animation-delay: .95s; } .hero-inner > :nth-child(5) { animation-delay: 1.1s; } .hero-inner > :nth-child(6) { animation-delay: 1.3s; }
+  /* cinematic grade over the 3D stage: vignette, fine grain and a soft focus fall-off at the edges */
+  .stage-fx { position: absolute; inset: 0; pointer-events: none; z-index: 2;
+    background: radial-gradient(ellipse 70% 75% at 65% 52%, transparent 60%, rgba(40, 24, 12, .07) 100%); }
+  .stage-fx::before { content: ""; position: absolute; inset: 0; opacity: .035; mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .stage-fx::after { content: ""; position: absolute; inset: 0; backdrop-filter: blur(1.6px); -webkit-backdrop-filter: blur(1.6px);
+    -webkit-mask-image: radial-gradient(ellipse 62% 70% at 65% 50%, transparent 62%, #000 100%); mask-image: radial-gradient(ellipse 62% 70% at 65% 50%, transparent 62%, #000 100%); }
+  .angle-seg { margin-top: .2rem; }
   .hero .deva { font: clamp(2rem, 4vw, 3rem)/1 var(--f-deva); color: var(--clay); }
   .hero .lede { font-size: 1.12rem; max-width: 42ch; background: color-mix(in srgb, var(--bg) 70%, transparent); border-radius: 8px; }
   .stats { display: flex; gap: 1.4rem; flex-wrap: wrap; }
@@ -66,6 +79,9 @@
     .chap { min-height: 85vh; min-height: 85svh; align-items: flex-start; padding-block: 1.2rem 2rem; scroll-margin-top: 46svh; }
     .chap.end { min-height: auto; }
     .card, .card.wide { width: 100%; max-width: 680px; margin-inline: auto; backdrop-filter: none; background: var(--surface); }
+    .hero-inner { width: auto; }
+    .stage-fx { background: radial-gradient(ellipse 80% 80% at 50% 50%, transparent 65%, rgba(40, 24, 12, .06) 100%); }
+    .stage-fx::after { display: none; }
     .stage-cap { display: flex; position: absolute; left: max(12px, env(safe-area-inset-left, 0px)); bottom: 10px; z-index: 3; gap: .45rem; align-items: center;
       font: 600 .7rem var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); background: var(--surface);
       border: 1px solid var(--line); border-radius: 999px; padding: .3rem .7rem; max-width: calc(100% - 24px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
@@ -75,7 +91,7 @@
 </style>
 </head>
 <body>
-<div id="stage" aria-label="3D kabaddi court" role="img"><div class="stage-cap" id="stageCap" aria-live="polite"></div></div>
+<div id="stage" aria-label="3D kabaddi court" role="img"><div class="stage-fx" aria-hidden="true"></div><div class="stage-cap" id="stageCap" aria-live="polite"></div></div>
 
 <header class="bar">
   <a class="brand" href="#hero">Kabaddi <small>कबड्डी</small></a>
@@ -122,18 +138,18 @@
   const zoneBox = () => $("#zoneInfo");
   if (window.THREE) {
     court = KB3D.create($("#stage"), {
-      view: "hero", autoRotate: true, clickZones: true,
+      view: "hero", autoRotate: true, clickZones: true, intro: !matchMedia("(prefers-reduced-motion: reduce)").matches,
       // centre the court in the space to the right of the cards
-      shift: (w, h) => { if (split.matches) return [0, 0]; const cardR = Math.min(64, w * 0.04) + Math.min(640, w * 0.46); return [Math.max(0, ((cardR + w) / 2 - w / 2) / w) * 0.85, 0]; },
+      shift: (w, h) => (split.matches ? [0, 0] : [0.15, 0]),   // court centred in the right 70% (content takes the left 30%)
       onZone: (z) => { if (zoneBox()) zoneBox().innerHTML = z ? `<b>${KB.zones[z][0]}.</b> ${KB.zones[z][1]}` : "Tap a line or zone on the court."; }
     });
   } else {
     $("#stage").innerHTML = `<div class="nogl">3D needs WebGL. Try the <a href="mixed.html">mixed version</a>.</div>`;
   }
-  const C = court || { setView() {}, sync() {}, playRaid: async () => {}, raiderTo() {}, chant() {}, setAutoRotate() {}, highlight() {}, setLabels() {}, busy: false };
+  const C = court || { setView() {}, sync() {}, playRaid: async () => {}, raiderTo() {}, chant() {}, setAutoRotate() {}, highlight() {}, setLabels() {}, busy: false, replay: async () => {}, hasReplay: () => false, setAngle() {}, banner() {}, setScore() {} };
 
   /* each chapter: view preset, what happens when you arrive, and its card content */
-  let simState = null;
+  let simState = null, current = null;
   const chapters = {
     what: { view: "wide", spin: true, build: (card, s) => { card.insertAdjacentHTML("beforeend", W.points(s) + W.more(s)); } },
     roles: { view: "raid", build: (card, s) => {
@@ -151,30 +167,44 @@
       ];
       const groups = [...new Set(MOVES.map((m) => m.g))];
       card.insertAdjacentHTML("beforeend", W.points(s) + `<div class="widget"><div class="widget-title"><span>Play a raid on the court</span></div>
-        <div class="raid-row"><button class="btn primary sm" data-r='{"touches":1}'>1 touch, safe return</button><button class="btn sm" data-r='{"touches":2,"bonus":true}'>2 touches + bonus</button><button class="btn sm" data-r='{"touches":0}'>Empty raid (past baulk)</button><button class="btn sm" data-r='{"touches":1,"tackled":true}'>Raider gets tackled</button></div>
-        <p class="verdict" data-rv style="font-weight:400">Pick a raid. The blue raider crosses into the orange half.</p></div>
+        <div class="raid-row"><button class="btn primary sm" data-r='{}'>Random raid</button><button class="btn sm" data-r='{"touches":1,"tackled":false,"bonus":false}'>1 touch, safe return</button><button class="btn sm" data-r='{"touches":2,"bonus":true,"tackled":false}'>2 touches + bonus</button><button class="btn sm" data-r='{"touches":0,"tackled":false,"bonus":false}'>Empty raid</button><button class="btn sm" data-r='{"touches":1,"tackled":true,"bonus":false}'>Raider gets tackled</button></div>
+        <p class="verdict" data-rv style="font-weight:400">Every raid is different: a random raider, route, targets and moves.</p>
+        <div class="raid-row"><button class="btn sm" data-replay disabled>▶ Replay</button>
+          <div class="seg angle-seg" role="group" aria-label="Camera angle"><button type="button" data-a="broadcast" aria-pressed="true">Broadcast</button><button type="button" data-a="raider" aria-pressed="false">Raider cam</button><button type="button" data-a="overhead" aria-pressed="false">Overhead</button></div></div></div>
         <div class="widget"><div class="widget-title"><span>Signature moves</span><span>slow motion at the key moment</span></div>
         ${groups.map((g) => `<div style="display:grid;gap:.4rem"><span class="mono muted" style="font-size:.68rem;letter-spacing:.12em;text-transform:uppercase">${g}</span>
           <div class="raid-row">${MOVES.filter((m) => m.g === g).map((m) => `<button class="btn sm" data-m="${m.k}">${m.name}</button>`).join("")}</div></div>`).join("")}
         <p class="verdict" data-mv style="font-weight:400">Pick a move to watch it on the court.</p></div>` + W.more(s));
       const v = card.querySelector("[data-rv]"), mvText = card.querySelector("[data-mv]");
-      const run = async (o) => {
-        C.sync({ A: [], B: [] });
-        const res = await C.playRaid({ team: "A", ...o });
-        if (!res) return;
-        await new Promise((r) => setTimeout(r, 400));
-        if (o.tackled) C.sync({ A: [1], B: [] }); else C.sync({ A: [], B: res.victims.map((p) => p.n) });
+      const NAMES = { toe: "a toe touch", hand: "a hand touch", scorpion: "a scorpion kick", run: "sprinted home", dubki: "escaped with a dubki", lion: "escaped with a lion jump", frog: "escaped with a frog jump",
+        ankle: "an ankle hold", thigh: "a thigh hold", waist: "a waist-hold lift", dash: "a dash into the lobby", back: "a back hold", block: "a block and double thigh hold" };
+      const replayBtn = card.querySelector("[data-replay]");
+      const describe = (r) => {
+        const who = `Raider #${r.raiderN}`, touched = r.touches ? `tagged ${r.touches} defender${r.touches > 1 ? "s" : ""} with ${NAMES[r.used.attack] || "a touch"}` : "made no touch";
+        if (r.tackled) return `${who} ${touched} but was stopped by ${NAMES[r.used.tackle]}: ${r.superTackle ? "a Super Tackle, 2 points" : "1 point"} to the defence.`;
+        if (!r.points) return `${who} crossed the baulk line and returned: an empty raid, no points.`;
+        return `${who} ${touched}${r.bonus ? " and crossed the bonus line" : ""}, then ${NAMES[r.used.escape]}: ${r.points} point${r.points > 1 ? "s" : ""}${r.points >= 3 ? ", a Super Raid" : ""}.`;
       };
-      card.querySelectorAll("[data-r]").forEach((b) => b.addEventListener("click", () => {
-        if (C.busy) return; const o = JSON.parse(b.dataset.r);
-        v.textContent = o.tackled ? "The defenders chain up and hold the raider: 1 point and a revival for the defence." : o.touches ? `${o.touches} defender${o.touches > 1 ? "s" : ""} tagged${o.bonus ? ", bonus line crossed" : ""}. Points only count once the raider is back over the mid-line.` : "No touch, but the raider puts a foot past the baulk line, so it's a valid empty raid.";
-        run(o);
-      }));
+      const run = async (o, out) => {
+        C.sync({ A: [], B: [] }); replayBtn.disabled = true;
+        out.textContent = "Raid in progress…";
+        const res = await C.playRaid({ team: "A", random: true, ...o });
+        if (!res) return;
+        out.textContent = describe(res);
+        await new Promise((r) => setTimeout(r, 400));
+        if (res.tackled) C.sync({ A: [res.raiderN], B: [] }); else C.sync({ A: [], B: res.victims.map((p) => p.n) });
+        replayBtn.disabled = !C.hasReplay();
+      };
+      card.querySelectorAll("[data-r]").forEach((b) => b.addEventListener("click", () => { if (!C.busy) run(JSON.parse(b.dataset.r), v); }));
       card.querySelectorAll("[data-m]").forEach((b) => b.addEventListener("click", () => {
         if (C.busy) return; const m = MOVES.find((x) => x.k === b.dataset.m);
         card.querySelectorAll("[data-m]").forEach((x) => x.classList.toggle("primary", x === b));
         mvText.innerHTML = `<b>${m.name}.</b> ${m.why}`;
-        run(m.o);
+        run({ bonus: false, tackled: false, ...m.o }, v);
+      }));
+      replayBtn.addEventListener("click", async () => { if (C.busy) return; replayBtn.disabled = true; await C.replay(); replayBtn.disabled = false; });
+      card.querySelectorAll("[data-a]").forEach((b) => b.addEventListener("click", () => {
+        card.querySelectorAll("[data-a]").forEach((x) => x.setAttribute("aria-pressed", x === b)); C.setAngle(b.dataset.a);
       }));
     } },
     court: { view: "court", labels: true, build: (card, s) => {
@@ -198,19 +228,22 @@
       const w = W.h(`<div class="widget"></div>`); card.appendChild(w);
       let prev = { A: [], B: [] };
       W.scoreSim(w, {
-        onChange: (S) => { simState = S; },
+        onChange: (S) => { simState = S; if (current === "scoring") C.setScore(S.A.score, S.B.score); },
         onRaid: async (outcome, S) => {
           const R = S.raiding === "A" ? "B" : "A"; // raiding has already switched
           const snap = { A: [...S.A.out], B: [...S.B.out] };
           C.sync(prev);
           const D = R === "A" ? "B" : "A";
           const newlyOutD = snap[D].filter((n) => !prev[D].includes(n)).length;
-          await C.playRaid({ team: R, touches: outcome === "tackle" ? 0 : newlyOutD, tackled: outcome === "tackle", quick: true, vary: true });
+          const raiderN = [1, 2, 3, 4, 5, 6, 7].find((n) => !prev[R].includes(n));
+          const victimsN = snap[D].filter((n) => !prev[D].includes(n));
+          await C.playRaid({ team: R, touches: outcome === "tackle" ? 0 : newlyOutD, tackled: outcome === "tackle", bonus: false, quick: true, vary: true, raiderN, victimsN: victimsN.length ? victimsN : null });
+          if (S.log[0] && S.log[0].includes("All-Out")) C.banner("ALL OUT · +2", "gold");
           C.sync(snap); prev = snap;
         }
       });
       card.insertAdjacentHTML("beforeend", `<details class="more"><summary>All scoring rules</summary><div class="body">${W.scoringTable(s)}${s.more}</div></details>`);
-    }, enter: () => { if (simState) C.sync({ A: simState.A.out, B: simState.B.out }); } },
+    }, enter: () => { if (simState) { C.sync({ A: simState.A.out, B: simState.B.out }); C.setScore(simState.A.score, simState.B.score); } else C.setScore(0, 0); }, leave: () => C.setScore(null) },
     revival: { view: "block", build: (card, s) => {
       card.insertAdjacentHTML("beforeend", W.points(s));
       const w = W.h(`<div class="widget"></div>`); card.appendChild(w);
@@ -248,7 +281,6 @@
   const secs = [...document.querySelectorAll("#hero, .chap")];
   $("#rail").innerHTML = secs.map((s) => { const d = KB.sections.find((x) => x.id === s.id); return `<a href="#${s.id}" title="${d ? d.title : s.id === "hero" ? "Intro" : "Conclusion"}">${d ? String(d.n).padStart(2, "0") : s.id === "hero" ? "◆" : "✓"}</a>`; }).join("");
   const rail = [...document.querySelectorAll("#rail a")];
-  let current = null;
   function activate(id) {
     if (id === current) return;
     const prev = chapters[current]; prev && prev.leave && prev.leave();
@@ -256,6 +288,7 @@
     const sec = document.getElementById(id), ch = chapters[id];
     C.setView(sec.dataset.view); C.setAutoRotate(id === "hero" || id === "end" || !!(ch && ch.spin));
     C.setLabels(!!(ch && ch.labels));
+    C.setAngle("broadcast"); document.querySelectorAll("[data-a]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.a === "broadcast"));
     if (ch && ch.enter) ch.enter(); else if (!["scoring"].includes(id)) C.sync({ A: [], B: [] });
     rail.forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#" + id));
     const d = KB.sections.find((x) => x.id === id);
@@ -273,7 +306,7 @@
   activate("hero");
 
   // ambient raid in the intro so the court feels alive
-  setInterval(() => { if (current === "hero" && court && !court.busy && document.visibilityState === "visible") { C.playRaid({ team: Math.random() < .5 ? "A" : "B", touches: 1 + (Math.random() * 2 | 0), tackled: Math.random() < 0.35, vary: true }).then(() => setTimeout(() => current === "hero" && C.sync({ A: [], B: [] }), 600)); } }, 7000);
+  setInterval(() => { if (current === "hero" && court && !court.busy && document.visibilityState === "visible") { C.playRaid({ team: Math.random() < .5 ? "A" : "B", random: true }).then(() => setTimeout(() => current === "hero" && C.sync({ A: [], B: [] }), 600)); } }, 7000);
 })();
 </script>
 </body>

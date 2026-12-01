@@ -28,6 +28,7 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.86;   // film-style grading
     container.appendChild(renderer.domElement);
     renderer.domElement.style.display = "block";
     renderer.domElement.style.touchAction = opts.lockTouch ? "none" : "pan-y";
@@ -39,13 +40,23 @@
     if (getComputedStyle(container).position === "static") container.style.position = "relative";
     container.appendChild(labelLayer);
 
-    scene.add(new THREE.HemisphereLight(0xfff4e6, 0x6b4a33, 0.75));
+    scene.add(new THREE.HemisphereLight(0xfff4e6, 0x6b4a33, 0.5));
     const sun = new THREE.DirectionalLight(0xffffff, 0.85);
     sun.position.set(-8, 18, 10); sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 10, bottom: -10, near: 1, far: 50 });
     sun.shadow.bias = -0.0005;
     scene.add(sun);
+    const rim = new THREE.DirectionalLight(0xcfe0ff, 0.5); rim.position.set(12, 9, -14); scene.add(rim);     // cool rim light separates players from the mat
+    (function softReflections() {        // a soft studio baked into a reflection map
+      const e = new THREE.Scene();
+      e.add(new THREE.Mesh(new THREE.BoxGeometry(60, 30, 60), new THREE.MeshBasicMaterial({ color: 0x3a2c22, side: THREE.BackSide })));
+      const pl = (w, h, c, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); e.add(m); };
+      pl(20, 8, 0xfff1dc, -10, 16, 12); pl(12, 5, 0xbfd4ff, 16, 9, -14); pl(40, 4, 0x8a6a55, 0, -8, 0);
+      const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(e, 0.04).texture; pm.dispose();
+    })();
+    // keep the clay mat rich under the film grade
+    const _lin = (c) => new THREE.Color(c).convertSRGBToLinear();
 
     const C = () => ({ mat: cssVar("--mat"), clay: cssVar("--clay"), indigo: cssVar("--indigo"), saffron: cssVar("--saffron"), gold: cssVar("--gold"), ground: cssVar("--surface-2"), block: cssVar("--surface"), ink: cssVar("--ink") });
     let col = C();
@@ -69,7 +80,8 @@
 
     // lines
     const white = new THREE.MeshBasicMaterial({ color: 0xffffff }), goldM = new THREE.MeshBasicMaterial({ color: lin(col.gold) }), inkM = new THREE.MeshBasicMaterial({ color: lin(col.ink) });
-    const lineBox = (x, z, lx, lz, m = white) => { const b = new THREE.Mesh(new THREE.BoxGeometry(lx, 0.012, lz), m); b.position.set(x, 0.106, z); scene.add(b); return b; };
+    const lineMeshes = [];
+    const lineBox = (x, z, lx, lz, m = white) => { const b = new THREE.Mesh(new THREE.BoxGeometry(lx, 0.012, lz), m); b.position.set(x, 0.106, z); b.userData.ax = lx > lz ? "x" : "z"; if (opts.intro) b.scale[b.userData.ax] = 0.001; lineMeshes.push(b); scene.add(b); return b; };
     [-1, 1].forEach((s) => {
       lineBox(s * HALF, 0, 0.06, WIDTH);            // end lines
       lineBox(0, s * WIDTH / 2, 2 * HALF, 0.06);    // outer side lines
@@ -172,9 +184,18 @@
       return { g, m: jersey, rig, team, n, target: new THREE.Vector3(hs.x, 0.1, hs.z), home: { x: hs.x, z: hs.z }, speed: 4, flash: 0,
         yaw, vel: 0, phase: Math.random() * 6, mode: "ready", look: null, locked: false, reach: 0, hit: 0, linkL: 0, linkR: 0, linkTL: 0, linkTR: 0,
         v: new THREE.Vector3(), pvx: 0, pvz: 0, accLean: 0, airY: 0, vy: 0, airborne: false, landT: 0, liftY: 0, liftT: 0, slideT: 0,
+        pers: { stance: 0.88 + Math.random() * 0.24, bf: 4.4 + Math.random() * 2.4, ba: 0.02 + Math.random() * 0.025, sway: 0.06 + Math.random() * 0.14, react: 0.12 + Math.random() * 0.26, ph: Math.random() * 6.28, next: 1 + Math.random() * 3 },
+        fid: null, shuf: { x: 0, z: 0 }, shufT: 0, aiX: hs.x, aiZ: hs.z, faceTravel: false, pass: false,
         pose: Object.assign({}, POSES_READY, { swing: 0 }) };
     }
     ["A", "B"].forEach((t) => { for (let n = 1; n <= 7; n++) players[t].push(makePlayer(t, n)); });
+    // soft contact shadow under every player, so feet feel planted (fades and shrinks when airborne)
+    const blobTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"), g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, "rgba(0,0,0,.55)"); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+    players.A.concat(players.B).forEach((p) => {
+      p.blob = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, toneMapped: false }));
+      p.blob.rotation.x = -Math.PI / 2; p.blob.renderOrder = 1; scene.add(p.blob);
+      if (opts.intro) { const st = seatSpot(p.team, p.n - 1); p.g.position.set(st.x, 0.1, st.z * 0.95); p.aiX = st.x; p.aiZ = st.z * 0.95; p.target.copy(p.g.position); }
+    });
     const P = (t, n) => players[t][n - 1];
     let outLists = { A: [], B: [] };
 
@@ -211,7 +232,7 @@
     function applyPose(p, time) {
       const Q = p.pose, R = p.rig, ph = p.phase;
       const sw = Q.swing * (1 - Math.min(1, Q.pitch + Q.roll + Q.tuck)) * (p.airY > 0.05 ? 0 : 1);
-      const crouch = Math.min(1.1, Q.crouch * (1 - sw * 0.55) + p.landT * 0.45);        // landing compresses the knees
+      const crouch = Math.min(1.1, Q.crouch * (Q.sit > 0.5 ? 1 : p.pers.stance) * (1 - sw * 0.55) + p.landT * 0.45);        // landing compresses the knees
       const a = crouch * 0.85 * (1 - Q.sit) + Q.sit * 1.55, b = crouch * 1.45 * (1 - Q.sit) + Q.sit * 1.55;
       const legA = Math.sin(ph) * 0.8 * sw;
       const tuckH = Q.tuck * 1.15, tuckK = Q.tuck * 1.7;
@@ -222,20 +243,44 @@
       R.lL.ft.rotation.x = -(R.lL.hip.rotation.x + R.lL.kn.rotation.x) * (1 - sw * 0.4);
       R.lR.ft.rotation.x = -(R.lR.hip.rotation.x + R.lR.kn.rotation.x) * (1 - sw * 0.4) * (1 - Q.hike) + Q.hike * 0.6;
       R.lL.hip.rotation.z = 0.2 * crouch * (1 - sw) + Q.straddle * 0.95; R.lR.hip.rotation.z = -0.2 * crouch * (1 - sw) - Q.kick * 0.25 - Q.straddle * 0.95;
-      const live = p.mode === "defend" || p.mode === "raid" ? Math.abs(Math.sin(time * 5.5 + p.n * 1.3)) * 0.035 : 0; // bouncing on the toes
+      const live = (p.mode === "defend" || p.mode === "raid" ? 1 : p.mode === "ready" ? 0.45 : 0) * Math.abs(Math.sin(time * p.pers.bf + p.pers.ph)) * p.pers.ba * 1.4; // bouncing on the toes, each to his own rhythm
       const breathe = Math.sin(time * 2.2 + p.n) * 0.012;
       R.pelvis.position.y = L1 * Math.cos(a) + L2 * Math.cos(b - a) + FOOT + Math.abs(Math.sin(ph)) * 0.06 * sw + (1 - sw) * (breathe + live) - Q.drop;
       R.pelvis.rotation.x = Q.pitch; R.pelvis.rotation.z = Q.roll;
       R.torso.rotation.x = Q.lean + sw * 0.22 - p.hit * 0.55 + p.accLean; R.torso.rotation.y = Math.sin(ph) * 0.18 * sw;
+      R.torso.rotation.z = Math.sin(time * 1.3 + p.pers.ph) * p.pers.sway * 0.25 * (1 - sw) * (1 - Q.sit);   // weight shifting from foot to foot
       R.head.rotation.x = -Math.max(0, Q.lean + Q.pitch) * 0.6;
       const lk = p.linkL, rk = p.linkR;
       R.aL.sh.rotation.x = (-Q.armF + legA) * (1 - lk) - 0.35 * lk; R.aR.sh.rotation.x = (-Q.armF - legA - p.reach * 1.1) * (1 - rk) - 0.35 * rk;
       R.aL.sh.rotation.z = Q.spread * 0.55 * (1 - lk) + 1.25 * lk; R.aR.sh.rotation.z = (-Q.spread * 0.55 - p.reach * 0.3) * (1 - rk) - 1.25 * rk;
       R.aL.el.rotation.x = -(Q.elbow + sw * 0.9) * (1 - lk * 0.85); R.aR.el.rotation.x = -(Q.elbow + sw * 0.9) * (1 - p.reach * 0.8) * (1 - rk * 0.85);
+      // personal habits layered on top of the pose
+      if (p.fid) {
+        const f = p.fid, u = (time - f.t0) / f.dur;
+        if (u >= 1 || u < 0) p.fid = null;
+        else {
+          const w = Math.sin(Math.PI * u);
+          if (f.type === "slap") {          // slap the thighs to stay sharp
+            R.aL.sh.rotation.x += (0.12 - R.aL.sh.rotation.x) * w; R.aR.sh.rotation.x += (0.12 - R.aR.sh.rotation.x) * w;
+            R.aL.el.rotation.x *= 1 - w; R.aR.el.rotation.x *= 1 - w;
+          } else if (f.type === "clap") {   // team-mates clap the raider on
+            const c = Math.abs(Math.sin(u * Math.PI * 4));
+            R.aL.sh.rotation.x += (-1.1 - R.aL.sh.rotation.x) * w; R.aR.sh.rotation.x += (-1.1 - R.aR.sh.rotation.x) * w;
+            R.aL.sh.rotation.z += (-0.3 + c * 0.32 - R.aL.sh.rotation.z) * w; R.aR.sh.rotation.z += (0.3 - c * 0.32 - R.aR.sh.rotation.z) * w;
+            R.aL.el.rotation.x += (-0.5 - R.aL.el.rotation.x) * w; R.aR.el.rotation.x += (-0.5 - R.aR.el.rotation.x) * w;
+          } else if (f.type === "roll") {   // loosen the shoulders
+            R.torso.rotation.z += Math.sin(u * Math.PI * 2) * 0.12 * w; R.head.rotation.y = Math.sin(u * Math.PI * 2) * 0.3 * w;
+          } else if (f.type === "look") {   // glance along the line
+            R.head.rotation.y = Math.sin(Math.PI * u) * f.dir * 0.6;
+          }
+        }
+      }
+      if (!p.fid) R.head.rotation.y *= 0.85;
     }
 
     function sync(out = outLists, instant = false) {
       raidToken++;
+      if (replaying) endReplay();
       outLists = { A: [...out.A], B: [...out.B] };
       ["A", "B"].forEach((t) => players[t].forEach((p) => {
         const idx = outLists[t].indexOf(p.n);
@@ -250,23 +295,43 @@
     // AI: what every player does this frame.
     // Formation per research: a cup that opens toward the mid-line. Corners (1, 7) stand furthest forward near the lobbies,
     // covers (2, 6) beside them, ins (3, 5) and centre (4) deepest. Corner-cover pairs link hands as a chain.
-    let raid = null, raidToken = 0;
+    // Every player has a personality (stance, bounce, reaction time) and small habits, so no two move alike.
+    let raid = null, raidToken = 0, introHold = !!opts.intro;
     const PAIRS = [[1, 2], [6, 7]];
-    function updateAI(time) {
+    const rhist = [];                       // recent raider positions: defenders react to where he WAS a moment ago
+    function raiderAt(ms) {
+      for (let i = rhist.length - 1; i >= 0; i--) if (rhist[i].t <= simNow - ms) return rhist[i];
+      return rhist.length ? rhist[0] : (raid && raid.raider ? raid.raider.g.position : { x: 0, z: 0 });
+    }
+    function updateAI(time, ds) {
+      if (raid && raid.raider) { const rp = raid.raider.g.position; rhist.push({ t: simNow, x: rp.x, z: rp.z }); while (rhist.length && rhist[0].t < simNow - 1200) rhist.shift(); }
+      else rhist.length = 0;
       ["A", "B"].forEach((t) => players[t].forEach((p) => {
         const out = outLists[t].includes(p.n), gp = p.g.position;
         p.linkTL = 0; p.linkTR = 0;
         if (out) {
           const sd = Math.hypot(p.target.x - gp.x, p.target.z - gp.z);
-          p.mode = sd < 0.15 ? "sit" : "walk"; p.look = { x: 0, z: gp.z };
+          p.mode = sd < 0.15 ? "sit" : "walk"; p.look = { x: 0, z: gp.z }; p.aiX = p.target.x; p.aiZ = p.target.z;
           return;
         }
-        if (p.locked) return;
+        if (p.locked) { p.aiX = gp.x; p.aiZ = gp.z; return; }
         const s = t === "A" ? -1 : 1; // the half this team defends
         const h = p.home || { x: gp.x, z: gp.z };
-        if (raid && raid.raider && t === raid.D) {
-          const r = raid.raider.g.position, depth = s * r.x;          // how deep the raider is in our half
-          const slide = Math.max(-0.7, Math.min(0.7, r.z * 0.3));      // the whole chain slides with the raider
+        const defending = raid && raid.raider && t === raid.D, attacking = raid && raid.raider && t !== raid.D;
+        // personal habits on their own timers: shuffle steps, thigh slaps, shoulder rolls, glances, claps
+        p.pers.next -= ds;
+        if (p.pers.next <= 0 && !p.fid && !introHold) {
+          p.pers.next = 1.4 + Math.random() * 3.2;
+          const r = Math.random(), dir = Math.random() < 0.5 ? -1 : 1;
+          if (attacking) p.fid = { type: r < 0.45 ? "clap" : r < 0.75 ? "look" : "slap", t0: time, dur: 1 + Math.random() * 0.6, dir };
+          else if (r < 0.42) { p.shuf.x = (Math.random() - 0.5) * 0.5; p.shuf.z = (Math.random() - 0.5) * 0.7; p.shufT = 0.6 + Math.random() * 0.7; }
+          else p.fid = { type: r < 0.66 ? "slap" : r < 0.86 ? "roll" : "look", t0: time, dur: 0.55 + Math.random() * 0.5, dir };
+        }
+        if (p.shufT > 0) { p.shufT -= ds; if (p.shufT <= 0) { p.shuf.x = 0; p.shuf.z = 0; } }
+        let X, Z, sp, mode, look;
+        if (defending) {
+          const r = raiderAt(p.pers.react * 1000), depth = s * r.x;          // how deep the raider is in our half (as this defender saw it)
+          const slide = Math.max(-0.75, Math.min(0.75, r.z * (0.24 + p.pers.stance * 0.08)));  // the chain slides with the raider
           let tx = s * h.x, tz = h.z + slide;
           const flank = Math.abs(h.z) > 1.6, sameSide = Math.sign(h.z) === Math.sign(r.z || 0.01);
           if (depth > 0) {
@@ -274,27 +339,30 @@
             if (flank && !sameSide) tx -= Math.min(1.5, Math.max(0, (depth - 1.2) * 0.55));        // far corner moves up to cut the return path
           }
           const dx = gp.x - r.x, dz = gp.z - r.z, dist = Math.hypot(dx, dz) || 1;
-          let X = s * tx, Z = tz;
+          X = s * tx + p.shuf.x * 0.5; Z = tz + p.shuf.z * 0.5;
           if (raid.phase !== "out" && dist < 1.35) { X += (dx / dist) * (1.35 - dist); Z += (dz / dist) * (1.35 - dist); } // keep out of reach
           if (raid.phase === "out" && raid.chasers && raid.chasers.includes(p)) {
             const i = raid.chasers.indexOf(p); X = r.x + s * 0.75; Z = r.z + (i ? 0.6 : -0.6);
           }
           X = s * Math.min(6.2, Math.max(0.3, s * X)); Z = Math.max(-3.85, Math.min(3.85, Z));
-          p.target.set(X, 0.1, Z); p.speed = raid.phase === "out" ? 5 : 2.6;
-          p.mode = "defend"; p.look = { x: r.x, z: r.z };
-        } else if (raid && raid.raider) {
-          p.mode = "stand"; p.look = { x: raid.raider.g.position.x, z: raid.raider.g.position.z };
-          if (p.home) { p.target.set(h.x, 0.1, h.z); p.speed = 2; }
+          sp = raid.phase === "out" ? 5 : 2.7; mode = "defend"; look = { x: r.x, z: r.z };
+        } else if (attacking) {
+          const rp = raid.raider.g.position;
+          X = h.x + p.shuf.x * 0.4; Z = h.z + p.shuf.z * 0.4; sp = 2; mode = "stand"; look = { x: rp.x, z: rp.z };
         } else {
-          p.mode = "ready";
-          if (p.home) { p.target.set(h.x + Math.sin(time * 0.7 + p.n * 2.1) * 0.1, 0.1, h.z + Math.sin(time * 0.9 + p.n * 1.7) * 0.15); p.speed = 1.2; }
-          p.look = { x: 0, z: gp.z * 0.5 };
+          X = h.x + Math.sin(time * 0.7 + p.pers.ph) * 0.1 + p.shuf.x; Z = h.z + Math.sin(time * 0.9 + p.pers.ph * 1.3) * 0.15 + p.shuf.z;
+          const far = Math.hypot(h.x - gp.x, h.z - gp.z) > 0.7;
+          sp = far ? 3.2 : 1.4; mode = far ? "walk" : "ready"; look = { x: 0, z: gp.z * 0.5 };
+          if (introHold) { X = gp.x; Z = gp.z; mode = "walk"; }
         }
+        // smooth the aim point so targets never jump, whatever the raid does
+        const kA = Math.min(1, ds * 5); p.aiX += (X - p.aiX) * kA; p.aiZ += (Z - p.aiZ) * kA;
+        p.target.set(p.aiX, 0.1, p.aiZ); p.speed = sp; p.mode = mode; p.look = look;
       }));
       // corner-cover pairs hold hands while they are close and still in shape
       ["A", "B"].forEach((t) => PAIRS.forEach(([i, j]) => {
         const a = P(t, i), b = P(t, j);
-        if (outLists[t].includes(i) || outLists[t].includes(j) || a.locked || b.locked) return;
+        if (outLists[t].includes(i) || outLists[t].includes(j) || a.locked || b.locked || a.fid || b.fid) return;
         if (!["ready", "defend"].includes(a.mode) || !["ready", "defend"].includes(b.mode)) return;
         if (a.g.position.distanceTo(b.g.position) > 1.55) return;
         [[a, b], [b, a]].forEach(([u, v]) => {
@@ -360,13 +428,20 @@
     let goal = { ...VIEWS.hero, target: new THREE.Vector3(...VIEWS.hero.target) };
     const user = { theta: 0, phi: 0, zoom: 1 };
     let autoRotate = !!opts.autoRotate, spin = 0;
-    let viewName = "hero";
+    let viewName = "hero", flight = null, angle = "broadcast", angleT = 0, camInit = false;
+    const camBase = new THREE.Vector3(), camPosS = new THREE.Vector3(), camLookS = new THREE.Vector3(), tmp2 = new THREE.Vector3(), tmp3 = new THREE.Vector3();
     const TRACK_VIEWS = new Set(["raid", "follow", "wide", "hero", "low"]);
     const track = new THREE.Vector3(), trackGoal = new THREE.Vector3();
     function setView(name) {
-      viewName = name;
       const v = VIEWS[name] || VIEWS.hero;
-      goal = { ...v, target: new THREE.Vector3(...v.target) };
+      const to = { ...v, target: new THREE.Vector3(...v.target) };
+      if (name !== viewName || !flight) {
+        // glide along a curved path: ease in and out, rising and pulling back mid-way like a crane shot
+        const from = { r: cam.r, theta: cam.theta, phi: cam.phi, target: camBase.clone() };
+        const lift = Math.min(4, from.target.distanceTo(to.target) * 0.3 + Math.abs(to.r - from.r) * 0.15 + 1.5);
+        flight = { from, to, t0: performance.now(), dur: 1500, lift };
+      }
+      viewName = name; goal = to;
       showGroups.court = name === "court"; showGroups.block = name === "block" || name === "blockB";
     }
 
@@ -403,7 +478,7 @@
     const timers = [];
     const wait = (ms) => new Promise((r) => timers.push({ t: simNow + ms, r }));
     function slowmo(ms) { tsTarget = 0.22; slowUntil = performance.now() + ms; }
-    function moveTo(p, x, z, speed = 4) { p.target.set(x, 0.1, z); p.speed = speed; return new Promise((res) => { p._arrive = res; }); }
+    function moveTo(p, x, z, speed = 4, pass = false) { p.target.set(x, 0.1, z); p.speed = speed; p.pass = pass; return new Promise((res) => { p._arrive = res; }); }
     function jump(p, apex) { p.vy = Math.sqrt(2 * GRAV * apex); p.airborne = true; return new Promise((res) => { p._land = res; }); }
     // the move's name floats above the player for a moment (one at a time)
     const tags = [];
@@ -414,6 +489,7 @@
         font: "900 19px/1 'Big Shoulders Display', 'Arial Narrow', sans-serif", letterSpacing: ".14em", color: "#1c140f",
         textShadow: "0 0 2px #fff, 0 0 6px #fff, 0 0 14px rgba(255,255,255,.9)" });
       labelLayer.appendChild(el); tags.push({ el, p, born: performance.now() });
+      if (recording && !replaying) recording.tags.push({ rt: performance.now(), name, team: p.team, n: p.n });
     }
     let raiding = false;
     const onCourt = (t) => players[t].filter((p) => !outLists[t].includes(p.n));
@@ -425,12 +501,22 @@
     /* A raid: walk up chanting → cross in a crouch → probe left/right → foot past the baulk line → touches
        (toe touch, hand touch or scorpion kick) → either an escape (sprint, dubki, lion jump, frog jump) and a dive over
        the mid-line, or a tackle (ankle hold, thigh hold, waist-hold lift, dash, back hold, block + double thigh hold). */
-    async function playRaid({ team = "A", touches = 1, bonus = false, tackled = false, quick = false, attack = null, escape = null, tackle = null, vary = false } = {}) {
-      if (raiding) return; raiding = true;
+    async function playRaid(o = {}) {
+      if (raiding || replaying) return; raiding = true;
+      let { team = "A", touches, bonus, tackled, quick = false, attack = null, escape = null, tackle = null, vary = false, random = false, raiderN = null, victimsN = null } = o;
+      const s = team === "A" ? 1 : -1, D = team === "A" ? "B" : "A";
+      const pool = onCourt(team);
+      if (random) {
+        vary = true;
+        if (touches == null) { const r = Math.random(); touches = r < 0.15 ? 0 : r < 0.6 ? 1 : r < 0.88 ? 2 : 3; }
+        if (bonus == null) bonus = Math.random() < 0.25;
+        if (tackled == null) tackled = Math.random() < 0.35;
+      }
+      touches = Math.min(touches == null ? 1 : touches, onCourt(D).length); bonus = !!bonus && onCourt(D).length >= 6; tackled = !!tackled;
       if (vary) { attack = attack || pickOne(MOVES.attack); escape = escape || pickOne(MOVES.escape); tackle = tackle || pickOne(MOVES.tackle); }
       escape = escape || "run"; tackle = tackle || "ankle";
-      const s = team === "A" ? 1 : -1, D = team === "A" ? "B" : "A";
-      const raider = onCourt(team)[0]; if (!raider) { raiding = false; return; }
+      const raider = raiderN ? P(team, raiderN) : random ? pickOne(pool) : pool[0];
+      if (!raider || outLists[team].includes(raider.n)) { raiding = false; return; }
       const tok = raidToken, ABORT = {};
       const guard = () => { if (tok !== raidToken) throw ABORT; };
       const mv = async (...a) => { await moveTo(...a); guard(); };
@@ -443,30 +529,44 @@
       const lockAs = (p, mode, look) => { p.locked = true; p.mode = mode; if (look) p.look = look; contacts.add(p); };
       const rpos = () => raider.g.position;
       const homeDive = async () => { raid.rmode = "lunge"; await mv(raider, -s * 0.9, rpos().z, 4.2); await wt(380); raid.rmode = "stand"; await wt(250); };
+      const used = { attack: null, escape: null, tackle: null };
       try {
         raider.locked = true;
-        raid = { raider, D, s, phase: "enter", rmode: "walk", chasers: null, lookAt: null, chain: null, contacts };
+        startRecording(raider);
+        raid = { raider, D, s, phase: "enter", rmode: "walk", chasers: null, lookAt: null, chain: null, contacts, start: simNow, team };
         await mv(raider, -s * 0.45, rpos().z * 0.3, 2.0 * k);
-        showGroups.chant = true; chantLabel.follow = raider; await wt(250);          // chant starts before crossing (Rule 32)
+        showGroups.chant = true; chantLabel.follow = raider; await wt(220 + Math.random() * 180);   // chant starts before crossing (Rule 32)
         raid.rmode = "raid"; raid.phase = "probe";
-        await mv(raider, s * 1.7, 0, 2.3 * k);
-        const side = Math.random() < 0.5 ? -1 : 1;
-        await mv(raider, s * 2.4, side * 1.3, 1.9 * k); await wt(180);              // shuffle toward one flank
-        await mv(raider, s * 2.6, -side * 0.9, 2.1 * k); await wt(160);             // and back to the other
-        await mv(raider, s * 2.5, side * 0.9, 2.1 * k);
+        // a different probing route every raid; the raider flows through the turns without stopping
+        const nWay = 2 + (Math.random() * 3 | 0);
+        let zz = (Math.random() - 0.5) * 1.2;
+        await mv(raider, s * (1.2 + Math.random() * 0.6), zz, (2.1 + Math.random() * 0.5) * k, true);
+        for (let i = 0; i < nWay; i++) {
+          zz = Math.max(-2.7, Math.min(2.7, -Math.sign(zz || (Math.random() - 0.5)) * (0.5 + Math.random() * 2)));
+          await mv(raider, s * (1.7 + Math.random() * 1.3), zz, (1.8 + Math.random() * 0.9) * k, i < nWay - 1);
+          if (Math.random() < 0.35) await wt(100 + Math.random() * 220);          // a pause to read the defence
+        }
+        const side = Math.sign(zz) || 1;
         raid.phase = "attack";
         if (bonus) {
-          await mv(raider, s * (BONUS + 0.15), -side * 0.3, 2.8 * k);
+          await mv(raider, s * (BONUS + 0.15), side * (0.2 + Math.random() * 1.2), 2.8 * k);
           raid.rmode = "toe"; showMove("BONUS", raider); await wt(380); raid.rmode = "raid"; // foot over the bonus line, other leg up
         } else {
-          await mv(raider, s * (BAULK + 0.2), side * 0.8, 2.6 * k);                  // foot past the baulk line
-          await wt(120);
+          await mv(raider, s * (BAULK + 0.2 + Math.random() * 0.3), side * (0.4 + Math.random() * 1.4), 2.6 * k);   // foot past the baulk line
+          await wt(80 + Math.random() * 120);
         }
-        const victims = nearest(onCourt(D), V(s * 4.3, side * 3.2), Math.max(touches, 1)).slice(0, touches);
+        let victims;
+        if (victimsN) victims = victimsN.map((n) => P(D, n)).filter((v) => !outLists[D].includes(v.n));
+        else if (random || vary) {
+          const first = pickOne(onCourt(D));
+          victims = first ? nearest(onCourt(D), first.g.position, touches) : [];
+        } else victims = nearest(onCourt(D), V(s * 4.3, side * 3.2), Math.max(touches, 1)).slice(0, touches);
+        victims = victims.slice(0, touches);
         for (let i = 0; i < victims.length; i++) {
           const v = victims[i], vp = v.g.position.clone(), rp = rpos();
           const dx = rp.x - vp.x, dz = rp.z - vp.z, d = Math.hypot(dx, dz) || 1;
           const how = attack || (i % 2 === 0 ? "toe" : "hand");
+          if (i === 0) used.attack = how;
           raid.lookAt = { x: vp.x, z: vp.z };
           if (how === "scorpion") {
             await mv(raider, vp.x + (dx / d) * 1.2, vp.z + (dz / d) * 1.2, 3 * k);
@@ -481,6 +581,8 @@
           }
         }
         raid.lookAt = null;
+        const defendersLeft = onCourt(D).length;
+        if (tackled) used.tackle = tackle; else used.escape = escape;
 
         if (tackled) {
           raid.phase = "tackle";
@@ -581,9 +683,18 @@
             await homeDive();
           }
         }
-        return { raider, victims };
+        const pts = tackled ? 0 : victims.length + (bonus ? 1 : 0);
+        const result = { raider, raiderN: raider.n, team, victims, touches: victims.length, bonus, tackled, superTackle: tackled && defendersLeft <= 3, points: pts, used };
+        // TV-style result banner
+        if (tackled) banner(result.superTackle ? "SUPER TACKLE · +2" : "TACKLE · +1 DEFENCE", "indigo");
+        else if (pts >= 3) banner(`SUPER RAID · +${pts}`, "gold");
+        else if (pts > 0) banner(`+${pts} POINT${pts > 1 ? "S" : ""} · ${team === "A" ? "TEAM A" : "TEAM B"}`, "clay");
+        else banner("EMPTY RAID", "dark");
+        lastResult = result;
+        return result;
       } catch (e) { if (e !== ABORT) throw e; return null; }
       finally {
+        stopRecording();
         showGroups.chant = false; raid = null; raiding = false;
         players.A.concat(players.B).forEach((d) => { d.locked = false; d.liftT = 0; });
       }
@@ -599,6 +710,90 @@
     function chant(on) {
       showGroups.chant = on; chantLabel.follow = chantLabel.follow || P("A", 1);
       if (!on) { raid = null; lastM = null; const r = P("A", 1); r.locked = false; r.speed = 3.2; r.v.set(0, 0, 0); }
+    }
+
+    // ---------- replay: every raid is recorded frame by frame and can be played back from any angle ----------
+    let recording = null, lastRec = null, replaying = null, lastResult = null;
+    const REC_KEYS = Object.keys(BASE).concat(["swing"]), MODE_LIST = Object.keys(POSES), PER = 14 + REC_KEYS.length;
+    const ALLP = () => players.A.concat(players.B);
+    function capture() {
+      const all = ALLP(), a = new Float32Array(all.length * PER); let i = 0;
+      all.forEach((p) => { const g = p.g.position; a[i++] = g.x; a[i++] = g.y; a[i++] = g.z; a[i++] = p.yaw; a[i++] = p.phase; a[i++] = p.accLean; a[i++] = p.landT; a[i++] = p.reach; a[i++] = p.hit;
+        a[i++] = p.linkL; a[i++] = p.linkR; a[i++] = p.flash; a[i++] = p.airY; a[i++] = MODE_LIST.indexOf(p.mode); REC_KEYS.forEach((key) => { a[i++] = p.pose[key]; }); });
+      return a;
+    }
+    function restore(a) {
+      let i = 0;
+      ALLP().forEach((p) => { p.g.position.set(a[i], a[i + 1], a[i + 2]); p.yaw = a[i + 3]; p.g.rotation.y = p.yaw; p.phase = a[i + 4]; p.accLean = a[i + 5]; p.landT = a[i + 6];
+        p.reach = a[i + 7]; p.hit = a[i + 8]; p.linkL = a[i + 9]; p.linkR = a[i + 10]; p.flash = a[i + 11]; p.airY = a[i + 12]; p.mode = MODE_LIST[a[i + 13]] || p.mode; i += 14;
+        REC_KEYS.forEach((key) => { p.pose[key] = a[i++]; }); });
+    }
+    function startRecording(subject) { recording = { frames: [], tags: [], subject }; }
+    function recordFrame(now) { if (recording.frames.length < 3000) recording.frames.push({ rt: now, d: capture(), chant: showGroups.chant }); }
+    function stopRecording() { if (recording && recording.frames.length > 10) lastRec = recording; recording = null; }
+    function replay() {
+      if (!lastRec || raiding || replaying) return Promise.resolve(false);
+      tags.forEach((t) => t.el.remove()); tags.length = 0;
+      return new Promise((res) => { replaying = { rec: lastRec, t0: performance.now(), live: capture(), done: res, subject: lastRec.subject, fi: 0, ti: 0 }; });
+    }
+    function playReplay(now, time) {
+      const R = replaying, fr = R.rec.frames, el = now - R.t0, base = fr[0].rt;
+      while (R.fi < fr.length - 1 && fr[R.fi + 1].rt - base <= el) R.fi++;
+      restore(fr[R.fi].d);
+      ALLP().forEach((p) => { applyPose(p, time); p.m.emissive.setRGB(p.flash * 0.9, p.flash * 0.2, 0); });
+      showGroups.chant = fr[R.fi].chant; chantLabel.follow = R.subject;
+      while (R.ti < R.rec.tags.length && R.rec.tags[R.ti].rt - base <= el) { const tg = R.rec.tags[R.ti++]; showMove(tg.name, P(tg.team, tg.n)); }
+      if (R.fi >= fr.length - 1) endReplay();
+    }
+    function endReplay() {
+      const R = replaying; if (!R) return;
+      restore(R.live); showGroups.chant = false; replaying = null;
+      ALLP().forEach((p) => { p.m.emissive.setRGB(0, 0, 0); p.flash = 0; });
+      R.done(true);
+    }
+    function updateBlobs() {
+      ALLP().forEach((p) => { const g = p.g.position, h = Math.max(0, g.y - 0.1); p.blob.position.set(g.x, 0.113, g.z); const sc = 1 - Math.min(0.55, h * 0.7); p.blob.scale.set(sc, sc, sc); p.blob.material.opacity = 0.9 - Math.min(0.6, h); });
+    }
+
+    // ---------- broadcast graphics: raid clock, score bug, result banners ----------
+    const hud = document.createElement("div");
+    Object.assign(hud.style, { position: "absolute", inset: "0", pointerEvents: "none", overflow: "hidden", zIndex: 4 });
+    container.appendChild(hud);
+    const pill = "display:flex;align-items:center;gap:8px;background:rgba(18,13,10,.88);color:#fff;border-radius:7px;padding:5px 11px;box-shadow:0 6px 20px rgba(0,0,0,.25);transition:opacity .35s, transform .35s;";
+    hud.innerHTML = `<div data-row style="position:absolute;top:calc(env(safe-area-inset-top,0px) + 66px);display:flex;gap:8px;transform:translateX(-50%);">
+        <div data-score style="${pill}opacity:0;font:700 12px/1 'JetBrains Mono',monospace;letter-spacing:.08em;">
+          <span style="color:#9fb0ff">A</span><b data-sa style="font:900 22px/1 'Big Shoulders Display',sans-serif;font-variant-numeric:tabular-nums">0</b><span style="opacity:.5">–</span><b data-sb style="font:900 22px/1 'Big Shoulders Display',sans-serif;font-variant-numeric:tabular-nums">0</b><span style="color:#f3b552">B</span></div>
+        <div data-clock style="${pill}opacity:0;border-left:3px solid #e0733f;font:700 11px/1 'JetBrains Mono',monospace;letter-spacing:.1em;">
+          <span data-lab style="white-space:nowrap">RAID</span><b data-time style="font:900 22px/1 'Big Shoulders Display',sans-serif;font-variant-numeric:tabular-nums;min-width:2.6em;text-align:center">0:30</b><span data-who style="opacity:.75;white-space:nowrap"></span></div>
+      </div>
+      <div data-banner style="position:absolute;bottom:52px;transform:translateX(-50%);opacity:0;white-space:nowrap;color:#fff;font:900 clamp(20px,3vw,30px)/1 'Big Shoulders Display',sans-serif;letter-spacing:.06em;padding:9px 22px;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);box-shadow:0 10px 30px rgba(0,0,0,.3)"></div>`;
+    const Hq = (k) => hud.querySelector(`[data-${k}]`);
+    const hudRow = Hq("row"), clockEl = Hq("clock"), scoreEl = Hq("score"), bannerEl = Hq("banner");
+    let hudX = 0, scoreOn = false;
+    const TONES = { clay: "#c8551f", indigo: "#2f3e7a", gold: "#a8790c", dark: "#2a201a" };
+    function banner(text, tone = "clay") {
+      if (replaying) return;
+      bannerEl.textContent = text; bannerEl.style.background = TONES[tone] || TONES.clay;
+      if (bannerEl.getAnimations) bannerEl.getAnimations().forEach((a) => a.cancel());
+      if (bannerEl.animate) bannerEl.animate([
+        { opacity: 0, transform: "translateX(-50%) translateY(14px) scale(.96)" },
+        { opacity: 1, transform: "translateX(-50%) translateY(0) scale(1)", offset: 0.1 },
+        { opacity: 1, transform: "translateX(-50%) translateY(0) scale(1)", offset: 0.82 },
+        { opacity: 0, transform: "translateX(-50%) translateY(-8px) scale(1)" }
+      ], { duration: 2600, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both" });
+    }
+    function setScore(a, b) { scoreOn = a != null; if (scoreOn) { Hq("sa").textContent = a; Hq("sb").textContent = b; } }
+    function updateHud() {
+      hudRow.style.left = hudX + "px"; bannerEl.style.left = hudX + "px";
+      const live = raid && raid.raider && raid.start != null;
+      if (replaying) { Hq("lab").textContent = "REPLAY"; Hq("time").textContent = "▶"; Hq("who").textContent = ""; }
+      else if (live) {
+        const left = Math.max(0, 30 - (simNow - raid.start) / 1000);
+        Hq("lab").textContent = "RAID"; Hq("time").textContent = "0:" + String(Math.ceil(left)).padStart(2, "0");
+        Hq("who").textContent = `TEAM ${raid.team} · #${raid.raider.n}`;
+      }
+      clockEl.style.opacity = live || replaying ? 1 : 0;
+      scoreEl.style.opacity = scoreOn ? 1 : 0; scoreEl.style.display = scoreOn ? "flex" : "none";
     }
 
     // theme updates
@@ -620,29 +815,53 @@
       camera.fov = camera.aspect < 0.8 ? 58 : camera.aspect < 1.2 ? 46 : 38;
       const sh = opts.shift ? opts.shift(w, hgt) : null;
       if (sh) camera.setViewOffset(w, hgt, -w * sh[0], hgt * sh[1], w, hgt); else camera.clearViewOffset();
+      hudX = w * (0.5 + (sh ? sh[0] : 0));
       camera.updateProjectionMatrix();
     }
     new ResizeObserver(resize).observe(container); resize();
 
     // loop
-    let last = performance.now(), visible = true;
+    let last = performance.now(), visible = true, introT = opts.intro ? 0 : 99;
     new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(container);
     const tmp = new THREE.Vector3();
     function frame(now) {
       requestAnimationFrame(frame);
-      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = Math.max(last, now);   // never step backwards: the first frame timestamp can predate start-up
       if (!visible) return;
       const k = 1 - Math.pow(0.02, dt);
-      cam.r += (goal.r - cam.r) * k; cam.theta += (goal.theta - cam.theta) * k; cam.phi += (goal.phi - cam.phi) * k;
+      if (introT < 6 && opts.intro) {
+        introT += dt;   // intro: court lines draw themselves, then the players jog on
+        lineMeshes.forEach((b, i) => { const u = Math.max(0, Math.min(1, (introT - 0.15 - i * 0.07) / 0.6)); b.scale[b.userData.ax] = Math.max(0.001, 1 - Math.pow(1 - u, 3)); });
+        if (introHold && introT > 1.2) introHold = false;
+      }
+      if (flight) {
+        const u = Math.min(1, (now - flight.t0) / flight.dur), e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2, arc = Math.sin(Math.PI * u);
+        const F = flight.from, T = flight.to;
+        cam.r = F.r + (T.r - F.r) * e + arc * flight.lift; cam.theta = F.theta + (T.theta - F.theta) * e; cam.phi = F.phi + (T.phi - F.phi) * e - arc * 0.1;
+        camBase.lerpVectors(F.target, T.target, e);
+        if (u >= 1) flight = null;
+      } else {
+        cam.r += (goal.r - cam.r) * k; cam.theta += (goal.theta - cam.theta) * k; cam.phi += (goal.phi - cam.phi) * k; camBase.lerp(goal.target, k);
+      }
       // follow the raider so every move stays in frame
-      if (raid && raid.raider && TRACK_VIEWS.has(viewName)) { const rp = raid.raider.g.position; trackGoal.set((rp.x - goal.target.x) * 0.6, 0, (rp.z - goal.target.z) * 0.6); }
+      const subj = raid && raid.raider ? raid.raider : replaying ? replaying.subject : null;
+      if (subj && TRACK_VIEWS.has(viewName)) { const rp = subj.g.position; trackGoal.set((rp.x - goal.target.x) * 0.6, 0, (rp.z - goal.target.z) * 0.6); }
       else trackGoal.set(0, 0, 0);
       track.lerp(trackGoal, Math.min(1, dt * 2.2));
-      cam.target.lerp(tmp.copy(goal.target).add(track), k);
+      cam.target.copy(camBase).add(track);
       if (autoRotate && !drag) spin += dt * 0.08;
       const th = cam.theta + user.theta + spin, ph = Math.max(0.04, Math.min(1.45, cam.phi + user.phi)), r = cam.r * user.zoom * (camera.aspect < 0.8 ? 1.05 : camera.aspect < 1.3 ? 0.86 : camera.aspect < 1.6 ? 0.95 : 1);
       camera.position.set(cam.target.x + r * Math.sin(ph) * Math.sin(th), cam.target.y + r * Math.cos(ph), cam.target.z + r * Math.sin(ph) * Math.cos(th));
-      camera.lookAt(cam.target);
+      // camera angles: broadcast (the chapter's view), raider cam (behind his shoulder), overhead
+      tmp2.copy(camera.position); tmp3.copy(cam.target);
+      const who = subj || (lastResult && lastResult.raider);
+      if (angle === "raider" && who) {
+        const rp = who.g.position, fx = Math.sin(who.yaw), fz = Math.cos(who.yaw);
+        tmp2.set(rp.x - fx * 3.2, 2.2, rp.z - fz * 3.2); tmp3.set(rp.x + fx * 2.5, 0.9, rp.z + fz * 2.5);
+      } else if (angle === "overhead") { tmp3.copy(cam.target); tmp2.set(tmp3.x, 22 * (camera.aspect < 1 ? 1.3 : 1), tmp3.z + 4); }
+      const ka = !camInit || now - angleT > 1400 && angle === "broadcast" ? 1 : Math.min(1, dt * (now - angleT < 1400 ? 3.2 : 6));
+      camPosS.lerp(tmp2, ka); camLookS.lerp(tmp3, ka); camInit = true;
+      camera.position.copy(camPosS); camera.lookAt(camLookS);
 
       const time = now / 1000;
       if (slowUntil && now > slowUntil) { tsTarget = 1; slowUntil = 0; }
@@ -650,17 +869,19 @@
       const ds = dt * timeScale;                       // simulation step (slows down in slow motion)
       simNow += ds * 1000;
       for (let i = timers.length - 1; i >= 0; i--) if (timers[i].t <= simNow) { const f = timers[i].r; timers.splice(i, 1); f(); }
-      updateAI(time);
+      if (replaying) playReplay(now, time);
+      else {
+      updateAI(time, ds);
       ["A", "B"].forEach((t) => players[t].forEach((p) => {
         const pos = p.g.position, ox = pos.x, oz = pos.z;
         const d = tmp.copy(p.target).sub(pos); d.y = 0; const dist = d.length();
         // physics: players accelerate and brake instead of moving at constant speed; airborne they keep momentum
-        if (p.speed >= 20) { pos.x = p.target.x; pos.z = p.target.z; }        // directly driven (hold-to-chant game)
+        if (p.speed >= 20) { pos.x = p.target.x; pos.z = p.target.z; if (ds > 0) p.v.set((pos.x - ox) / ds, 0, (pos.z - oz) / ds); }        // directly driven (hold-to-chant game)
         else {
           if (p.slideT > 0) { p.slideT -= ds; const f = Math.max(0, 1 - 3.0 * ds); p.v.x *= f; p.v.z *= f; }   // shoved: momentum and friction
           else {
             const acc = p.airborne ? 1.2 : 10;
-            const want = dist > 0.01 ? Math.min(p.speed, Math.sqrt(2 * 7 * dist)) : 0;
+            const want = dist > 0.01 ? (p.pass ? p.speed : Math.min(p.speed, Math.sqrt(2 * 7 * dist))) : 0;   // run through waypoints, brake only at the last one
             const dvx = (dist > 0.01 ? (d.x / dist) * want : 0) - p.v.x, dvz = (dist > 0.01 ? (d.z / dist) * want : 0) - p.v.z;
             const dl = Math.hypot(dvx, dvz), lim = acc * ds, f = dl > lim ? lim / dl : 1;
             p.v.x += dvx * f; p.v.z += dvz * f;
@@ -676,7 +897,7 @@
         pos.y = 0.1 + Math.max(p.airY, p.liftY);
         p.landT = Math.max(0, p.landT - ds * 3.5);
         const sp = Math.hypot(pos.x - ox, pos.z - oz) / Math.max(ds, 1e-4);
-        if (p._arrive && (dist <= 0.02 || (dist <= 0.07 && sp < 1.2) || p.speed >= 20)) { const f = p._arrive; p._arrive = null; f(); }
+        if (p._arrive && ((p.pass && dist <= 0.45) || dist <= 0.02 || (dist <= 0.07 && sp < 1.2) || p.speed >= 20)) { const f = p._arrive; p._arrive = null; f(); }
         // lean into acceleration and braking
         const fwdX = Math.sin(p.yaw), fwdZ = Math.cos(p.yaw);
         const aF = ds > 0 ? ((p.v.x - p.pvx) * fwdX + (p.v.z - p.pvz) * fwdZ) / ds : 0;
@@ -686,13 +907,14 @@
         p.phase += sp * ds * 5.2;
         let yaw = p.yaw;
         const facesTravel = p.mode === "walk" || p.mode === "sprint" || p.mode === "stand" || p.mode === "dash";
+        if (facesTravel) { if (p.vel > 1.1) p.faceTravel = true; else if (p.vel < 0.55) p.faceTravel = false; } else p.faceTravel = false;   // hysteresis: no flicking
         if (p.airY > 0.05) yaw = p.yaw;
-        else if (facesTravel && p.vel > 0.8 && dist > 0.05) yaw = Math.atan2(d.x, d.z);
+        else if (p.faceTravel && Math.hypot(p.v.x, p.v.z) > 0.2) yaw = Math.atan2(p.v.x, p.v.z);
         else if (p.mode === "sit") yaw = t === "A" ? Math.PI / 2 : -Math.PI / 2;
         else if (p.look) yaw = Math.atan2(p.look.x - pos.x, p.look.z - pos.z);
         let dy = yaw - p.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-        p.yaw += dy * Math.min(1, ds * 9); p.g.rotation.y = p.yaw;
-        const tg = POSES[p.mode] || POSES.ready, kk = Math.min(1, ds * (FAST_MODES.has(p.mode) ? 12 : 7));
+        const turn = dy * Math.min(1, ds * 8), maxTurn = 7.5 * ds; p.yaw += Math.max(-maxTurn, Math.min(maxTurn, turn)); p.g.rotation.y = p.yaw;   // human turning speed
+        const tg = POSES[p.mode] || POSES.ready, kk = Math.min(1, ds * (FAST_MODES.has(p.mode) ? 10 : 6));
         for (const key in tg) p.pose[key] += (tg[key] - p.pose[key]) * kk;
         p.pose.swing += (Math.min(1, p.vel / 2.4) - p.pose.swing) * Math.min(1, ds * 8);
         p.reach = Math.max(0, p.reach - ds * 2.2); p.hit = Math.max(0, p.hit - ds * 2.2);
@@ -714,6 +936,10 @@
         if (dd < minD && dd > 1e-4) { const push = (minD - dd) / 2 * Math.min(1, ds * 14), nx = dx / dd, nz = dz / dd; pa.x -= nx * push; pa.z -= nz * push; pb.x += nx * push; pb.z += nz * push; }
       }
 
+      }
+      if (recording && !replaying) recordFrame(now);
+      updateBlobs();
+      updateHud();
       const w = container.clientWidth, hgt = container.clientHeight;
       labels.forEach((L) => {
         const on = showGroups[L.group];
@@ -768,7 +994,8 @@
       setView, highlight: (z) => { pinned = z; highlight(z); }, sync, playRaid, raiderTo, chant,
       setAutoRotate: (v) => { autoRotate = v; }, resetUser: () => { user.theta = 0; user.phi = 0; user.zoom = 1; },
       setLabels: (on) => { showGroups.court = on; },
-      get busy() { return raiding; }, outLists: () => outLists, players
+      get busy() { return raiding || !!replaying; }, outLists: () => outLists, players,
+      camera, replay, hasReplay: () => !!lastRec, setAngle: (m) => { angle = m; angleT = performance.now(); }, banner, setScore, get lastResult() { return lastResult; }
     };
   }
 
