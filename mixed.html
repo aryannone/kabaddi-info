@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kabaddi Court Guide</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Kabaddi explained interactively: a 3D court, rules, scoring, revival, achievements and the sport's development.">
+<meta name="description" content="Kabaddi explained interactively: a 3D court, rules, scoring, revival, All-Outs and fouls.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Tiro+Devanagari+Hindi&display=swap">
 <link rel="stylesheet" href="shared/base.css">
@@ -178,15 +178,8 @@
     revival:  (side) => { const w = W.h(`<div class="widget"></div>`); side.appendChild(w); W.revivalDemo(w); },
     allout:   (side) => { const w = W.h(`<div class="widget"></div>`); side.appendChild(w); W.allOutDemo(w); },
     fouls:    (side, s) => W.fouls(side, s),
-    achievements: (side, s) => W.achievements(side, s),
-    ipl:      (side, s) => W.ipl(side, s),
-    contributors: (side, s) => W.contributors(side, s),
-    women:    (side, s) => W.women(side, s),
-    strategies: (side, s) => W.strategies(side, s)
   };
   const intro = {
-    ipl: "Kabaddi is one of India's traditional sports, but it hasn't reached the commercial popularity or audience of the Indian Premier League. Here are the six reasons, side by side.",
-    contributors: "Federations, players, coaches, organisers and the professional league turned kabaddi from a village game into an organised competitive sport.",
     fouls: "Kabaddi is physical, but players must follow the rules to keep the game fair and safe. Tap a violation to see what it means."
   };
   const host = $("#chapters");
@@ -198,9 +191,8 @@
     layout[s.id] && layout[s.id]($(".chap-side", el), s);
   });
 
-  $("#conclusion").innerHTML = `<span class="eyebrow">Overall conclusion</span><h2>A heritage sport with a big future</h2><p class="big">${KB.conclusion.text}</p>
-    <div class="fact"><b>Important fact:</b> ${KB.conclusion.fact}</div>
-    <h3 style="margin-top:1.5rem">References &amp; sources</h3>${W.refs()}`;
+  $("#conclusion").innerHTML = `<span class="eyebrow">Sources</span><h2>Built on the official rulebooks</h2>
+    <p class="big">Every rule, measurement and point value here comes from the IKF and AKFI rulebooks.</p>${W.refs()}`;
 
   // nav + scrollspy
   const nav = $("#nav");

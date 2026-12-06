@@ -131,109 +131,10 @@ window.KB = {
         { c: "red", name: "Red Card", what: "Disqualification or removal from the match." }
       ],
       more: `<p>Referee cards are as used in Pro Kabaddi. The exact disciplinary consequences can vary with each competition's rulebook.</p>`
-    },
-    {
-      id: "achievements", n: 9, kicker: "India's international record", title: "Major Achievements",
-      points: [
-        "Men: 7 consecutive Asian Games golds, 1990–2014.",
-        "Iran ended the streak in 2018. India won gold again in 2023 and 2026.",
-        "Women's event added in 2010. India won gold in 2010, 2014, 2023 and 2026 (Iran in 2018).",
-        "2026 Aichi-Nagoya finals (26 Sept): Men beat Iran 40–34, Women beat Iran 37–34.",
-        "2025 Women's World Cup (Dhaka): India beat Chinese Taipei 35–28, unbeaten, 11 nations.",
-        "Pro Kabaddi League launched 2014."
-      ],
-      asian: {
-        years: [1990, 1994, 1998, 2002, 2006, 2010, 2014, 2018, 2023, 2026],
-        men:   ["IND","IND","IND","IND","IND","IND","IND","IRI","IND","IND"],
-        women: [null, null, null, null, null, "IND","IND","IRI","IND","IND"]
-      },
-      finals: [
-        { label: "Men's final · Asian Games 2026", score: "40–34", vs: "India beat Iran", date: "26 Sept 2026" },
-        { label: "Women's final · Asian Games 2026", score: "37–34", vs: "India beat Iran", date: "26 Sept 2026" },
-        { label: "Women's Kabaddi World Cup 2025", score: "35–28", vs: "India beat Chinese Taipei", date: "Dhaka, Bangladesh" }
-      ],
-      more: `<p>The Pro Kabaddi League brought kabaddi to a wider TV and digital audience, gave talented players professional opportunities, attracted sponsors, broadcasters and investment, and contributed significantly to the sport's modern popularity in India.</p>
-      <p>India's international achievements, the growth of women's kabaddi and the success of the PKL show that kabaddi is a competitive sport of national and international significance.</p>
-      <p class="note">The 2023 Asian Games were the Hangzhou 2022 Games, held in 2023.</p>`
-    },
-    {
-      id: "ipl", n: 10, kicker: "Analysis", title: "Why Isn't Kabaddi as Popular as the IPL?",
-      factors: [
-        ["Historical popularity", "Cricket spread widely during British rule.", "Kabaddi stayed tied to traditional and rural sporting culture."],
-        ["Media & broadcasting", "Extensive TV, digital and social media coverage.", "Less consistent media exposure."],
-        ["Corporate sponsorship", "Major brands, investors and partnerships.", "Needs more sponsorship and investment."],
-        ["International reach", "Wide global audience and established competitions.", "Still expanding beyond Asia."],
-        ["Infrastructure & training", "Many academies, stadiums and facilities.", "Needs more coaching and grassroots investment."],
-        ["Entertainment & fans", "Sport + celebrity + franchise entertainment.", "Needs better presentation, marketing and engagement."]
-      ],
-      more: `<p>The gap comes mainly from cricket's historical head start, greater commercial investment, media coverage and international reach. The success of the PKL shows that kabaddi has strong potential to attract a larger audience.</p>`
-    },
-    {
-      id: "contributors", n: 11, kicker: "Who built the game", title: "Key Contributors",
-      orgs: [
-        ["Kabaddi Federation of India", "1950", "Set a standard set of rules and organised the sport nationally."],
-        ["Amateur Kabaddi Federation of India", "1973", "Built national competitions, improved the rules and developed national-level players."],
-        ["Asian Kabaddi Federation", "", "Promoted kabaddi across Asia and supported international competitions."],
-        ["International Kabaddi Federation", "", "Regulates and develops the sport internationally and supports international events."],
-        ["Players & coaches", "", "Lifted India's international results, set professional standards and inspired young athletes."],
-        ["Pro Kabaddi League", "2014", "Franchise competition that brought in sponsors, celebrities, TV audiences and careers."]
-      ],
-      timeline: [
-        [1936, "International exposure at the Berlin Olympics"],
-        [1938, "Introduced in the Indian Olympic Games at Calcutta"],
-        [1950, "Kabaddi Federation of India established"],
-        [1973, "Amateur Kabaddi Federation of India established"],
-        [1980, "First Asian Kabaddi Championship"],
-        [1990, "Kabaddi included in the Asian Games"],
-        [2014, "Pro Kabaddi League launched"]
-      ],
-      more: `<p>Federations, athletes, coaches and professional organisers together turned kabaddi from a traditional village game into an organised, internationally recognised sport.</p>`
-    },
-    {
-      id: "women", n: 12, kicker: "Breaking barriers", title: "Women in Kabaddi",
-      points: [
-        "Challenged the idea of kabaddi as a mostly male sport, and brought more girls into the game.",
-        "Represented India in the Asian Games and international championships, and won medals.",
-        "Women's Kabaddi Challenge (2016): Firebirds, Ice Divas and Storm Queens.",
-        "Promoted confidence, leadership, teamwork and gender equality through sport."
-      ],
-      people: [
-        ["Tejeswini Bai", "Indian international player", "Arjuna Award 2011"],
-        ["Mamatha Poojary", "Former India captain", "Arjuna Award 2014"],
-        ["Abhilasha Mhatre", "Key member of India's team", "Arjuna Award 2015"],
-        ["Kavita Devi & Smita Kumari", "Role models for young girls", ""],
-        ["Sunil Dabas", "Coach of India's women's team", "Dronacharya Award"]
-      ],
-      record: [
-        [2012, "Women's Kabaddi World Cup", "Gold"],
-        [2014, "Asian Games", "Gold"],
-        [2018, "Asian Games", "Silver"],
-        [2022, "Asian Games (Hangzhou, held 2023)", "Gold"],
-        [2025, "Women's Kabaddi World Cup", "Gold"],
-        [2026, "Asian Games", "Gold"]
-      ],
-      more: `<p>Women have become an essential part of kabaddi's development in India. Their achievements, leadership and determination have broken gender barriers and opened greater opportunities for future female athletes.</p>`
-    },
-    {
-      id: "strategies", n: 13, kicker: "The road ahead", title: "Growing Kabaddi's Popularity",
-      strategies: [
-        ["Media & digital", "More matches on TV and digital platforms, highlights, player interviews and social media campaigns for younger fans."],
-        ["Professional leagues", "Keep developing the PKL, with more opportunities for women and young players."],
-        ["Sponsorship", "Attract companies, celebrities and investors to back teams, players and emerging athletes."],
-        ["Grassroots", "School and college programmes, training academies, and local to national competitions."],
-        ["Cultural heritage", "Celebrate its Indian identity at festivals and community events, along with its values of courage, teamwork and discipline."],
-        ["International play", "International tournaments and friendlies, and more countries with national teams."],
-        ["Fan experience", "Modern stadiums, lighting, commentary, player stats, merchandise and interactive fan activities."]
-      ],
-      more: `<p><b>The PKL as a model:</b> franchise teams, TV and digital broadcasting, corporate and celebrity involvement, high-quality presentation, and more recognition and careers for players.</p>
-      <p>Kabaddi's future popularity depends on promotion, professional leagues, investment, grassroots development and international participation, combining cultural heritage with modern sports entertainment.</p>`
     }
   ],
 
-  conclusion: {
-    text: "Kabaddi is a key part of India's sporting heritage. Cricket dominates commercially, but the PKL, India's international results and the growth of women's kabaddi show the sport's potential. With better infrastructure, media, sponsorship and international support, kabaddi can become a major sport worldwide.",
-    fact: "India has not officially declared any sport as its national game. Neither cricket nor kabaddi holds that status."
-  },
+
 
   /* Court geometry in metres, from the AKFI/IKF v2.1.0 table */
   courts: {
@@ -257,16 +158,6 @@ window.KB = {
     ["IKF: Rules & Regulations of Kabaddi (v2.1.0)", ""],
     ["AKFI: Rules & Regulations of All Forms of Kabaddi (v2.1.0, 2017)", "https://www.indiankabaddi.org/"],
     ["IOC: Kabaddi rules, history & Asian Games regulations (2022)", ""],
-    ["Pro Kabaddi: Understanding the Game of Kabaddi", "https://www.prokabaddi.com/features/understanding-the-game-of-kabaddi"],
-    ["OCA: Men's Asian Games 2026 final", "https://oca.asia/news/8052-india-storm-back-to-beat-iran-and-defend-mens-kabaddi-gold.html"],
-    ["Pro Kabaddi: Women's Asian Games 2026 final", "https://www.prokabaddi.com/news/india-women-beat-iran-37-34-kabaddi-gold-asian-games-2026"],
-    ["News on AIR: Women's Kabaddi World Cup victory", "https://newsonair.gov.in/india-beat-chinese-taipei-35-28-to-win-their-second-consecutive-womens-kabaddi-world-cup/"],
-    ["Pro Kabaddi: Women's Kabaddi World Cup 2025", "https://www.prokabaddi.com/news/india-womens-team-win-second-straight-kabaddi-world-cup-title"],
-    ["Sports Beats India: Why isn't kabaddi the national sport?", "https://sportsbeatsindia.com/why-isnt-kabaddi-the-national-sport-of-india/"],
-    ["Wikipedia: Kabaddi in India", "https://en.wikipedia.org/wiki/Kabaddi_in_India"],
-    ["KreedOn: The emergence of women's kabaddi in India (2024)", "https://www.kreedon.com/womens-kabaddi-in-india"],
-    ["Wikipedia: India women's national kabaddi team", "https://en.wikipedia.org/wiki/India_women%27s_national_kabaddi_team"],
-    ["Titan Sports & Entertainment: The rising appeal of kabaddi", "https://www.titansportsent.com/post/the-rising-appeal-of-kabaddi-blending-strength-strategy-and-cultural-heritage"],
-    ["Ghosh & Sen Sarma (2018): Promotional strategy of PKL", "https://www.academia.edu/122031782/Evaluating_the_promotional_strategy_of_PRO_KABADDI_LEAGUE_through_Response_Hierarchy_Model"]
+    ["Pro Kabaddi: Understanding the Game of Kabaddi", "https://www.prokabaddi.com/features/understanding-the-game-of-kabaddi"]
   ]
 };

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kabaddi in 3D</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Scroll through kabaddi on a live 3D court: raids, the cant, scoring, revival, All-Outs, records and the sport's growth.">
+<meta name="description" content="Scroll through kabaddi on a live 3D court: raids, the cant, scoring, revival, All-Outs and fouls.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Tiro+Devanagari+Hindi&display=swap">
 <link rel="stylesheet" href="shared/base.css">
@@ -17,6 +17,8 @@
   .bar { position: fixed; top: env(safe-area-inset-top, 0px); left: 0; right: 0; z-index: 20; display: flex; align-items: center; gap: .8rem; height: 56px;
     padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); pointer-events: none; }
   .bar > * { pointer-events: auto; }
+  .bar::before { content: ""; position: absolute; inset: 0 0 -28px; z-index: -1; pointer-events: none;   /* text scrolling up fades out under the logo */
+    background: linear-gradient(var(--bg) 55%, color-mix(in srgb, var(--bg) 0%, transparent)); }
   .brand { font: 900 1.3rem/1 var(--f-display); letter-spacing: .06em; text-transform: uppercase; color: var(--ink); text-decoration: none; display: flex; gap: .5rem; align-items: baseline; }
   .brand small { font: 400 1rem var(--f-deva); color: var(--clay); text-transform: none; }
   .bar .sp { flex: 1; }
@@ -257,11 +259,6 @@
       card.insertAdjacentHTML("beforeend", W.more(s, "Worked example"));
     } },
     fouls: { view: "low", build: (card, s) => { card.classList.add("wide"); const w = W.h(`<div style="display:grid;gap:1rem"></div>`); card.appendChild(w); W.fouls(w, s); card.insertAdjacentHTML("beforeend", W.more(s, "Note on penalties")); } },
-    achievements: { view: "top", spin: true, build: (card, s) => { card.classList.add("wide"); card.insertAdjacentHTML("beforeend", W.points(s)); const w = W.h(`<div style="display:grid;gap:1rem"></div>`); card.appendChild(w); W.achievements(w, s); card.insertAdjacentHTML("beforeend", W.more(s, "Pro Kabaddi League & conclusion")); } },
-    ipl: { view: "hero", spin: true, build: (card, s) => { card.classList.add("wide"); card.insertAdjacentHTML("beforeend", `<p>Kabaddi is one of India's traditional sports, but it hasn't matched the IPL's commercial reach. The six reasons:</p>`); const w = W.h(`<div></div>`); card.appendChild(w); W.ipl(w, s); card.insertAdjacentHTML("beforeend", W.more(s, "Conclusion")); } },
-    contributors: { view: "wide", spin: true, build: (card, s) => { card.classList.add("wide"); const w = W.h(`<div style="display:grid;gap:1rem"></div>`); card.appendChild(w); W.contributors(w, s); card.insertAdjacentHTML("beforeend", W.more(s, "Conclusion")); } },
-    women: { view: "low", spin: true, build: (card, s) => { card.classList.add("wide"); card.insertAdjacentHTML("beforeend", W.points(s)); const w = W.h(`<div style="display:grid;gap:1rem"></div>`); card.appendChild(w); W.women(w, s); card.insertAdjacentHTML("beforeend", W.more(s, "Conclusion")); } },
-    strategies: { view: "hero", spin: true, build: (card, s) => { card.classList.add("wide"); const w = W.h(`<div></div>`); card.appendChild(w); W.strategies(w, s); card.insertAdjacentHTML("beforeend", W.more(s, "The PKL model & conclusion")); } }
   };
 
   const story = $("#story");
@@ -272,14 +269,14 @@
     ch.build(sec.querySelector(".card"), s);
   });
   story.insertAdjacentHTML("beforeend", `<section class="chap end" id="end" data-view="hero"><div class="card wide">
-    <span class="eyebrow">Overall conclusion</span><h2>A heritage sport with a big future</h2><p>${KB.conclusion.text}</p>
-    <div class="fact"><b>Important fact:</b> ${KB.conclusion.fact}</div>
-    <details class="more"><summary>References &amp; sources</summary><div class="body">${W.refs()}</div></details>
-    <p class="note">Compiled from IKF / AKFI rulebooks, IOC records and the 2026 Kabaddi development report. · <a href="mixed.html">Open the mixed version</a></p></div></section>`);
+    <span class="eyebrow">Sources</span><h2>Built on the official rulebooks</h2>
+    <p>Every rule, measurement and point value on this site comes from the International Kabaddi Federation and Amateur Kabaddi Federation of India rulebooks.</p>
+    <div class="body" style="display:grid;gap:.4rem">${W.refs()}</div>
+    <p class="note"><a href="mixed.html">Open the mixed version</a></p></div></section>`);
 
   // rail + scroll-driven camera
   const secs = [...document.querySelectorAll("#hero, .chap")];
-  $("#rail").innerHTML = secs.map((s) => { const d = KB.sections.find((x) => x.id === s.id); return `<a href="#${s.id}" title="${d ? d.title : s.id === "hero" ? "Intro" : "Conclusion"}">${d ? String(d.n).padStart(2, "0") : s.id === "hero" ? "◆" : "✓"}</a>`; }).join("");
+  $("#rail").innerHTML = secs.map((s) => { const d = KB.sections.find((x) => x.id === s.id); return `<a href="#${s.id}" title="${d ? d.title : s.id === "hero" ? "Intro" : "Sources"}">${d ? String(d.n).padStart(2, "0") : s.id === "hero" ? "◆" : "✓"}</a>`; }).join("");
   const rail = [...document.querySelectorAll("#rail a")];
   function activate(id) {
     if (id === current) return;
@@ -292,7 +289,7 @@
     if (ch && ch.enter) ch.enter(); else if (!["scoring"].includes(id)) C.sync({ A: [], B: [] });
     rail.forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#" + id));
     const d = KB.sections.find((x) => x.id === id);
-    $("#stageCap").innerHTML = d ? `<b>${String(d.n).padStart(2, "0")}</b> ${d.title}` : id === "hero" ? "<b>◆</b> Drag sideways to rotate" : "<b>✓</b> Conclusion";
+    $("#stageCap").innerHTML = d ? `<b>${String(d.n).padStart(2, "0")}</b> ${d.title}` : id === "hero" ? "<b>◆</b> Drag sideways to rotate" : "<b>✓</b> Sources";
   }
   // the trigger line sits in the middle of the visible reading area (below the court on split screens)
   let io = null;
