@@ -146,21 +146,26 @@
     const POSES_READY = { crouch: 0.5, lean: 0.45, armF: 0.75, elbow: 0.7, spread: 0.3, sit: 0, pitch: 0, roll: 0, drop: 0, kick: 0, hike: 0, straddle: 0, tuck: 0 };
     const mesh = (g, m, y = 0) => { const o = new THREE.Mesh(g, m); o.position.y = y; o.castShadow = true; return o; };
 
-    function makePlayer(team, n) {
+    // look (optional) dresses the same body as a coach, official or substitute: shirt colour, long trousers, no number
+    function makePlayer(team, n, look = {}) {
       const g = new THREE.Group();
-      const jersey = std(team === "A" ? col.indigo : col.saffron, { roughness: 0.55 });
+      const jersey = std(look.shirt || (team === "A" ? col.indigo : team === "B" ? col.saffron : "#333"), { roughness: 0.55 });
       const skin = skinMats[(n * 5 + (team === "A" ? 0 : 3)) % skinMats.length];
+      const legSkin = look.trousers ? std(look.trousers, { roughness: 0.8 }) : skin;
+      const lowerMat = look.trousers ? legSkin : shortsMat;
       const pelvis = new THREE.Group(); g.add(pelvis);
-      pelvis.add(mesh(geo.shorts, shortsMat, 0));
+      pelvis.add(mesh(geo.shorts, lowerMat, 0));
       const torso = new THREE.Group(); torso.position.y = 0.08; pelvis.add(torso);
       torso.add(mesh(geo.torso, jersey, 0.3));
       const chest = mesh(geo.chest, jersey, 0.53); chest.scale.set(1.08, 0.5, 0.78); torso.add(chest);
       torso.add(mesh(geo.neck, skin, 0.66));
       const head = new THREE.Group(); head.position.y = 0.8; torso.add(head);
       head.add(mesh(geo.head, skin)); const hair = mesh(geo.hair, hairMat, 0.012); hair.rotation.x = -0.3; head.add(hair);
-      const nm = new THREE.MeshBasicMaterial({ map: numTex(n), transparent: true, depthWrite: false });
-      const nf = new THREE.Mesh(geo.num, nm); nf.position.set(0, 0.34, 0.186); torso.add(nf);
-      const nb = new THREE.Mesh(geo.num, nm); nb.position.set(0, 0.36, -0.186); nb.rotation.y = Math.PI; torso.add(nb);
+      if (!look.noNumber) {
+        const nm = new THREE.MeshBasicMaterial({ map: numTex(n), transparent: true, depthWrite: false });
+        const nf = new THREE.Mesh(geo.num, nm); nf.position.set(0, 0.34, 0.186); torso.add(nf);
+        const nb = new THREE.Mesh(geo.num, nm); nb.position.set(0, 0.36, -0.186); nb.rotation.y = Math.PI; torso.add(nb);
+      }
       const arm = (side) => {
         const sh = new THREE.Group(); sh.position.set(side * 0.235, 0.55, 0); torso.add(sh);
         sh.add(mesh(geo.shoulder, jersey)); sh.add(mesh(geo.upperArm, skin, -0.15));
@@ -170,16 +175,17 @@
       };
       const leg = (side) => {
         const hip = new THREE.Group(); hip.position.set(side * 0.095, -0.02, 0); pelvis.add(hip);
-        hip.add(mesh(geo.shortLeg, shortsMat, -0.08)); hip.add(mesh(geo.thigh, skin, -L1 / 2));
+        hip.add(mesh(geo.shortLeg, lowerMat, -0.08)); hip.add(mesh(geo.thigh, legSkin, -L1 / 2));
         const kn = new THREE.Group(); kn.position.y = -L1; hip.add(kn);
-        kn.add(mesh(geo.knee, skin)); kn.add(mesh(geo.shin, skin, -L2 / 2));
+        kn.add(mesh(geo.knee, legSkin)); kn.add(mesh(geo.shin, legSkin, -L2 / 2));
         const ft = new THREE.Group(); ft.position.y = -L2; kn.add(ft);
         const shoe = mesh(geo.shoe, shoeMat, -0.025); shoe.position.z = 0.055; ft.add(shoe);
         return { hip, kn, ft };
       };
       const rig = { pelvis, torso, head, aL: arm(1), aR: arm(-1), lL: leg(1), lR: leg(-1) };
-      const hs = homeSpot(team, n); g.position.set(hs.x, 0.1, hs.z);
-      const yaw = team === "A" ? Math.PI / 2 : -Math.PI / 2; g.rotation.y = yaw;
+      const hs = look.pos || homeSpot(team, n); g.position.set(hs.x, 0.1, hs.z);
+      const yaw = look.yaw != null ? look.yaw : team === "A" ? Math.PI / 2 : -Math.PI / 2; g.rotation.y = yaw;
+      if (look.noShadow) g.traverse((o) => { o.castShadow = false; });
       scene.add(g);
       return { g, m: jersey, rig, team, n, target: new THREE.Vector3(hs.x, 0.1, hs.z), home: { x: hs.x, z: hs.z }, speed: 4, flash: 0,
         yaw, vel: 0, phase: Math.random() * 6, mode: "ready", look: null, locked: false, reach: 0, hit: 0, linkL: 0, linkR: 0, linkTL: 0, linkTR: 0,
@@ -214,6 +220,7 @@
       block:  pose({ crouch: 0.55, lean: 0.7,  armF: 1.35, elbow: 1.0,  spread: 0.12 }),   // thigh hold / wrap
       fallen: pose({ crouch: 0.6,  lean: 0.3,  armF: 0.7,  elbow: 1.0,  spread: 0.4, roll: 1.4, drop: 0.66 }),
       sit:    pose({ lean: 0.18, armF: 0.35, elbow: 1.35, spread: 0.05, sit: 1 }),
+      coach:  pose({ crouch: 0.06, lean: 0.04, armF: 0.95, elbow: 2.05, spread: -0.42 }),   // arms folded, watching
       // signature raider moves
       scorpion: pose({ crouch: 0.3, lean: 0.25, armF: 1.35, elbow: 0.15, spread: 0.35, pitch: 0.85, drop: 0.22, hike: 1 }), // back to the defender, heel whips up behind
       dubki:  pose({ crouch: 0.95, lean: 0.75, armF: 0.9,  elbow: 0.35, spread: 0.2, pitch: 0.45, drop: 0.42 }),           // ducking under linked arms
@@ -272,6 +279,18 @@
             R.torso.rotation.z += Math.sin(u * Math.PI * 2) * 0.12 * w; R.head.rotation.y = Math.sin(u * Math.PI * 2) * 0.3 * w;
           } else if (f.type === "look") {   // glance along the line
             R.head.rotation.y = Math.sin(Math.PI * u) * f.dir * 0.6;
+          } else {
+            // staff gestures: a target arm angle per joint, eased in and out by w
+            const to = (j, x, z) => { j.rotation.x += (x - j.rotation.x) * w; if (z != null) j.rotation.z += (z - j.rotation.z) * w; };
+            const beat = Math.sin(u * Math.PI * 6);
+            if (f.type === "point") { to(R.aR.sh, -1.5, -0.15 - 0.25 * f.dir); to(R.aR.el, -0.05); }                           // instruction to the mat
+            else if (f.type === "shout") { to(R.aR.sh, -1.95, -0.35); to(R.aR.el, -2.15); to(R.aL.sh, -0.9 + beat * 0.25, 0.35); to(R.aL.el, -0.4); }   // hand cupped to the mouth, other arm urging
+            else if (f.type === "whistle") { to(R.aR.sh, -1.85, -0.3); to(R.aR.el, -2.25); }                               // referee's whistle
+            else if (f.type === "signal") { if (f.dir) { const arm = f.dir > 0 ? R.aL : R.aR; to(arm.sh, -2.85, f.dir > 0 ? 0.55 : -0.55); to(arm.el, -0.05); } else { to(R.aL.sh, -0.2, 1.4); to(R.aR.sh, -0.2, -1.4); to(R.aL.el, 0); to(R.aR.el, 0); } }   // arm up toward the scoring side, or both arms out: no point
+            else if (f.type === "headhands") { to(R.aL.sh, -2.6, 0.75); to(R.aR.sh, -2.6, -0.75); to(R.aL.el, -2.2); to(R.aR.el, -2.2); R.torso.rotation.x -= 0.15 * w; }
+            else if (f.type === "fist") { to(R.aR.sh, -2.2 - Math.max(0, beat) * 0.5, -0.2); to(R.aR.el, -1.5 + Math.max(0, beat) * 0.8); }   // fist pumps
+            else if (f.type === "cheer") { to(R.aL.sh, -2.9 + beat * 0.15, 0.4); to(R.aR.sh, -2.9 - beat * 0.15, -0.4); to(R.aL.el, -0.2); to(R.aR.el, -0.2); }
+            else if (f.type === "clapSlow") { const c = Math.abs(Math.sin(u * Math.PI * 3)); to(R.aL.sh, -1.0, -0.28 + c * 0.3); to(R.aR.sh, -1.0, 0.28 - c * 0.3); to(R.aL.el, -0.6); to(R.aR.el, -0.6); }
           }
         }
       }
@@ -388,6 +407,205 @@
           rd.look = raid.lookAt || (best ? { x: best.g.position.x, z: best.g.position.z } : { x: r.x + raid.s, z: r.z });
         }
       }
+    }
+
+    // ================= ARENA: field-of-play mat, benches, officials' table, LED boards, stands, crowd, staff =================
+    // Layout follows a professional match: the court sits on a larger field-of-play mat (AKFI: up to 20 × 20 m); team benches
+    // with coaches and five substitutes sit beside their own half on the referee side, the scorers' table between them;
+    // the referee and umpire U1 work the far side, U2 the near side, two line umpires patrol the corners; LED boards ring the
+    // mat and tiered stands rise behind them.
+    const lowSpec = Math.min(window.innerWidth, window.innerHeight) < 700 || (navigator.hardwareConcurrency || 8) <= 4;
+    const FOP_X = 10.2, FOP_Z = 8.0, BENCH_Z = -9.25, BOARD_FAR = -10.35, BOARD_NEAR = 8.85, BOARD_END = 10.85;
+    const apronMat = std("#9c6a45", { roughness: 0.9 });
+    const apron = new THREE.Mesh(new THREE.BoxGeometry(FOP_X * 2, 0.04, FOP_Z * 2), apronMat); apron.position.y = 0.02; apron.receiveShadow = true; scene.add(apron);
+    const benchMat = std("#2a2420", { roughness: 0.6 }), tableMat = std("#3b322b", { roughness: 0.5 }), tableTop = std("#e9e2d6", { roughness: 0.4 });
+    [[-1, "A"], [1, "B"]].forEach(([sx]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.45, 0.55), benchMat); b.position.set(sx * 4.45, 0.225, BENCH_Z - 0.15); b.castShadow = b.receiveShadow = true; scene.add(b); });
+    const table = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.74, 0.8), tableMat); table.position.set(0, 0.37, BENCH_Z + 0.05); table.castShadow = table.receiveShadow = true; scene.add(table);
+    const tTop = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.04, 0.9), tableTop); tTop.position.set(0, 0.76, BENCH_Z + 0.05); scene.add(tTop);
+    const tableChairs = std("#1d1916"); [-0.6, 0.6].forEach((x) => { const c = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.45, 0.5), tableChairs); c.position.set(x, 0.225, BENCH_Z - 0.6); scene.add(c); });
+
+    // LED advertising boards with scrolling text
+    const ledCanvas = document.createElement("canvas"); ledCanvas.width = 2048; ledCanvas.height = 64;
+    (function paintLed() {
+      const x = ledCanvas.getContext("2d"); x.fillStyle = "#120d0a"; x.fillRect(0, 0, 2048, 64);
+      const words = ["KABADDI", "ONE BREATH", "RAID", "TACKLE", "SUPER RAID", "ALL OUT", "DO OR DIE", "BONUS"];
+      x.font = "900 38px 'Big Shoulders Display', 'Arial Narrow', sans-serif"; x.textBaseline = "middle";
+      let px = 20, i = 0;
+      while (px < 2048) { const w = words[i % words.length]; x.fillStyle = i % 2 ? "#f0a83a" : "#ffffff"; x.fillText(w, px, 34); px += x.measureText(w).width + 26; x.fillStyle = "#e0733f"; x.fillText("●", px, 33); px += 46; i++; }
+    })();
+    const ledTex = new THREE.CanvasTexture(ledCanvas); ledTex.wrapS = THREE.RepeatWrapping; ledTex.encoding = THREE.sRGBEncoding;
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => ledTex.needsUpdate = true);
+    const boards = [];
+    function board(len, x, z, ry) {
+      const t = ledTex.clone(); t.needsUpdate = true; t.repeat.set(len / 9, 1);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(len, 0.62, 0.08), [benchMat, benchMat, benchMat, benchMat, new THREE.MeshBasicMaterial({ map: t, toneMapped: false }), benchMat]);
+      m.position.set(x, 0.31, z); m.rotation.y = ry; scene.add(m); boards.push(t);
+    }
+    board(FOP_X * 2 + 1.4, 0, BOARD_FAR, 0); board(FOP_X * 2 + 1.4, 0, BOARD_NEAR, Math.PI);
+    board(FOP_Z * 2 + 2.6, -BOARD_END, -0.75, Math.PI / 2); board(FOP_Z * 2 + 2.6, BOARD_END, -0.75, -Math.PI / 2);
+
+    // tiered stands
+    const standMat = std("#5b4c42", { roughness: 0.85 }), standEdge = std("#3a302a", { roughness: 0.8 });
+    const seats = [];   // every seat: position, facing and which team its occupant supports
+    function stand(rows, len, origin, out, along, yaw) {   // origin = front-centre of row 0; out = unit step away from court; along = unit along the stand
+      for (let r = 0; r < rows; r++) {
+        const h = 0.5 + r * 0.42, cx = origin.x + out.x * (r * 0.86 + 0.43), cz = origin.z + out.z * (r * 0.86 + 0.43);
+        const step = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(along.x) * len + Math.abs(out.x) * 0.86, h, Math.abs(along.z) * len + Math.abs(out.z) * 0.86), r % 2 ? standMat : standEdge);
+        step.position.set(cx, h / 2, cz); step.receiveShadow = true; scene.add(step);
+        const gap = lowSpec ? 0.78 : 0.62, n = Math.floor(len / gap);
+        for (let i = 0; i < n; i++) {
+          if (Math.random() > (lowSpec ? 0.7 : 0.86)) continue;                 // a few empty seats
+          const a = -len / 2 + gap * (i + 0.5) + (Math.random() - 0.5) * 0.08;
+          const x = cx + along.x * a, z = cz + along.z * a;
+          const fan = x < -2.5 ? (Math.random() < 0.62 ? "A" : Math.random() < 0.5 ? "B" : "N") : x > 2.5 ? (Math.random() < 0.62 ? "B" : Math.random() < 0.5 ? "A" : "N") : (Math.random() < 0.34 ? "A" : Math.random() < 0.5 ? "B" : "N");
+          seats.push({ x, z, y: h, yaw: Math.atan2(-x, -z) * 0.25 + yaw * 0.75, fan, ang: Math.atan2(z, x) });
+        }
+      }
+    }
+    stand(6, 26, { x: 0, z: -11.0 }, { x: 0, z: -1 }, { x: 1, z: 0 }, 0);              // far side, behind the benches
+    stand(4, 26, { x: 0, z: 9.6 }, { x: 0, z: 1 }, { x: 1, z: 0 }, Math.PI);           // near side (lower, so the camera sees over it)
+    stand(5, 18, { x: -11.6, z: -0.75 }, { x: -1, z: 0 }, { x: 0, z: 1 }, Math.PI / 2);   // Team A end
+    stand(5, 18, { x: 11.6, z: -0.75 }, { x: 1, z: 0 }, { x: 0, z: 1 }, -Math.PI / 2);    // Team B end
+
+    // the crowd: instanced bodies, heads and arms so hundreds of fans stay cheap to draw
+    const NS = seats.length;
+    const shirtCols = { A: ["#2f3e7a", "#3b4f9c", "#26336a", "#f4f1ea"], B: ["#e39b1b", "#d88a14", "#f0b53c", "#f4f1ea"], N: ["#7d1f2e", "#1f6b4f", "#e6e1d7", "#4a4a4a", "#9a6443", "#c8551f"] };
+    const fanSkin = ["#8d5a3b", "#a66a46", "#7a4a30", "#b37650", "#6c4128", "#c99a74"];
+    const cBodyGeo = new THREE.CylinderGeometry(0.16, 0.19, 0.5, 8); cBodyGeo.translate(0, 0.25, 0);
+    const cHeadGeo = new THREE.SphereGeometry(0.105, 10, 8);
+    const cArmGeo = new THREE.CylinderGeometry(0.045, 0.04, 0.5, 6); cArmGeo.translate(0, -0.25, 0);
+    const cMat = new THREE.MeshStandardMaterial({ roughness: 0.8 }), cSkinMat = new THREE.MeshStandardMaterial({ roughness: 0.7 });
+    const crowdBody = new THREE.InstancedMesh(cBodyGeo, cMat, NS), crowdHead = new THREE.InstancedMesh(cHeadGeo, cSkinMat, NS);
+    const crowdArmL = new THREE.InstancedMesh(cArmGeo, cMat, NS), crowdArmR = new THREE.InstancedMesh(cArmGeo, cMat, NS);
+    [crowdBody, crowdHead, crowdArmL, crowdArmR].forEach((m) => { m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.castShadow = false; scene.add(m); });
+    const tc = new THREE.Color();
+    seats.forEach((st, i) => {
+      const pal = shirtCols[st.fan]; tc.set(pal[(Math.random() * pal.length) | 0]).convertSRGBToLinear();
+      crowdBody.setColorAt(i, tc); crowdArmL.setColorAt(i, tc); crowdArmR.setColorAt(i, tc);
+      tc.set(fanSkin[(Math.random() * fanSkin.length) | 0]).convertSRGBToLinear(); crowdHead.setColorAt(i, tc);
+      st.ph = Math.random() * 6.28; st.delay = 0.05 + Math.random() * 0.45; st.zeal = 0.55 + Math.random() * 0.45; st.stand = 0; st.raise = 0.25; st.clapF = 3.2 + Math.random() * 0.8;
+    });
+    [crowdBody, crowdHead, crowdArmL, crowdArmR].forEach((m) => { if (m.instanceColor) m.instanceColor.needsUpdate = true; });
+    const crowd = { clap: 0, clapT: 0, cheer: { A: 0, B: 0, N: 0 }, cheerAt: { A: -9, B: -9, N: -9 }, wave: null, nextWave: 18 + Math.random() * 10, t: 0 };
+    const dObj = new THREE.Object3D(), qa = new THREE.Quaternion(), ea = new THREE.Euler(0, 0, 0, "YXZ");
+    function updateCrowd(time, dt) {
+      crowd.t = time;
+      crowd.clap += ((raid && raid.raider ? 1 : 0) - crowd.clap) * Math.min(1, dt * 2.5);
+      ["A", "B", "N"].forEach((k) => { crowd.cheer[k] = Math.max(0, crowd.cheer[k] - dt * 0.5); });
+      if (!raid && !crowd.wave) { crowd.nextWave -= dt; if (crowd.nextWave <= 0) { crowd.wave = { t0: time }; crowd.nextWave = 28 + Math.random() * 18; } }
+      const waveA = crowd.wave ? (time - crowd.wave.t0) * 1.6 - Math.PI : null;    // the Mexican wave sweeps once round the arena
+      if (crowd.wave && waveA > Math.PI + 0.6) crowd.wave = null;
+      for (let i = 0; i < NS; i++) {
+        const st = seats[i];
+        const cheer = Math.max(crowd.cheer[st.fan], st.fan === "N" ? Math.max(crowd.cheer.A, crowd.cheer.B) * 0.5 : 0) * (time - crowd.cheerAt[st.fan] > st.delay || st.fan === "N" ? 1 : 0);
+        let wave = 0;
+        if (waveA !== null) { let dA = st.ang - waveA; dA = Math.atan2(Math.sin(dA), Math.cos(dA)); wave = Math.exp(-dA * dA * 9); }
+        const wantStand = Math.max(cheer > 0.15 ? st.zeal : 0, wave);
+        st.stand += (wantStand - st.stand) * Math.min(1, dt * 7);
+        const clap = crowd.clap * (1 - st.stand) * st.zeal;
+        // arm angle: rest on knees → forward to clap → straight up to cheer or ride the wave
+        let raise = 0.35 + clap * 0.95, spread = 0.18 - clap * 0.32, pump = 0;
+        if (st.stand > 0.2) { raise = 0.35 + st.stand * 2.45; spread = 0.25; pump = cheer > 0.15 ? Math.sin(time * 9 + st.ph) * 0.25 : 0; }
+        const clapBeat = clap > 0.2 ? Math.abs(Math.sin(time * st.clapF + st.ph)) : 0;
+        st.raise += (raise - st.raise) * Math.min(1, dt * 9);
+        const sway = Math.sin(time * 1.1 + st.ph) * 0.03, bounce = st.stand * (cheer > 0.15 ? Math.abs(Math.sin(time * 6 + st.ph)) * 0.12 : 0);
+        const baseY = st.y + 0.08 + st.stand * 0.42 + bounce;
+        const cs = Math.cos(st.yaw), sn = Math.sin(st.yaw);
+        dObj.position.set(st.x, baseY, st.z); dObj.rotation.set(0, st.yaw, sway); dObj.scale.set(1, 1, 1); dObj.updateMatrix(); crowdBody.setMatrixAt(i, dObj.matrix);
+        dObj.position.set(st.x + sn * 0.02, baseY + 0.62, st.z + cs * 0.02); dObj.updateMatrix(); crowdHead.setMatrixAt(i, dObj.matrix);
+        for (const [m, sd] of [[crowdArmL, 1], [crowdArmR, -1]]) {
+          const ox = sd * 0.2, sx = st.x + cs * ox, sz = st.z - sn * ox;             // shoulder, offset sideways in the fan's own frame
+          ea.set(-(st.raise + pump * sd) , st.yaw, sd * (spread - clapBeat * 0.12)); qa.setFromEuler(ea);
+          dObj.position.set(sx, baseY + 0.46, sz); dObj.quaternion.copy(qa); dObj.updateMatrix(); m.setMatrixAt(i, dObj.matrix);
+        }
+      }
+      [crowdBody, crowdHead, crowdArmL, crowdArmR].forEach((m) => { m.instanceMatrix.needsUpdate = true; });
+      boards.forEach((t) => { t.offset.x = (t.offset.x + dt * 0.035) % 1; });
+    }
+
+    // ---------- staff: coaches, substitutes, officials ----------
+    const staff = [];
+    const addStaff = (team, n, look, role, extra = {}) => {
+      const p = makePlayer(team, n, look); p.role = role; p.mode = extra.sit ? "sit" : "stand"; p.home = { x: look.pos.x, z: look.pos.z };
+      p.sitYaw = look.yaw; Object.assign(p, extra); staff.push(p); return p;
+    };
+    const darker = { A: "#1f2a55", B: "#a8650e" };
+    ["A", "B"].forEach((t) => {
+      const sx = t === "A" ? -1 : 1;
+      addStaff(t, 20, { shirt: darker[t], trousers: "#1c1a19", noNumber: true, pos: { x: sx * 4.2, z: -8.5 }, yaw: 0 }, "coach", { range: [sx * 2.3, sx * 6.4].sort((a, b) => a - b) });
+      addStaff(t, 21, { shirt: darker[t], trousers: "#1c1a19", noNumber: true, pos: { x: sx * 6.95, z: -8.75 }, yaw: 0 }, "assistant", { range: [sx * 6.3, sx * 7.4].sort((a, b) => a - b) });
+      for (let k = 0; k < 5; k++) addStaff(t, 8 + k, { pos: { x: sx * (2.75 + k * 0.85), z: BENCH_Z - 0.15 }, yaw: 0, noShadow: lowSpec }, "sub", { sit: true });
+    });
+    const offShirt = "#151515", umpShirt = "#f1efe9";
+    const referee = addStaff("O", 30, { shirt: offShirt, trousers: "#2b2b2b", noNumber: true, pos: { x: 0.4, z: -6.0 }, yaw: 0 }, "referee", { range: [-1.6, 1.6], lane: -6.0 });
+    const u1 = addStaff("O", 31, { shirt: umpShirt, trousers: "#2b2b2b", noNumber: true, pos: { x: -3.2, z: -6.3 }, yaw: 0 }, "umpire", { range: [-5.6, 5.6], lane: -6.3 });
+    const u2 = addStaff("O", 32, { shirt: umpShirt, trousers: "#2b2b2b", noNumber: true, pos: { x: 2.0, z: 5.9 }, yaw: Math.PI }, "umpire", { range: [-5.6, 5.6], lane: 5.9 });
+    addStaff("O", 33, { shirt: umpShirt, trousers: "#2b2b2b", noNumber: true, pos: { x: -7.35, z: 3.6 }, yaw: Math.PI / 2 }, "line", { corner: -1 });
+    addStaff("O", 34, { shirt: umpShirt, trousers: "#2b2b2b", noNumber: true, pos: { x: 7.35, z: -3.6 }, yaw: -Math.PI / 2 }, "line", { corner: 1 });
+    [-0.6, 0.6].forEach((x, i) => addStaff("O", 35 + i, { shirt: "#5a5f66", trousers: "#2b2b2b", noNumber: true, pos: { x, z: BENCH_Z - 0.6 }, yaw: 0, noShadow: true }, "scorer", { sit: true }));
+    staff.forEach((p) => { p.blob = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, toneMapped: false })); p.blob.rotation.x = -Math.PI / 2; p.blob.renderOrder = 1; scene.add(p.blob); });
+    const later = (ms, f) => setTimeout(f, ms);
+    function gesture(p, type, dur, dir = 1) { p.fid = { type, t0: performance.now() / 1000, dur, dir }; }
+
+    // events from the match drive the coaches, benches, officials and the crowd
+    function emit(type, data) {
+      if (type === "raid") {
+        const R = data.team, D = R === "A" ? "B" : "A";
+        staff.forEach((p) => { if (p.role === "coach") { p.pers.next = 0.4; } });
+        staff.filter((p) => p.role === "coach" && p.team === D).forEach((p) => gesture(p, "shout", 1.2));
+        gesture(referee, "whistle", 0.8);
+      } else if (type === "result") {
+        const r = data, D = r.team === "A" ? "B" : "A", win = r.tackled ? D : r.points > 0 ? r.team : null;
+        later(250, () => gesture(referee, "whistle", 0.7));
+        if (win) {
+          later(900, () => gesture(referee, "signal", 1.6, win === "A" ? 1 : -1));
+          const lose = win === "A" ? "B" : "A";
+          crowd.cheer[win] = r.superTackle || r.points >= 3 ? 1.6 : 1.1; crowd.cheerAt[win] = crowd.t;
+          staff.forEach((p) => {
+            if (p.team === win && (p.role === "coach" || p.role === "assistant")) later(200 + Math.random() * 300, () => gesture(p, "fist", 1.5));
+            if (p.team === lose && p.role === "coach") later(400, () => gesture(p, "headhands", 1.8));
+            if (p.team === win && p.role === "sub") later(Math.random() * 400, () => { p.standUntil = performance.now() + 1800 + Math.random() * 800; gesture(p, Math.random() < 0.5 ? "cheer" : "clap", 1.6); });
+          });
+        } else later(900, () => gesture(referee, "signal", 1.2, 0));
+      } else if (type === "allout") {
+        ["A", "B", "N"].forEach((k) => { crowd.cheer[k] = 1.8; crowd.cheerAt[k] = crowd.t; });
+      }
+    }
+
+    function updateStaff(time, ds) {
+      const rp = raid && raid.raider ? raid.raider.g.position : null;
+      staff.forEach((p) => {
+        const gp = p.g.position;
+        if (p.role === "sub" || p.role === "scorer") {
+          const up = p.standUntil && performance.now() < p.standUntil;
+          p.mode = up ? "stand" : "sit"; p.target.set(p.home.x, 0.1, p.home.z + (up ? 0.35 : 0)); p.speed = 1.5;
+          p.look = { x: rp ? rp.x : gp.x * 0.6, z: 0 }; return;
+        }
+        let X = p.home.x, Z = p.home.z, look = { x: rp ? rp.x : gp.x * 0.5, z: rp ? rp.z : 0 }, sp = 1.6;
+        if (p.role === "coach") {
+          // pace the touchline: follow the raid in their half, otherwise drift between marks
+          p.pers.next -= ds;
+          if (p.pers.next <= 0) {
+            p.pers.next = (rp ? 1.4 : 3.5) + Math.random() * 2.5;
+            p.mark = p.range[0] + Math.random() * (p.range[1] - p.range[0]);
+            if (!p.fid) gesture(p, rp ? (Math.random() < 0.6 ? "point" : "shout") : (Math.random() < 0.5 ? "clapSlow" : "look"), 1 + Math.random() * 0.6, Math.random() < 0.5 ? -1 : 1);
+          }
+          X = p.mark != null ? p.mark : p.home.x; sp = rp ? 1.9 : 1.1;
+        } else if (p.role === "assistant") {
+          X = p.home.x + Math.sin(time * 0.4 + p.pers.ph) * 0.4;
+        } else if (p.role === "referee" || p.role === "umpire") {
+          // officials shadow the raider along their line, keeping a clear view of the touch and the mid-line
+          X = rp ? Math.max(p.range[0], Math.min(p.range[1], rp.x * (p.role === "referee" ? 0.35 : 0.9))) : p.home.x;
+          Z = p.lane; sp = 2.6; look = rp ? { x: rp.x, z: rp.z } : { x: gp.x, z: 0 };
+        } else if (p.role === "line") {
+          // line umpires walk between the corners of their end, watching the back line
+          X = p.corner * 7.35; Z = rp && Math.sign(rp.x) === p.corner ? Math.max(-4.4, Math.min(4.4, rp.z)) : Math.sin(time * 0.15 + p.pers.ph) * 3.6; sp = 1.8;
+          look = { x: p.corner * 5, z: Z };
+        }
+        p.mode = Math.hypot(X - gp.x, Z - gp.z) > 0.35 ? "walk" : p.role === "coach" && !rp ? "coach" : "stand";
+        const kA = Math.min(1, ds * 4); p.aiX += (X - p.aiX) * kA; p.aiZ += (Z - p.aiZ) * kA;
+        p.target.set(p.aiX, 0.1, p.aiZ); p.speed = sp; p.look = look;
+      });
     }
 
     // labels
@@ -534,6 +752,7 @@
         raider.locked = true;
         startRecording(raider);
         raid = { raider, D, s, phase: "enter", rmode: "walk", chasers: null, lookAt: null, chain: null, contacts, start: simNow, team };
+        emit("raid", { team });
         await mv(raider, -s * 0.45, rpos().z * 0.3, 2.0 * k);
         showGroups.chant = true; chantLabel.follow = raider; await wt(220 + Math.random() * 180);   // chant starts before crossing (Rule 32)
         raid.rmode = "raid"; raid.phase = "probe";
@@ -690,7 +909,7 @@
         else if (pts >= 3) banner(`SUPER RAID · +${pts}`, "gold");
         else if (pts > 0) banner(`+${pts} POINT${pts > 1 ? "S" : ""} · ${team === "A" ? "TEAM A" : "TEAM B"}`, "clay");
         else banner("EMPTY RAID", "dark");
-        lastResult = result;
+        lastResult = result; emit("result", result);
         return result;
       } catch (e) { if (e !== ABORT) throw e; return null; }
       finally {
@@ -752,7 +971,7 @@
       R.done(true);
     }
     function updateBlobs() {
-      ALLP().forEach((p) => { const g = p.g.position, h = Math.max(0, g.y - 0.1); p.blob.position.set(g.x, 0.113, g.z); const sc = 1 - Math.min(0.55, h * 0.7); p.blob.scale.set(sc, sc, sc); p.blob.material.opacity = 0.9 - Math.min(0.6, h); });
+      ALLP().concat(staff).forEach((p) => { const g = p.g.position, h = Math.max(0, g.y - 0.1); p.blob.position.set(g.x, 0.113, g.z); const sc = 1 - Math.min(0.55, h * 0.7); p.blob.scale.set(sc, sc, sc); p.blob.material.opacity = 0.9 - Math.min(0.6, h); });
     }
 
     // ---------- broadcast graphics: raid clock, score bug, result banners ----------
@@ -774,6 +993,7 @@
     function banner(text, tone = "clay") {
       if (replaying) return;
       bannerEl.textContent = text; bannerEl.style.background = TONES[tone] || TONES.clay;
+      if (/ALL OUT/.test(text)) emit("allout");
       if (bannerEl.getAnimations) bannerEl.getAnimations().forEach((a) => a.cancel());
       if (bannerEl.animate) bannerEl.animate([
         { opacity: 0, transform: "translateX(-50%) translateY(14px) scale(.96)" },
@@ -869,10 +1089,8 @@
       const ds = dt * timeScale;                       // simulation step (slows down in slow motion)
       simNow += ds * 1000;
       for (let i = timers.length - 1; i >= 0; i--) if (timers[i].t <= simNow) { const f = timers[i].r; timers.splice(i, 1); f(); }
-      if (replaying) playReplay(now, time);
-      else {
-      updateAI(time, ds);
-      ["A", "B"].forEach((t) => players[t].forEach((p) => {
+      const stepOne = (p) => {
+        const t = p.team;
         const pos = p.g.position, ox = pos.x, oz = pos.z;
         const d = tmp.copy(p.target).sub(pos); d.y = 0; const dist = d.length();
         // physics: players accelerate and brake instead of moving at constant speed; airborne they keep momentum
@@ -910,7 +1128,7 @@
         if (facesTravel) { if (p.vel > 1.1) p.faceTravel = true; else if (p.vel < 0.55) p.faceTravel = false; } else p.faceTravel = false;   // hysteresis: no flicking
         if (p.airY > 0.05) yaw = p.yaw;
         else if (p.faceTravel && Math.hypot(p.v.x, p.v.z) > 0.2) yaw = Math.atan2(p.v.x, p.v.z);
-        else if (p.mode === "sit") yaw = t === "A" ? Math.PI / 2 : -Math.PI / 2;
+        else if (p.mode === "sit") yaw = p.sitYaw != null ? p.sitYaw : t === "A" ? Math.PI / 2 : -Math.PI / 2;
         else if (p.look) yaw = Math.atan2(p.look.x - pos.x, p.look.z - pos.z);
         let dy = yaw - p.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
         const turn = dy * Math.min(1, ds * 8), maxTurn = 7.5 * ds; p.yaw += Math.max(-maxTurn, Math.min(maxTurn, turn)); p.g.rotation.y = p.yaw;   // human turning speed
@@ -921,9 +1139,15 @@
         p.linkL += (p.linkTL - p.linkL) * Math.min(1, ds * 6); p.linkR += (p.linkTR - p.linkR) * Math.min(1, ds * 6);
         applyPose(p, time);
         if (p.flash > 0) { p.flash = Math.max(0, p.flash - ds * 1.2); p.m.emissive.setRGB(p.flash * .9, p.flash * .2, 0); }
-      }));
+      };
+      updateStaff(time, ds);
+      updateCrowd(time, dt);
+      if (replaying) { playReplay(now, time); staff.forEach(stepOne); }
+      else {
+      updateAI(time, ds);
+      players.A.concat(players.B, staff).forEach(stepOne);
       // no overlapping bodies: keep players a body-width apart, except the ones actually grabbing the raider
-      const liveP = players.A.concat(players.B).filter((p) => !outLists[p.team].includes(p.n) && p.airY < 0.2 && p.liftY < 0.15);
+      const liveP = players.A.concat(players.B).filter((p) => !outLists[p.team].includes(p.n) && p.airY < 0.2 && p.liftY < 0.15).concat(staff.filter((p) => p.mode !== "sit"));
       for (let i = 0; i < liveP.length; i++) for (let j = i + 1; j < liveP.length; j++) {
         const a = liveP[i], b = liveP[j], pa = a.g.position, pb = b.g.position;
         const dx = pb.x - pa.x, dz = pb.z - pa.z, dd = Math.hypot(dx, dz);

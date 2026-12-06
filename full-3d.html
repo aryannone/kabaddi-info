@@ -11,34 +11,38 @@
 <link rel="stylesheet" href="shared/base.css">
 <style>
   /* Full-3D layout: the court is a fixed stage; chapter cards scroll over its left side and drive the camera. */
+  /* Layout: two strictly separate parts. The content column (--col wide) holds the header, chapter rail and cards;
+     the 3D stage fills everything to its right. Nothing from one part ever sits over the other. */
+  :root { --col: clamp(380px, 30vw, 640px); }
   body { overflow-x: hidden; }
-  #stage { position: fixed; inset: 0; z-index: 0; background: radial-gradient(ellipse at 62% 55%, var(--surface) 0%, var(--bg) 65%); }
+  #stage { position: fixed; top: 0; bottom: 0; right: 0; left: var(--col); z-index: 0; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 55%, var(--surface) 0%, var(--bg) 70%); border-left: 1px solid var(--line); }
   body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
-  .bar { position: fixed; top: env(safe-area-inset-top, 0px); left: 0; right: 0; z-index: 20; display: flex; align-items: center; gap: .8rem; height: 56px;
+  .bar { position: fixed; top: env(safe-area-inset-top, 0px); left: 0; width: var(--col); z-index: 20; background: var(--bg); display: flex; align-items: center; gap: .8rem; height: 56px;
     padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); pointer-events: none; }
   .bar > * { pointer-events: auto; }
-  .bar::before { content: ""; position: absolute; inset: 0 0 -28px; z-index: -1; pointer-events: none;   /* text scrolling up fades out under the logo */
-    background: linear-gradient(var(--bg) 55%, color-mix(in srgb, var(--bg) 0%, transparent)); }
+  .bar::after { content: ""; position: absolute; left: 0; right: 0; bottom: -24px; height: 24px; pointer-events: none;   /* text scrolling up fades out under the logo */
+    background: linear-gradient(var(--bg), color-mix(in srgb, var(--bg) 0%, transparent)); }
   .brand { font: 900 1.3rem/1 var(--f-display); letter-spacing: .06em; text-transform: uppercase; color: var(--ink); text-decoration: none; display: flex; gap: .5rem; align-items: baseline; }
   .brand small { font: 400 1rem var(--f-deva); color: var(--clay); text-transform: none; }
   .bar .sp { flex: 1; }
   .theme-btn { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; width: 34px; height: 34px; cursor: pointer; }
 
-  .rail { position: fixed; right: max(14px, env(safe-area-inset-right, 0px)); top: 50%; transform: translateY(-50%); z-index: 15; display: grid; gap: 6px; }
+  .rail { position: fixed; left: calc(var(--col) - 44px); top: 50%; transform: translateY(-50%); z-index: 15; display: grid; gap: 6px; }
   .rail a { width: 30px; height: 22px; display: grid; place-items: center; font: 700 .62rem var(--f-mono); color: var(--muted); text-decoration: none; border-radius: 5px; background: color-mix(in srgb, var(--surface) 80%, transparent); border: 1px solid var(--line); }
   .rail a.on { background: var(--clay); color: #fff; border-color: var(--clay); }
 
-  .story { position: relative; z-index: 5; pointer-events: none; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .story { position: relative; z-index: 5; width: var(--col); background: var(--bg); pointer-events: none; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
   .chap { min-height: 115vh; display: flex; align-items: center; padding-block: 12vh; }
-  .card { pointer-events: auto; width: clamp(340px, 28vw, 560px); margin-left: 2vw; background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 16px; padding: clamp(1.1rem, 3vw, 1.6rem); display: grid; gap: 1.1rem; box-shadow: var(--shadow); }
-  .card.wide { width: clamp(340px, 28vw, 560px); }   /* content keeps the left 30%; the court owns the right 70% */
+  .card { pointer-events: auto; width: calc(var(--col) - 88px); margin-left: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: clamp(1.1rem, 3vw, 1.6rem); display: grid; gap: 1.1rem; box-shadow: var(--shadow); }
+  .card.wide { width: calc(var(--col) - 88px); }
   .card h2 { font-size: clamp(2rem, 4.4vw, 3rem); }
   .card .widget { background: var(--bg); }
   .zone-info { min-height: 3.2em; font-size: .92rem; padding: .6rem .8rem; border-radius: 8px; background: var(--clay-soft); }
 
   .hero { min-height: 100vh; display: flex; align-items: flex-end; padding-block: 90px 9vh; }
-  .hero-inner { pointer-events: auto; display: grid; gap: .9rem; width: clamp(340px, 28vw, 560px); margin-left: 2vw; }
-  .hero h1 { font-size: clamp(4rem, 7.4vw, 8.5rem); line-height: .8; font-weight: 900; }
+  .hero-inner { pointer-events: auto; display: grid; gap: .9rem; width: calc(var(--col) - 88px); margin-left: 16px; }
+  .hero h1 { font-size: clamp(3.6rem, 6.4vw, 7.6rem); line-height: .8; font-weight: 900; }
   /* intro reveal: the title rises in while the court lines draw and the players jog on */
   @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
   .hero-inner > * { animation: rise .9s cubic-bezier(.2,.8,.2,1) both; }
@@ -46,14 +50,14 @@
   .hero-inner > :nth-child(4) { animation-delay: .95s; } .hero-inner > :nth-child(5) { animation-delay: 1.1s; } .hero-inner > :nth-child(6) { animation-delay: 1.3s; }
   /* cinematic grade over the 3D stage: vignette, fine grain and a soft focus fall-off at the edges */
   .stage-fx { position: absolute; inset: 0; pointer-events: none; z-index: 2;
-    background: radial-gradient(ellipse 70% 75% at 65% 52%, transparent 60%, rgba(40, 24, 12, .07) 100%); }
+    background: radial-gradient(ellipse 70% 75% at 50% 52%, transparent 60%, rgba(40, 24, 12, .07) 100%); }
   .stage-fx::before { content: ""; position: absolute; inset: 0; opacity: .035; mix-blend-mode: multiply;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
   .stage-fx::after { content: ""; position: absolute; inset: 0; backdrop-filter: blur(1.6px); -webkit-backdrop-filter: blur(1.6px);
-    -webkit-mask-image: radial-gradient(ellipse 62% 70% at 65% 50%, transparent 62%, #000 100%); mask-image: radial-gradient(ellipse 62% 70% at 65% 50%, transparent 62%, #000 100%); }
+    -webkit-mask-image: radial-gradient(ellipse 62% 70% at 50% 50%, transparent 62%, #000 100%); mask-image: radial-gradient(ellipse 62% 70% at 50% 50%, transparent 62%, #000 100%); }
   .angle-seg { margin-top: .2rem; }
   .hero .deva { font: clamp(2rem, 4vw, 3rem)/1 var(--f-deva); color: var(--clay); }
-  .hero .lede { font-size: 1.12rem; max-width: 42ch; background: color-mix(in srgb, var(--bg) 70%, transparent); border-radius: 8px; }
+  .hero .lede { font-size: 1.12rem; max-width: 42ch; }
   .stats { display: flex; gap: 1.4rem; flex-wrap: wrap; }
   .stats div { display: grid; } .stats b { font: 800 1.7rem/1 var(--f-display); } .stats span { font-size: .78rem; color: var(--muted); max-width: 14ch; }
   .scroll-cue { font: 600 .72rem var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
@@ -69,18 +73,20 @@
   /* Phones and portrait tablets: split screen. The court is pinned to the top part of the screen and the
      chapter cards scroll underneath it, so text never covers the animation. */
   @media (max-width: 900px), (max-width: 1100px) and (orientation: portrait) {
-    #stage { bottom: auto; height: 46vh; height: 46svh; z-index: 6; border-bottom: 1px solid var(--line); box-shadow: 0 8px 24px rgba(40, 25, 10, .10); }
-    .bar { z-index: 20; }
+    :root { --col: 100vw; }
+    #stage { left: 0; top: calc(56px + env(safe-area-inset-top, 0px)); bottom: auto; height: 44vh; height: 44svh; z-index: 6; border-left: 0; border-bottom: 1px solid var(--line); box-shadow: 0 8px 24px rgba(40, 25, 10, .10); }
+    .bar { z-index: 20; width: 100%; border-bottom: 1px solid var(--line); }
+    .bar::after { display: none; }
     .rail { display: none; }
-    .story { padding-top: 46vh; padding-top: 46svh; }
+    .story { width: 100%; padding-top: calc(56px + 44vh); padding-top: calc(56px + 44svh); }
     .hero { min-height: auto; align-items: flex-start; padding-block: 1.4rem 2.5rem; }
     .hero-inner { margin-left: 0; }
     .hero h1 { font-size: clamp(3.6rem, 17vw, 6.5rem); }
     .hero .lede { background: none; }
-    .chap { min-height: 85vh; min-height: 85svh; align-items: flex-start; padding-block: 1.2rem 2rem; scroll-margin-top: 46svh; }
+    .chap { min-height: 85vh; min-height: 85svh; align-items: flex-start; padding-block: 1.2rem 2rem; scroll-margin-top: calc(56px + 44svh); }
     .chap.end { min-height: auto; }
-    .card, .card.wide { width: 100%; max-width: 680px; margin-inline: auto; backdrop-filter: none; background: var(--surface); }
-    .hero-inner { width: auto; }
+    .card, .card.wide { width: 100%; max-width: 680px; margin-inline: auto; }
+    .hero-inner { width: auto; margin-left: 0; }
     .stage-fx { background: radial-gradient(ellipse 80% 80% at 50% 50%, transparent 65%, rgba(40, 24, 12, .06) 100%); }
     .stage-fx::after { display: none; }
     .stage-cap { display: flex; position: absolute; left: max(12px, env(safe-area-inset-left, 0px)); bottom: 10px; z-index: 3; gap: .45rem; align-items: center;
@@ -138,8 +144,7 @@
   if (window.THREE) {
     court = KB3D.create($("#stage"), {
       view: "hero", autoRotate: true, clickZones: true, intro: !matchMedia("(prefers-reduced-motion: reduce)").matches,
-      // centre the court in the space to the right of the cards
-      shift: (w, h) => (split.matches ? [0, 0] : [0.15, 0]),   // court centred in the right 70% (content takes the left 30%)
+      shift: () => [0, 0],   // the stage is its own area, so the court is centred in it
       onZone: (z) => { if (zoneBox()) zoneBox().innerHTML = z ? `<b>${KB.zones[z][0]}.</b> ${KB.zones[z][1]}` : "Tap a line or zone on the court."; }
     });
   } else {
@@ -291,7 +296,7 @@
   let io = null;
   function watch() {
     if (io) io.disconnect();
-    io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && activate(e.target.id)), { rootMargin: split.matches ? "-66% 0px -32% 0px" : "-48% 0px -48% 0px" });
+    io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && activate(e.target.id)), { rootMargin: split.matches ? "-72% 0px -26% 0px" : "-48% 0px -48% 0px" });
     secs.forEach((s) => io.observe(s));
   }
   watch();
