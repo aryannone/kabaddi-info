@@ -1,4 +1,8 @@
 {
   "cleanUrls": true,
-  "rewrites": [{ "source": "/", "destination": "/full-3d" }]
+  "rewrites": [{ "source": "/", "destination": "/full-3d" }],
+  "redirects": [
+    { "source": "/mixed", "destination": "/", "permanent": true },
+    { "source": "/versions", "destination": "/", "permanent": true }
+  ]
 }

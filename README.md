@@ -1,19 +1,12 @@
 # kabaddi-info
 
-Two versions of an interactive kabaddi website built from three research documents:
-- the Research Brief (points 1–4)
-- the Research Contribution (points 5–9)
-- the Development Report 2026 (points 10–13)
+An interactive 3D kabaddi website built from the research brief (points 1–4) and the research contribution (points 5–8).
 
-| Page | What it is |
-|---|---|
-| `versions.html` | Page to pick a version (the site root `/` serves the full 3D version on Vercel) |
-| `full-3d.html` | **Version A**: a fixed 3D court that every chapter drives as you scroll |
-| `mixed.html` | **Version B**: a 3D court at the top, then 2D diagrams and interactive tools |
+`full-3d.html` is the site: a fixed 3D court that every chapter drives as you scroll. On Vercel the root `/` serves it.
 
 Shared code lives in `shared/`:
 - `content.js`: all text and data, so edit this file to change wording
-- `widgets.js`: the cant game, scoreboard simulator, revival and All-Out demos, timeline and other interactive pieces
+- `widgets.js`: the cant game, scoreboard simulator, revival and All-Out demos and other interactive pieces
 - `court3d.js`: the three.js court, players and camera
 - `base.css`: colours, fonts and component styles
 

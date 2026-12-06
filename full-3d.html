@@ -23,7 +23,6 @@
   .brand small { font: 400 1rem var(--f-deva); color: var(--clay); text-transform: none; }
   .bar .sp { flex: 1; }
   .theme-btn { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; width: 34px; height: 34px; cursor: pointer; }
-  .alt { font: 600 .72rem var(--f-mono); color: var(--muted); text-decoration: none; background: var(--surface); border: 1px solid var(--line); padding: .45rem .7rem; border-radius: 999px; }
 
   .rail { position: fixed; right: max(14px, env(safe-area-inset-right, 0px)); top: 50%; transform: translateY(-50%); z-index: 15; display: grid; gap: 6px; }
   .rail a { width: 30px; height: 22px; display: grid; place-items: center; font: 700 .62rem var(--f-mono); color: var(--muted); text-decoration: none; border-radius: 5px; background: color-mix(in srgb, var(--surface) 80%, transparent); border: 1px solid var(--line); }
@@ -89,7 +88,6 @@
       border: 1px solid var(--line); border-radius: 999px; padding: .3rem .7rem; max-width: calc(100% - 24px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
     .stage-cap b { color: var(--clay); }
   }
-  @media (max-width: 600px) { .alt { display: none; } }
 </style>
 </head>
 <body>
@@ -98,7 +96,6 @@
 <header class="bar">
   <a class="brand" href="#hero">Kabaddi <small>कबड्डी</small></a>
   <span class="sp"></span>
-  <a class="alt" href="mixed.html">Switch to the mixed version</a>
   <button class="theme-btn" id="themeBtn" type="button" aria-label="Toggle light or dark theme">◐</button>
 </header>
 <nav class="rail" id="rail" aria-label="Chapters"></nav>
@@ -146,7 +143,7 @@
       onZone: (z) => { if (zoneBox()) zoneBox().innerHTML = z ? `<b>${KB.zones[z][0]}.</b> ${KB.zones[z][1]}` : "Tap a line or zone on the court."; }
     });
   } else {
-    $("#stage").innerHTML = `<div class="nogl">3D needs WebGL. Try the <a href="mixed.html">mixed version</a>.</div>`;
+    $("#stage").innerHTML = `<div class="nogl">The 3D court needs WebGL, which this browser has turned off.</div>`;
   }
   const C = court || { setView() {}, sync() {}, playRaid: async () => {}, raiderTo() {}, chant() {}, setAutoRotate() {}, highlight() {}, setLabels() {}, busy: false, replay: async () => {}, hasReplay: () => false, setAngle() {}, banner() {}, setScore() {} };
 
@@ -271,8 +268,7 @@
   story.insertAdjacentHTML("beforeend", `<section class="chap end" id="end" data-view="hero"><div class="card wide">
     <span class="eyebrow">Sources</span><h2>Built on the official rulebooks</h2>
     <p>Every rule, measurement and point value on this site comes from the International Kabaddi Federation and Amateur Kabaddi Federation of India rulebooks.</p>
-    <div class="body" style="display:grid;gap:.4rem">${W.refs()}</div>
-    <p class="note"><a href="mixed.html">Open the mixed version</a></p></div></section>`);
+    <div class="body" style="display:grid;gap:.4rem">${W.refs()}</div></div></section>`);
 
   // rail + scroll-driven camera
   const secs = [...document.querySelectorAll("#hero, .chap")];
