@@ -352,6 +352,9 @@
           const r = raiderAt(p.pers.react * 1000), depth = s * r.x;          // how deep the raider is in our half (as this defender saw it)
           const slide = Math.max(-0.75, Math.min(0.75, r.z * (0.24 + p.pers.stance * 0.08)));  // the chain slides with the raider
           let tx = s * h.x, tz = h.z + slide;
+          const dp = raid.def;                                                // the defence plan: formation depth and the guarded corner
+          if (dp) { tx += dp.formation === "aggressive" ? -0.65 : dp.formation === "deep" ? 0.5 : 0; tz += (dp.guard === "left" ? s : dp.guard === "right" ? -s : 0) * 0.55; }
+          const keep = dp && dp.risk === "early" ? 1.0 : 1.35;
           const flank = Math.abs(h.z) > 1.6, sameSide = Math.sign(h.z) === Math.sign(r.z || 0.01);
           if (depth > 0) {
             if (flank && sameSide) tx += Math.min(0.9, Math.max(0, (depth - 1.5) * 0.35));        // attacked corner drops deep to draw him in
@@ -359,9 +362,9 @@
           }
           const dx = gp.x - r.x, dz = gp.z - r.z, dist = Math.hypot(dx, dz) || 1;
           X = s * tx + p.shuf.x * 0.5; Z = tz + p.shuf.z * 0.5;
-          if (raid.phase !== "out" && dist < 1.35) { X += (dx / dist) * (1.35 - dist); Z += (dz / dist) * (1.35 - dist); } // keep out of reach
-          if (raid.phase === "out" && raid.chasers && raid.chasers.includes(p)) {
-            const i = raid.chasers.indexOf(p); X = r.x + s * 0.75; Z = r.z + (i ? 0.6 : -0.6);
+          if (raid.phase !== "out" && dist < keep && raid.target !== p) { X += (dx / dist) * (keep - dist); Z += (dz / dist) * (keep - dist); } // keep out of reach
+          if (raid.phase === "out" && ((raid.chasers && raid.chasers.includes(p)) || (raid.touched && raid.touched.has(p)))) {
+            const i = raid.chasers ? raid.chasers.indexOf(p) : 0; X = r.x + s * 0.75; Z = r.z + (i > 0 ? 0.6 : -0.6);
           }
           X = s * Math.min(6.2, Math.max(0.3, s * X)); Z = Math.max(-3.85, Math.min(3.85, Z));
           sp = raid.phase === "out" ? 5 : 2.7; mode = "defend"; look = { x: r.x, z: r.z };
@@ -716,12 +719,12 @@
     const pickOne = (arr) => arr[Math.floor(Math.random() * arr.length)];
     const MOVES = { attack: ["toe", "hand", "scorpion"], escape: ["run", "run", "dubki", "lion", "frog"], tackle: ["ankle", "thigh", "waist", "dash", "back", "block"] };
 
-    /* A raid: walk up chanting → cross in a crouch → probe left/right → foot past the baulk line → touches
-       (toe touch, hand touch or scorpion kick) → either an escape (sprint, dubki, lion jump, frog jump) and a dive over
-       the mid-line, or a tackle (ankle hold, thigh hold, waist-hold lift, dash, back hold, block + double thigh hold). */
+    /* A raid, driven by the plan it is given (raider, corner, touch, aim, escape; the defence's formation, guarded
+       corner, tackle and timing). Every contact is physical: the raider has to reach a defender to touch him, a tackler
+       has to reach the raider before he goes down, a dash transfers the dasher's momentum, jumps follow gravity. */
     async function playRaid(o = {}) {
       if (raiding || replaying) return; raiding = true;
-      let { team = "A", touches, bonus, tackled, quick = false, attack = null, escape = null, tackle = null, vary = false, random = false, raiderN = null, victimsN = null } = o;
+      let { team = "A", touches, bonus, tackled, quick = false, attack = null, escape = null, tackle = null, vary = false, random = false, raiderN = null, victimsN = null, zone = null, def = null } = o;
       const s = team === "A" ? 1 : -1, D = team === "A" ? "B" : "A";
       const pool = onCourt(team);
       if (random) {
@@ -732,7 +735,10 @@
       }
       touches = Math.min(touches == null ? 1 : touches, onCourt(D).length); bonus = !!bonus && onCourt(D).length >= 6; tackled = !!tackled;
       if (vary) { attack = attack || pickOne(MOVES.attack); escape = escape || pickOne(MOVES.escape); tackle = tackle || pickOne(MOVES.tackle); }
-      escape = escape || "run"; tackle = tackle || "ankle";
+      escape = escape === "sprint" ? "run" : escape || "run"; tackle = tackle || "ankle";
+      if (escape === "frog" && touches === 0) escape = "lion";          // a frog jump plants a hand on the defender's back: that is a touch
+      zone = zone || pickOne(["left", "centre", "right"]);
+      def = def || { formation: "standard", guard: pickOne(["left", "centre", "right"]), risk: "wait" };
       const raider = raiderN ? P(team, raiderN) : random ? pickOne(pool) : pool[0];
       if (!raider || outLists[team].includes(raider.n)) { raiding = false; return; }
       const tok = raidToken, ABORT = {};
@@ -741,168 +747,218 @@
       const wt = async (ms) => { await wait(quick ? ms * 0.6 : ms); guard(); };
       const jp = async (p, apex) => { await jump(p, apex); guard(); };
       const until = async (cond, maxMs = 3000) => { const t0 = simNow; while (!cond() && simNow - t0 < maxMs) await wt(40); };
-      const k = quick ? 1.35 : 1;
+      const k = quick ? 1.3 : 1;
       const slow = () => slowmo(quick ? 650 : 1000);
-      const contacts = new Set();
+      const contacts = new Set(), touched = new Set();
       const lockAs = (p, mode, look) => { p.locked = true; p.mode = mode; if (look) p.look = look; contacts.add(p); };
       const rpos = () => raider.g.position;
-      const homeDive = async () => { raid.rmode = "lunge"; await mv(raider, -s * 0.9, rpos().z, 4.2); await wt(380); raid.rmode = "stand"; await wt(250); };
+      const at = () => ({ x: rpos().x, z: rpos().z });
+      const gap = (a, b) => Math.hypot(a.g.position.x - b.g.position.x, a.g.position.z - b.g.position.z);
+      const clampZ = (z) => Math.max(-3.3, Math.min(3.3, z));
+      const free = (except = []) => onCourt(D).filter((p) => !p.locked && !except.includes(p));
+      // chase a moving player: re-aim every frame-ish until within reach
+      const chase = async (p, aim, reach, speed, maxMs = 2500) => { const t0 = simNow; while (simNow - t0 < maxMs) { const a = aim(); moveTo(p, a.x, a.z, speed); if (gap(p, raider) <= reach) return true; await wt(40); } return false; };
+      const homeDive = async () => { raid.rmode = "lunge"; await mv(raider, -s * 0.9, rpos().z, 4.4); await wt(380); raid.rmode = "stand"; await wt(250); };
+      const halt = () => { raider.v.set(0, 0, 0); moveTo(raider, rpos().x, rpos().z, 0.3); };
+      const pileOn = (exclude, n = 1) => nearest(free(exclude), rpos(), n).forEach((c, i) => { lockAs(c, "block", at()); const a = (i ? -1 : 1) * 1.1; moveTo(c, rpos().x + s * 0.45 * Math.cos(a), rpos().z + 0.45 * Math.sin(a), 6); });
       const used = { attack: null, escape: null, tackle: null };
+      // corners as the raider sees them: left corner = defenders 1-2-3 side
+      const zt = zone === "left" ? -s * 2.3 : zone === "right" ? s * 2.3 : 0;
       try {
         raider.locked = true;
         startRecording(raider);
-        raid = { raider, D, s, phase: "enter", rmode: "walk", chasers: null, lookAt: null, chain: null, contacts, start: simNow, team };
+        raid = { raider, D, s, phase: "enter", rmode: "walk", chasers: null, lookAt: null, chain: null, contacts, touched, target: null, def, start: simNow, team };
         emit("raid", { team });
         await mv(raider, -s * 0.45, rpos().z * 0.3, 2.0 * k);
-        showGroups.chant = true; chantLabel.follow = raider; await wt(220 + Math.random() * 180);   // chant starts before crossing (Rule 32)
+        showGroups.chant = true; chantLabel.follow = raider; await wt(220 + Math.random() * 160);   // chant starts before crossing (Rule 32)
         raid.rmode = "raid"; raid.phase = "probe";
-        // a different probing route every raid; the raider flows through the turns without stopping
-        const nWay = 2 + (Math.random() * 3 | 0);
-        let zz = (Math.random() - 0.5) * 1.2;
-        await mv(raider, s * (1.2 + Math.random() * 0.6), zz, (2.1 + Math.random() * 0.5) * k, true);
-        for (let i = 0; i < nWay; i++) {
-          zz = Math.max(-2.7, Math.min(2.7, -Math.sign(zz || (Math.random() - 0.5)) * (0.5 + Math.random() * 2)));
-          await mv(raider, s * (1.7 + Math.random() * 1.3), zz, (1.8 + Math.random() * 0.9) * k, i < nWay - 1);
-          if (Math.random() < 0.35) await wt(100 + Math.random() * 220);          // a pause to read the defence
-        }
-        const side = Math.sign(zz) || 1;
+        // feint toward the other side, then cut into the chosen corner
+        await mv(raider, s * 1.4, clampZ(-zt * 0.35 + (Math.random() - 0.5) * 0.6), 2.2 * k, true);
+        await mv(raider, s * 2.15, clampZ(-zt * 0.55 + (Math.random() - 0.5) * 0.5), 1.9 * k);
+        await wt(140 + Math.random() * 180);                                   // reading the defence
+        await mv(raider, s * 2.6, clampZ(zt * 0.6), 2.4 * k, true);
         raid.phase = "attack";
         if (bonus) {
-          await mv(raider, s * (BONUS + 0.15), side * (0.2 + Math.random() * 1.2), 2.8 * k);
-          raid.rmode = "toe"; showMove("BONUS", raider); await wt(380); raid.rmode = "raid"; // foot over the bonus line, other leg up
+          await mv(raider, s * (BONUS + 0.15), clampZ(zt * 0.5), 2.8 * k);
+          raid.rmode = "toe"; showMove("BONUS", raider); await wt(380); raid.rmode = "raid";   // foot over the bonus line, other leg up
         } else {
-          await mv(raider, s * (BAULK + 0.2 + Math.random() * 0.3), side * (0.4 + Math.random() * 1.4), 2.6 * k);   // foot past the baulk line
-          await wt(80 + Math.random() * 120);
+          await mv(raider, s * (BAULK + 0.25), clampZ(zt * 0.55), 2.6 * k);       // foot past the baulk line
+          await wt(80 + Math.random() * 100);
         }
         let victims;
         if (victimsN) victims = victimsN.map((n) => P(D, n)).filter((v) => !outLists[D].includes(v.n));
-        else if (random || vary) {
-          const first = pickOne(onCourt(D));
-          victims = first ? nearest(onCourt(D), first.g.position, touches) : [];
-        } else victims = nearest(onCourt(D), V(s * 4.3, side * 3.2), Math.max(touches, 1)).slice(0, touches);
+        else victims = nearest(onCourt(D), V(s * 4.8, zt * 1.3), touches);
         victims = victims.slice(0, touches);
-        for (let i = 0; i < victims.length; i++) {
-          const v = victims[i], vp = v.g.position.clone(), rp = rpos();
-          const dx = rp.x - vp.x, dz = rp.z - vp.z, d = Math.hypot(dx, dz) || 1;
-          const how = attack || (i % 2 === 0 ? "toe" : "hand");
-          if (i === 0) used.attack = how;
-          raid.lookAt = { x: vp.x, z: vp.z };
+        const escVictim = !tackled && victims.length && ["dubki", "frog", "lion"].includes(escape) ? victims[victims.length - 1] : null;
+        const attackVictims = victims.filter((v) => v !== escVictim);
+
+        // a touch: the defender braces (he cannot back off out of reach), the raider closes to his reach and tags him
+        const touchOne = async (v, how, counted = true) => {
+          raid.target = v; v.locked = true; v.mode = "defend"; v.look = at(); contacts.add(v);
+          const reach = how === "toe" ? 1.15 : how === "scorpion" ? 1.2 : 0.85;
+          for (let i = 0; i < 3; i++) {                                      // he may shift as the raider closes: re-aim
+            const vp = v.g.position, dx = rpos().x - vp.x, dz = rpos().z - vp.z, d = Math.hypot(dx, dz) || 1;
+            await mv(raider, vp.x + (dx / d) * reach, vp.z + (dz / d) * reach, 3.1 * k);
+            if (gap(raider, v) <= reach + 0.12) break;
+          }
+          raid.lookAt = { x: v.g.position.x, z: v.g.position.z };
           if (how === "scorpion") {
-            await mv(raider, vp.x + (dx / d) * 1.2, vp.z + (dz / d) * 1.2, 3 * k);
-            raid.lookAt = { x: rpos().x + dx / d * 3, z: rpos().z + dz / d * 3 };           // turn the back on him
-            await wt(300);
-            raid.rmode = "scorpion"; showMove("SCORPION KICK", raider); slow(); await wt(180);
-            v.flash = 1; v.hit = 1; await wt(480); raid.rmode = "raid";
-          } else {
-            await mv(raider, vp.x + (dx / d) * 1.05, vp.z + (dz / d) * 1.05, 3.2 * k);
-            if (how === "toe") { raid.rmode = "toe"; showMove("TOE TOUCH", raider); } else { raider.reach = 1; showMove("HAND TOUCH", raider); }
-            v.flash = 1; v.hit = 1; await wt(260); raid.rmode = "raid";
+            const dx = rpos().x - v.g.position.x, dz = rpos().z - v.g.position.z, d = Math.hypot(dx, dz) || 1;
+            raid.lookAt = { x: rpos().x + dx / d * 3, z: rpos().z + dz / d * 3 };   // turns his back on him
+            await wt(280);
+            raid.rmode = "scorpion"; if (counted) { showMove("SCORPION KICK", raider); slow(); } await wt(200);
+          } else if (how === "toe") { raid.rmode = "toe"; if (counted) showMove("TOE TOUCH", raider); await wt(120); }
+          else { raider.reach = 1; if (counted) showMove("HAND TOUCH", raider); await wt(100); }
+          if (counted) { v.flash = 1; v.hit = 1; touched.add(v); }
+          else { const vp = v.g.position, dx = vp.x - rpos().x, dz = vp.z - rpos().z, d = Math.hypot(dx, dz) || 1; moveTo(v, vp.x + dx / d * 0.55, vp.z + dz / d * 0.55, 5); }   // sways out of reach
+          await wt(counted ? 300 : 240);
+          raid.rmode = "raid"; raid.lookAt = null; raid.target = null;
+          v.locked = false;
+        };
+
+        const early = tackled && def.risk === "early";
+        if (!early) {
+          for (let i = 0; i < attackVictims.length; i++) {
+            const how = attack || (i % 2 === 0 ? "toe" : "hand");
+            if (i === 0) used.attack = how;
+            await touchOne(attackVictims[i], how);
+          }
+          if (tackled && !attackVictims.length) {                              // a touch attempt that does not land
+            const t = nearest(onCourt(D), V(s * 4.6, zt), 1)[0];
+            if (t) await touchOne(t, attack || "hand", false);
           }
         }
-        raid.lookAt = null;
         const defendersLeft = onCourt(D).length;
         if (tackled) used.tackle = tackle; else used.escape = escape;
+        const rz = clampZ(rpos().z);
+        const lead = escape === "dubki" ? "dubki" : "sprint";                  // the escape he was going for when they hit him
 
         if (tackled) {
           raid.phase = "tackle";
-          const rp = rpos().clone();
-          const near = nearest(onCourt(D), rp, 3);
           if (tackle === "ankle") {
-            const back = V(rp.x - s * 0.55, rp.z);
-            if (near[0]) { lockAs(near[0], "dive", { x: rp.x, z: rp.z }); moveTo(near[0], rp.x + s * 0.2, rp.z + 0.5, 7); }
-            raid.rmode = "sprint"; moveTo(raider, back.x, back.z, 2.2);
-            showMove("ANKLE HOLD", near[0] || raider); slow(); await wt(260);
-            if (near[1]) { lockAs(near[1], "block", { x: back.x, z: back.z }); moveTo(near[1], back.x + s * 0.45, back.z - 0.4, 6.5); }
-            await wt(240);
-            if (near[2]) { lockAs(near[2], "block", { x: back.x, z: back.z }); moveTo(near[2], back.x - s * 0.25, back.z - 0.55, 6.5); }
-            await wt(260); raid.rmode = "fallen"; await wt(1100);
-          } else if (tackle === "thigh") {
-            raid.rmode = "sprint"; moveTo(raider, rp.x - s * 1.2, rp.z * 0.8, 3.2);
-            await wt(260);
-            const g0 = near[0], ahead = rpos();
-            if (g0) { lockAs(g0, "dthigh", { x: ahead.x, z: ahead.z }); moveTo(g0, ahead.x - s * 0.5, ahead.z + 0.15, 7.5); }
-            showMove("THIGH HOLD", g0 || raider); slow(); await wt(360);
-            moveTo(raider, rpos().x, rpos().z, 2); raid.rmode = "fallenFwd";
-            if (near[1]) { lockAs(near[1], "block", { x: rpos().x, z: rpos().z }); moveTo(near[1], rpos().x + s * 0.5, rpos().z - 0.45, 6); }
-            await wt(1100);
-          } else if (tackle === "waist") {
-            const g0 = near[0];
-            raid.rmode = "sprint"; moveTo(raider, rp.x - s * 0.9, rp.z, 3);
-            if (g0) { lockAs(g0, "defend", { x: rp.x, z: rp.z }); moveTo(g0, rp.x - s * 1.25, rp.z, 6.5); }   // cut him off in front
-            await until(() => !g0 || rpos().distanceTo(g0.g.position) < 0.75, 1500);
-            moveTo(raider, rpos().x, rpos().z, 1.5);
-            if (g0) { g0.mode = "waist"; g0.look = { x: rpos().x, z: rpos().z }; moveTo(g0, rpos().x - s * 0.36, rpos().z, 3); }
-            await wt(200);
-            raid.rmode = "lifted"; raider.liftT = 0.45; showMove("WAIST HOLD", g0 || raider); slow(); await wt(950);
-            raider.liftT = 0; raid.rmode = "fallen"; await wt(1000);
+            const diver = nearest(free(), rpos(), 1)[0];
+            raid.rmode = lead; moveTo(raider, s * 0.8, rz, 3.4);
+            await wt(140);
+            if (diver) {
+              lockAs(diver, "dive", at());
+              await chase(diver, () => ({ x: rpos().x + s * 0.35, z: rpos().z }), 0.6, 7.5);   // dives at the trailing ankle
+              moveTo(diver, diver.g.position.x, diver.g.position.z, 1);
+            }
+            showMove("ANKLE HOLD", diver || raider); slow();
+            moveTo(raider, rpos().x - s * 0.45, rpos().z, 1.6); raid.rmode = "fallenFwd";      // held by the ankle, his momentum pitches him forward
+            await wt(380); halt(); pileOn([diver]); await wt(1100);
+          } else if (tackle === "thigh" || tackle === "waist") {
+            raid.rmode = lead; moveTo(raider, s * 0.8, rz, 3.2);
+            const g0 = nearest(free(), V(rpos().x - s * 1.3, rz), 1)[0];         // the defender nearest his path home cuts across
+            if (g0) {
+              lockAs(g0, "defend", at());
+              await chase(g0, () => ({ x: rpos().x - s * 0.9, z: rpos().z }), 1.05, 6.5);
+              g0.mode = tackle === "thigh" ? "dthigh" : "waist"; g0.look = at();
+              await chase(g0, () => ({ x: rpos().x - s * 0.4, z: rpos().z }), 0.55, 6);
+              moveTo(g0, g0.g.position.x, g0.g.position.z, 1);
+            }
+            raider.v.set(0, 0, 0); moveTo(raider, rpos().x, rpos().z, 0.6);    // stopped dead
+            if (tackle === "thigh") {
+              showMove("THIGH HOLD", g0 || raider); slow(); raid.rmode = "fallen";
+              await wt(300); pileOn([g0]); await wt(1100);
+            } else {
+              showMove("WAIST HOLD", g0 || raider); slow(); raid.rmode = "lifted"; raider.liftT = 0.45;
+              moveTo(raider, rpos().x + s * 0.35, rpos().z, 0.8); if (g0) moveTo(g0, g0.g.position.x + s * 0.35, g0.g.position.z, 0.8);   // carried back a step
+              await wt(900); raider.liftT = 0; raid.rmode = "fallen"; await wt(1000);
+            }
           } else if (tackle === "dash") {
-            const zs = Math.sign(rp.z) || side;
-            raid.rmode = "sprint"; moveTo(raider, s * 0.8, zs * 3.2, 4.2);              // runs home along the flank
-            const g0 = nearest(onCourt(D), V(rp.x, zs * 1.2), 1)[0];
-            if (g0) { lockAs(g0, "dash"); moveTo(g0, rpos().x, zs * 1.6, 5); }
-            await wt(380);
-            if (g0) { moveTo(g0, rpos().x - s * 0.2, rpos().z - zs * 0.45, 7); await until(() => g0.g.position.distanceTo(rpos()) < 0.62, 1500); }
-            showMove("DASH", g0 || raider); slow();
-            raider.v.set(-s * 0.8, 0, zs * 4.4); raider.slideT = 1.4; raid.rmode = "shoved";   // shoved over the side line into the lobby
-            if (g0) moveTo(g0, rpos().x, zs * 3.75, 2.5);
-            await wt(700); raid.rmode = "fallen"; await wt(900);
+            // pushed over the side line nearest him, by the defender from the far end of the chain
+            const zs = Math.abs(rpos().z) > 0.6 ? Math.sign(rpos().z) : (Math.random() < 0.5 ? -1 : 1);
+            const dasher = free().sort((a, b) => zs * a.g.position.z - zs * b.g.position.z)[0];
+            raid.rmode = "sprint"; moveTo(raider, s * 0.8, rz, 3.2);           // he runs straight home in his lane
+            if (dasher) {
+              lockAs(dasher, "dash");
+              await chase(dasher, () => ({ x: rpos().x - s * 0.3, z: rpos().z }), 0.62, 7.6);
+            }
+            showMove("DASH", dasher || raider); slow();
+            // the shove: the dasher's momentum goes into the raider and carries him out of the field of play
+            const dvx = dasher ? dasher.v.x : 0, dvz = dasher ? dasher.v.z : 0;
+            raider.v.set(dvx * 0.15, 0, zs * Math.max(4.6, Math.abs(dvz) * 0.95)); raider.slideT = 2.0; raider.slideK = 0.95; raid.rmode = "shoved";
+            if (dasher) { dasher.mode = "stand"; moveTo(dasher, rpos().x, zs * 3.6, 2.2); }   // he checks his run and stays inside
+            await until(() => Math.abs(rpos().z) > 5.2, 2200);
+            raid.rmode = "fallen"; await until(() => raider.slideT <= 0, 1500); halt(); await wt(900);
           } else if (tackle === "back") {
-            raid.rmode = "sprint"; moveTo(raider, s * 0.6, rp.z, 3.6);
-            const g0 = near[0];
-            if (g0) { lockAs(g0, "sprint"); for (let i = 0; i < 10; i++) { moveTo(g0, rpos().x + s * 0.45, rpos().z, 6.5); await wt(70); } }
-            if (g0) { g0.mode = "backhold"; g0.look = { x: rpos().x, z: rpos().z }; }
+            raid.rmode = lead; moveTo(raider, s * 0.8, rz, 3.2);
+            const g0 = free().filter((p) => s * (p.g.position.x - rpos().x) > -0.2).sort((a, b) => gap(a, raider) - gap(b, raider))[0] || nearest(free(), rpos(), 1)[0];
+            if (g0) { lockAs(g0, "sprint"); await chase(g0, () => ({ x: rpos().x + s * 0.45, z: rpos().z }), 0.6, 6.8); g0.mode = "backhold"; g0.look = at(); }
             showMove("BACK HOLD", g0 || raider); slow();
-            raid.rmode = "raid"; moveTo(raider, rpos().x + s * 0.55, rpos().z, 1.2);    // dragged back, still struggling
-            if (g0) moveTo(g0, rpos().x + s * 0.95, rpos().z, 1.2);
+            raid.rmode = "raid"; moveTo(raider, rpos().x + s * 0.7, rpos().z, 1.3);    // dragged back, still struggling
+            if (g0) moveTo(g0, g0.g.position.x + s * 0.7, g0.g.position.z, 1.3);
             await wt(800); raid.rmode = "fallen"; await wt(1000);
-          } else { // block + double thigh hold
-            const lane = V(s * 0.85, rp.z * 0.7);
-            const g0 = nearest(onCourt(D), lane, 1)[0];
-            if (g0) { lockAs(g0, "block", { x: rp.x, z: rp.z }); moveTo(g0, lane.x, lane.z, 5.5); }
-            raid.rmode = "sprint"; moveTo(raider, s * 0.3, lane.z, 4.4);
-            await until(() => !g0 || rpos().distanceTo(g0.g.position) < 0.9, 3000);
-            if (g0) g0.mode = "dthigh";
+          } else { // block + double thigh hold: he steps into the lane at the mid-line
+            const g0 = nearest(free(), V(s * 1.6, rz), 1)[0];               // the defender nearest the mid-line in his lane
+            raid.rmode = lead; moveTo(raider, s * 0.8, rz, 3.4);
+            if (g0) { lockAs(g0, "block", at()); await chase(g0, () => ({ x: Math.max(s * 0.7 * s, s * (rpos().x - s * 0.8) * s) * s, z: rpos().z }), 0.62, 7.2); }   // gets into his path, between him and the line
             showMove("BLOCK + DOUBLE THIGH HOLD", g0 || raider); slow();
-            moveTo(raider, rpos().x, rpos().z, 1.5); raid.rmode = "fallenFwd"; await wt(1200);
+            raider.v.set(s * 1.4, 0, 0); raider.slideT = 0.3;                // runs into him and bounces back
+            if (g0) { g0.mode = "dthigh"; moveTo(g0, rpos().x - s * 0.4, rpos().z, 3); }
+            await wt(300); raid.rmode = "fallenFwd"; moveTo(raider, rpos().x, rpos().z, 1); await wt(1100);
           }
+        } else if (escape === "dubki") {
+          // two defenders (the one he touches and his neighbour) link arms across his path; he slips under them
+          const first = escVictim || nearest(free(), V(s * 1.6, rz), 1)[0];
+          const partner = first ? nearest(free([first]), first.g.position, 1)[0] : null;
+          const chain = [first, partner].filter(Boolean), cx = s * 1.35;
+          chain.forEach((c, i) => { lockAs(c, "block", at()); moveTo(c, cx, rz + (i ? 0.45 : -0.45), 6); });
+          raid.chain = chain.length === 2 ? chain : null; raid.phase = "out";
+          await until(() => chain.every((c) => Math.abs(c.g.position.x - cx) < 0.2), 2200);
+          await mv(raider, s * 2.3, rz, 2.6 * k); await wt(180);
+          raid.rmode = "dubki"; showMove("DUBKI", raider); slow();
+          moveTo(raider, s * 0.5, rz, 3.0);
+          await until(() => s * (rpos().x - cx) < 0.25, 2500);
+          if (escVictim) { escVictim.flash = 1; escVictim.hit = 1; raider.reach = 1; touched.add(escVictim); }   // tags him as he passes under
+          chain.forEach((c) => { c.mode = "dive"; c.look = at(); });            // the chain collapses a moment too late
+          raid.chain = null;
+          await until(() => s * rpos().x < 0.6, 1500);
+          raid.rmode = "sprint"; await homeDive();
+        } else if (escape === "frog") {
+          // the defender drops low in his path; a hand on his back (the touch) and the raider vaults over him
+          const back = escVictim, bx = s * 1.4;
+          lockAs(back, "defend", at()); moveTo(back, bx, rz, 6);
+          raid.phase = "out";
+          await until(() => Math.abs(back.g.position.x - bx) < 0.2 && Math.abs(back.g.position.z - rz) < 0.2, 2200);
+          back.mode = "dthigh";
+          raid.rmode = "sprint"; moveTo(raider, -s * 0.9, rz, 4.6);
+          await until(() => s * (rpos().x - back.g.position.x) < 0.85, 3000);
+          back.flash = 1; back.hit = 1; raider.reach = 1; touched.add(back);
+          raid.rmode = "vault"; showMove("FROG JUMP", raider); slow();
+          raider.v.set(-s * 3.4, 0, 0); moveTo(raider, -s * 0.9, rz, 3.4);
+          await jp(raider, 0.72);
+          back.mode = "defend";
+          raid.rmode = "sprint"; await homeDive();
+        } else if (escape === "lion") {
+          // a defender dives at his legs; he leaps over, brushing him with his trailing foot (the touch)
+          const diver = escVictim || nearest(free(), V(s * 1.6, rz), 1)[0];
+          if (diver) { lockAs(diver, "defend", at()); moveTo(diver, s * 1.5, rz, 6); await until(() => Math.abs(diver.g.position.x - s * 1.5) < 0.2, 2200); }
+          raid.phase = "out"; raid.rmode = "sprint"; moveTo(raider, -s * 0.9, rz, 4.8);
+          if (diver) {
+            await until(() => s * (rpos().x - diver.g.position.x) < 1.7, 3000);
+            diver.mode = "dive"; diver.look = at(); moveTo(diver, diver.g.position.x + s * 0.9, rz, 6.5);
+            await until(() => s * (rpos().x - diver.g.position.x) < 1.15, 1500);
+          }
+          raid.rmode = "air"; showMove("LION JUMP", raider); slow();
+          raider.v.set(-s * 4.6, 0, 0);
+          const land = jump(raider, 0.85);
+          if (diver && escVictim) { await until(() => Math.abs(rpos().x - diver.g.position.x) < 0.3, 1400); escVictim.flash = 1; escVictim.hit = 1; touched.add(escVictim); }
+          await land; guard();
+          raid.rmode = "sprint"; await homeDive();
         } else {
-          const rz = rpos().z;
-          if (escape === "dubki") {
-            const chain = nearest(onCourt(D), V(s * 1.6, rz), 2);
-            chain.forEach((c, i) => { lockAs(c, "block", { x: rpos().x, z: rpos().z }); moveTo(c, s * 1.25, rz + (i ? 0.5 : -0.5), 5.5); });
-            raid.chain = chain.length === 2 ? chain : null; raid.phase = "out";
-            raid.rmode = "raid"; await mv(raider, s * 2.2, rz, 2.4 * k); await wt(250);
-            raid.rmode = "dubki"; showMove("DUBKI", raider); slow();
-            await mv(raider, s * 0.6, rz, 2.6);
-            raid.chain = null; raid.rmode = "sprint"; await homeDive();
-          } else if (escape === "lion") {
-            const diver = nearest(onCourt(D), V(s * 1.5, rz), 1)[0];
-            if (diver) { lockAs(diver, "defend", { x: rpos().x, z: rpos().z }); moveTo(diver, s * 1.15, rz, 6); }
-            await until(() => !diver || diver.g.position.distanceTo(V(s * 1.15, rz)) < 0.15, 2000); raid.phase = "out";
-            raid.rmode = "sprint"; moveTo(raider, -s * 0.9, rz, 4.6);
-            await until(() => !diver || s * (rpos().x - diver.g.position.x) < 1.3, 3000);
-            if (diver) { diver.mode = "dive"; moveTo(diver, diver.g.position.x + s * 0.7, rz, 5); }
-            raid.rmode = "air"; showMove("LION JUMP", raider); slow();
-            await jp(raider, 0.85);
-            raid.rmode = "sprint"; await homeDive();
-          } else if (escape === "frog") {
-            const back = nearest(onCourt(D), V(s * 1.5, rz), 1)[0];
-            if (back) { lockAs(back, "dthigh", { x: rpos().x, z: rpos().z }); moveTo(back, s * 1.2, rz, 6); }
-            await until(() => !back || back.g.position.distanceTo(V(s * 1.2, rz)) < 0.15, 2000); raid.phase = "out";
-            raid.rmode = "sprint"; moveTo(raider, -s * 0.9, rz, 4.2);
-            await until(() => !back || s * (rpos().x - back.g.position.x) < 0.95, 3000);
-            raid.rmode = "vault"; showMove("FROG JUMP", raider); slow();
-            await jp(raider, 0.72);
-            raid.rmode = "sprint"; await homeDive();
-          } else {
-            if (victims[0]) { const v = victims[0], rp = rpos(); lockAs(v, "dive", { x: rp.x, z: rp.z }); moveTo(v, rp.x + s * 0.5, rp.z, 5.5); } // the touched corner dives… and misses
-            raid.phase = "out"; raid.chasers = nearest(onCourt(D).filter((p) => !p.locked), rpos(), 2);
-            raid.rmode = "sprint";
-            await mv(raider, s * 0.7, rpos().z * 0.6, 5.2 * k);
-            await homeDive();
-          }
+          // sprint home; a touched defender dives at his feet and lands just behind him
+          raid.phase = "out"; raid.chasers = nearest(free(), rpos(), 2);
+          const diver = nearest(free(), rpos(), 1)[0];
+          raid.rmode = "sprint"; moveTo(raider, s * 0.6, rpos().z * 0.6, 5 * k, true);
+          await wt(260);
+          if (diver) { lockAs(diver, "dive", at()); moveTo(diver, rpos().x + s * 0.7, rpos().z, 6); }
+          await until(() => s * rpos().x < 0.7, 2500);
+          await homeDive();
         }
-        const pts = tackled ? 0 : victims.length + (bonus ? 1 : 0);
+        const pts = tackled ? 0 : touched.size + (bonus ? 1 : 0);
+        victims = victims.filter((v) => touched.has(v));
         const result = { raider, raiderN: raider.n, team, victims, touches: victims.length, bonus, tackled, superTackle: tackled && defendersLeft <= 3, points: pts, used };
         // TV-style result banner
         if (o.override) Object.assign(result, o.override);   // the caller's match engine has the final word on the result
@@ -1111,7 +1167,7 @@
         // physics: players accelerate and brake instead of moving at constant speed; airborne they keep momentum
         if (p.speed >= 20) { pos.x = p.target.x; pos.z = p.target.z; if (ds > 0) p.v.set((pos.x - ox) / ds, 0, (pos.z - oz) / ds); }        // directly driven (hold-to-chant game)
         else {
-          if (p.slideT > 0) { p.slideT -= ds; const f = Math.max(0, 1 - 3.0 * ds); p.v.x *= f; p.v.z *= f; }   // shoved: momentum and friction
+          if (p.slideT > 0) { p.slideT -= ds; const f = Math.max(0, 1 - (p.slideK || 3.0) * ds); p.v.x *= f; p.v.z *= f; if (p.slideT <= 0) p.slideK = 0; }   // shoved: momentum and friction
           else {
             if (!p.pass && !p.airborne && dist < 0.04 && Math.hypot(p.v.x, p.v.z) < 0.25) { p.v.x *= 0.6; p.v.z *= 0.6; }
             const acc = p.airborne ? 1.2 : 10;

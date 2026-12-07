@@ -135,6 +135,7 @@
       if (aim === "safe") touches = rnd() < 0.88 ? 1 : 2;
       else if (aim === "greedy") { const q = rnd(); touches = q < 0.3 ? 1 : q < 0.8 ? 2 : q < 0.97 ? 3 : 4; }
       else { bonus = true; touches = rnd() < 0.3 ? 1 : 0; }
+      if (raid.escape === "frog" && touches === 0) touches = 1;          // vaulting over a defender means a hand on his back: a touch
       touches = Math.min(touches, nD);
     } else if (kind === "tackle" && aim === "bonus" && rnd() < 0.4) bonus = true;   // over the bonus line before being caught: it still counts
     // touched defenders: the ones nearest the chosen zone

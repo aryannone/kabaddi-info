@@ -377,7 +377,7 @@
       function renderBoardClock(el) { $("#clock").textContent = fmt(M.length - Math.min(M.length, clock0 + el)); }
       C.sync(before);
       await C.playRaid({ team: R, raiderN: o.raider, touches: o.kind === "score" ? o.touches : 0, victimsN: o.victims, bonus: o.bonus,
-        tackled: o.kind === "tackle", attack: o.raid.attack, escape: ESCAPE_ANIM[o.raid.escape], tackle: o.def.tackle,
+        tackled: o.kind === "tackle", attack: o.raid.attack, escape: ESCAPE_ANIM[o.raid.escape], tackle: o.def.tackle, zone: o.raid.zone, def: o.def,
         bannerText: sum.banner, bannerTone: sum.tone, override: o.kind === "dodfail" ? { tackled: true } : null });
       clearInterval(clockTimer);
       if (myToken !== token) return;
