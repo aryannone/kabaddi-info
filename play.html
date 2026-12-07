@@ -5,203 +5,236 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kabaddi Match Day</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Play a 5-minute kabaddi match against the computer: pick your raids and your defence under Pro Kabaddi rules.">
+<meta name="description" content="Play kabaddi: control the raider, hold your breath, touch and escape; then time your tackles. Five raids each.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Tiro+Devanagari+Hindi&display=swap">
 <link rel="stylesheet" href="shared/base.css">
 <style>
-  /* Layout: the game panel is a solid column on the left (--col); the arena fills the rest. They never overlap.
-     Team colours come from the jerseys the player picks: --you and --cpu. */
-  :root { --col: clamp(380px, 31vw, 640px); --you: #2f3e7a; --cpu: #d88a14; }
-  body { overflow: hidden; }
+  /* Layout: on desktop the game panel is a solid left column (--col) and the arena fills the rest; they never overlap.
+     On phones the match is played in landscape: the arena fills the screen with a slim score strip on top and the
+     controls in the bottom corners. Team colours come from the chosen jerseys: --you and --cpu. */
+  :root { --col: clamp(360px, 30vw, 600px); --you: #2f3e7a; --cpu: #d88a14; --danger: #c0392b; --ok: #2e7d4f; }
+  html, body { height: 100%; }
+  body { overflow: hidden; touch-action: manipulation; }
   #stage { position: fixed; top: 0; bottom: 0; right: 0; left: var(--col); overflow: hidden; border-left: 1px solid var(--line);
     background: radial-gradient(ellipse at 50% 55%, var(--surface) 0%, var(--bg) 70%); }
   .panel { position: fixed; top: 0; bottom: 0; left: 0; width: var(--col); background: var(--bg); display: grid; grid-template-rows: auto 1fr; z-index: 5; }
-  .bar { display: flex; align-items: center; gap: .6rem; height: 56px; padding: 0 16px; padding-top: env(safe-area-inset-top, 0px); border-bottom: 1px solid var(--line); }
-  .brand { font: 900 1.25rem/1 var(--f-display); letter-spacing: .06em; text-transform: uppercase; color: var(--ink); text-decoration: none; display: flex; gap: .45rem; align-items: baseline; }
-  .brand small { font: 400 .95rem var(--f-deva); color: var(--clay); text-transform: none; }
+  .bar { display: flex; align-items: center; gap: .5rem; height: 56px; padding: 0 14px; padding-top: env(safe-area-inset-top, 0px); border-bottom: 1px solid var(--line); }
+  .brand { flex: none; font: 900 1.2rem/1 var(--f-display); letter-spacing: .06em; text-transform: uppercase; color: var(--ink); text-decoration: none; display: flex; gap: .4rem; align-items: baseline; }
+  .brand small { font: 400 .9rem var(--f-deva); color: var(--clay); text-transform: none; }
   .bar .sp { flex: 1; }
-  .icon-btn { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; height: 34px; padding: 0 .8rem; cursor: pointer; font: 600 .78rem var(--f-body); color: var(--ink); }
-  .icon-btn.round { width: 34px; padding: 0; }
-  .scroll { overflow-y: auto; overscroll-behavior: contain; padding: 18px 16px 28px; display: grid; gap: 1rem; align-content: start; }
+  .icon-btn { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; height: 32px; padding: 0 .75rem; cursor: pointer; font: 600 .76rem var(--f-body); color: var(--ink); white-space: nowrap; }
+  .icon-btn.round { width: 32px; padding: 0; }
+  .scroll { overflow-y: auto; overscroll-behavior: contain; padding: 16px 14px 24px; display: grid; gap: .9rem; align-content: start; }
   .screen[hidden] { display: none !important; }
-  .screen { display: grid; gap: 1rem; }
-  h1 { font-size: clamp(2.6rem, 4.6vw, 4rem); }
+  .screen { display: grid; gap: .9rem; }
+  h1 { font-size: clamp(2.4rem, 4.2vw, 3.6rem); }
   .lede { color: var(--muted); }
-  .opt-label { font: 600 .68rem var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .opt-label { font: 600 .66rem var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
   .seg.wrap { display: flex; flex-wrap: wrap; border-radius: 12px; }
-  .seg button { padding: .42rem .75rem; }
-  .seg button[disabled] { opacity: .35; cursor: not-allowed; }
-  .kit-row { display: flex; flex-wrap: wrap; gap: .5rem; }
-  .kit { width: 38px; height: 38px; border-radius: 10px; border: 2px solid transparent; cursor: pointer; position: relative; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
+  .kit-row { display: flex; flex-wrap: wrap; gap: .45rem; }
+  .kit { width: 36px; height: 36px; border-radius: 10px; border: 2px solid transparent; cursor: pointer; position: relative; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
   .kit[aria-pressed="true"] { border-color: var(--ink); }
   .kit::after { content: "7"; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font: 800 1rem var(--f-display); }
-  .vs-kits { display: flex; align-items: center; gap: .6rem; font: 600 .8rem var(--f-mono); color: var(--muted); }
-  .swatch { width: 18px; height: 18px; border-radius: 5px; display: inline-block; vertical-align: -4px; }
-  .big-btn { font: 800 1.15rem var(--f-display); letter-spacing: .06em; text-transform: uppercase; padding: .8rem 1.4rem; border-radius: 12px; }
+  .vs-kits { font: 600 .78rem var(--f-mono); color: var(--muted); }
+  .swatch { width: 16px; height: 16px; border-radius: 4px; display: inline-block; vertical-align: -3px; }
+  .big-btn { font: 800 1.1rem var(--f-display); letter-spacing: .06em; text-transform: uppercase; padding: .75rem 1.3rem; border-radius: 12px; }
+  .go-row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+  .hint { font-size: .82rem; color: var(--muted); }
 
   /* scoreboard */
-  .board { display: grid; grid-template-columns: 1fr auto 1fr; gap: .4rem; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: .8rem .9rem; }
-  .side { display: grid; gap: .25rem; min-width: 0; } .side.cpu { justify-items: end; text-align: right; }
-  .side .nm { font: 700 .72rem var(--f-mono); letter-spacing: .12em; text-transform: uppercase; }
+  .board { display: grid; grid-template-columns: 1fr auto 1fr; gap: .4rem; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: .7rem .8rem; }
+  .side { display: grid; gap: .2rem; min-width: 0; } .side.cpu { justify-items: end; text-align: right; }
+  .side .nm { font: 700 .7rem var(--f-mono); letter-spacing: .12em; text-transform: uppercase; }
   .side.you .nm { color: var(--you); } .side.cpu .nm { color: var(--cpu); }
-  .side b { font: 900 3rem/0.9 var(--f-display); font-variant-numeric: tabular-nums; }
+  .side b { font: 900 2.8rem/0.9 var(--f-display); font-variant-numeric: tabular-nums; }
   .pips { display: flex; gap: 3px; flex-wrap: wrap; } .side.cpu .pips { justify-content: flex-end; }
-  .pips i { width: 15px; height: 15px; border-radius: 50%; font: 700 .52rem/15px var(--f-mono); text-align: center; color: #fff; font-style: normal; }
+  .pips i { width: 14px; height: 14px; border-radius: 50%; font: 700 .5rem/14px var(--f-mono); text-align: center; color: #fff; font-style: normal; }
   .side.you .pips i { background: var(--you); } .side.cpu .pips i { background: var(--cpu); }
   .pips i.out { background: transparent !important; color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--muted); }
   .mid { text-align: center; display: grid; gap: .15rem; }
-  .clock { font: 900 1.9rem/1 var(--f-display); font-variant-numeric: tabular-nums; }
-  .half { font: 600 .62rem var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .raids { font: 900 1.4rem/1 var(--f-display); font-variant-numeric: tabular-nums; }
+  .sub { font: 600 .6rem var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 
-  /* tactics card */
-  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 1rem; display: grid; gap: .85rem; }
-  .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; flex-wrap: wrap; }
-  .card-head h2 { font-size: 1.7rem; }
-  .dod { font: 700 .66rem var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: #fff; background: #b3261e; padding: .2rem .5rem; border-radius: 5px; }
-  .timer { height: 5px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
-  .timer i { display: block; height: 100%; width: 100%; background: var(--clay); transform-origin: left; }
-  .raiders { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: .4rem; }
-  .raider { border: 1.5px solid var(--line); background: var(--bg); border-radius: 10px; padding: .4rem .2rem; cursor: pointer; display: grid; justify-items: center; gap: .1rem; }
-  .raider b { font: 900 1.4rem/1 var(--f-display); color: var(--you); }
-  .raider span { font: 600 .58rem var(--f-mono); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
-  .raider[aria-pressed="true"] { border-color: var(--you); box-shadow: 0 0 0 2px color-mix(in srgb, var(--you) 30%, transparent); }
-  .hint { font-size: .82rem; color: var(--muted); min-height: 1.3em; }
-  .go-row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
-  .status { font-size: .92rem; padding: .7rem .8rem; border-radius: 10px; background: var(--surface-2); }
+  /* live raid card */
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: .85rem; display: grid; gap: .7rem; }
+  .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
+  .card-head h2 { font-size: 1.55rem; }
+  .tag-red { font: 700 .64rem var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: #fff; background: var(--danger); padding: .2rem .5rem; border-radius: 5px; }
+  .gauge { display: grid; gap: .25rem; }
+  .gauge .row { display: flex; justify-content: space-between; font: 600 .64rem var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .track { position: relative; height: 10px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+  .track i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; transform-origin: left; border-radius: 99px; }
+  .breath i { background: var(--ok); } .breath.low i { background: var(--danger); }
+  .josh i { background: linear-gradient(90deg, #e39b1b, var(--clay)); }
+  .ticks { position: relative; height: 14px; font: 600 .56rem var(--f-mono); color: var(--muted); }
+  .ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .ticks span.on { color: var(--clay); font-weight: 700; }
+  .touches { display: flex; gap: .7rem; flex-wrap: wrap; font: 600 .72rem var(--f-mono); color: var(--muted); }
+  .touches b { color: var(--ink); }
+  .dots { display: inline-flex; gap: 3px; vertical-align: middle; } .dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--clay); } .dots i.used { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--muted); }
+  .status { font-size: .9rem; padding: .6rem .7rem; border-radius: 10px; background: var(--surface-2); min-height: 2.6em; }
+  .status.warn { background: color-mix(in srgb, var(--danger) 14%, var(--surface)); }
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: .25rem .7rem; font-size: .82rem; color: var(--muted); }
+  .keys kbd { font: 700 .7rem var(--f-mono); background: var(--surface-2); border: 1px solid var(--line); border-radius: 5px; padding: .1rem .35rem; color: var(--ink); white-space: nowrap; justify-self: start; }
 
   .log { display: grid; gap: .3rem; }
-  .log div { font-size: .84rem; padding: .4rem .6rem; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); display: flex; gap: .5rem; }
-  .log div em { font: 700 .62rem/1.9 var(--f-mono); font-style: normal; color: var(--muted); white-space: nowrap; }
+  .log div { font-size: .82rem; padding: .4rem .55rem; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); }
   .log div.you { border-left: 3px solid var(--you); } .log div.cpu { border-left: 3px solid var(--cpu); }
 
-  /* result */
-  .result h2 { font-size: clamp(2.4rem, 4vw, 3.4rem); }
-  .final-score { font: 900 3.4rem/1 var(--f-display); font-variant-numeric: tabular-nums; }
+  .result h2 { font-size: clamp(2.2rem, 3.8vw, 3.2rem); }
+  .final-score { font: 900 3.2rem/1 var(--f-display); font-variant-numeric: tabular-nums; }
   .stat-tbl td:not(:first-child), .stat-tbl th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* big centre prompt on the arena (READY, TACKLE!, STRETCH!) */
+  .callout { position: absolute; left: 50%; top: 22%; transform: translate(-50%, -50%); z-index: 6; pointer-events: none; text-align: center;
+    font: 900 clamp(1.6rem, 4vw, 2.8rem)/1 var(--f-display); letter-spacing: .06em; color: #fff; text-transform: uppercase;
+    text-shadow: 0 2px 0 rgba(0,0,0,.35), 0 0 24px rgba(0,0,0,.35); opacity: 0; transition: opacity .2s; }
+  .callout small { display: block; font: 600 .8rem var(--f-body); letter-spacing: 0; text-transform: none; margin-top: .35rem; }
+  .callout.show { opacity: 1; }
+
+  /* touch controls (phones / tablets), drawn inside the arena corners */
+  .touchui { display: none; }
+  .stick { position: absolute; left: calc(18px + env(safe-area-inset-left, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); width: 132px; height: 132px; border-radius: 50%;
+    background: rgba(20, 14, 10, .28); border: 2px solid rgba(255,255,255,.35); z-index: 7; touch-action: none; }
+  .stick i { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(255,255,255,.85); box-shadow: 0 4px 12px rgba(0,0,0,.3); }
+  .pad { position: absolute; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 7; display: grid; grid-template-columns: repeat(2, 70px); gap: 10px; touch-action: none; }
+  .pad button { height: 64px; border-radius: 18px; border: 0; font: 800 .82rem var(--f-display); letter-spacing: .06em; text-transform: uppercase; color: #fff; background: rgba(20,14,10,.72); box-shadow: 0 4px 12px rgba(0,0,0,.25); touch-action: none; }
+  .pad button.chant { grid-column: 1 / -1; background: var(--clay); height: 58px; }
+  .pad button.chant.on { background: var(--ok); }
+  .pad button.special { background: #6a3d9a; }
+  .pad button.tackle { grid-column: 1 / -1; height: 86px; background: var(--danger); font-size: 1.1rem; }
+  .pad button[disabled] { opacity: .4; }
+  .mini { display: none; }
 
   /* rules dialog */
   .modal { position: fixed; inset: 0; z-index: 50; background: rgba(20, 14, 10, .55); display: grid; place-items: center; padding: 16px; }
   .modal[hidden] { display: none; }
-  .sheet { background: var(--bg); color: var(--ink); width: min(760px, 100%); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow: auto; border-radius: 16px; padding: 1.3rem 1.4rem 1.6rem; display: grid; gap: 1rem; box-shadow: 0 30px 80px rgba(0,0,0,.35); }
-  .sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; position: sticky; top: -1.3rem; background: var(--bg); padding-top: .2rem; padding-bottom: .4rem; }
-  .sheet h2 { font-size: 2rem; } .sheet h3 { font-size: 1.1rem; margin-top: .4rem; }
+  .sheet { background: var(--bg); color: var(--ink); width: min(780px, 100%); max-height: calc(100dvh - 32px); overflow: auto; border-radius: 16px; padding: 1.2rem 1.3rem 1.5rem; display: grid; gap: .9rem; box-shadow: 0 30px 80px rgba(0,0,0,.35); }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+  .sheet h2 { font-size: 1.9rem; }
   .sheet ol, .sheet ul { margin: 0; padding-left: 1.2rem; display: grid; gap: .35rem; }
-  .tabs { display: flex; gap: .3rem; }
+  .sheet table { font-size: .85rem; }
 
+  .rotate { position: fixed; inset: 0; z-index: 60; background: var(--bg); display: none; place-items: center; text-align: center; padding: 24px; }
+  .rotate b { display: block; font: 900 2rem var(--f-display); text-transform: uppercase; margin-bottom: .5rem; }
   .nogl { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); padding: 2rem; text-align: center; }
 
-  /* phones and portrait tablets: header, then the arena band, then the game panel */
-  @media (max-width: 900px), (max-width: 1100px) and (orientation: portrait) {
-    /* three fixed bands that never overlap: header, arena, then the game panel scrolling on its own */
-    :root { --col: 100vw; --band: 42vh; }
-    @supports (height: 1svh) { :root { --band: 42svh; } }
+  /* touch devices: on-screen controls */
+  @media (pointer: coarse) { .touchui.on { display: block; } }
+  /* phones in landscape while playing: the arena takes the screen, a slim strip shows the score */
+  @media (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
+    body.playing .panel { display: none; }
+    body.playing #stage { left: 0; border-left: 0; }
+    body.playing .mini { display: flex; position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); z-index: 7; gap: .6rem; align-items: center;
+      background: rgba(18,13,10,.82); color: #fff; border-radius: 10px; padding: .35rem .7rem; font: 700 .72rem var(--f-mono); }
+    body.playing .mini b { font: 900 1.3rem/1 var(--f-display); }
+    body.playing .mini .bars { display: grid; gap: 3px; width: 90px; }
+    body.playing .mini .bars span { height: 5px; border-radius: 9px; background: rgba(255,255,255,.2); overflow: hidden; display: block; }
+    body.playing .mini .bars span i { display: block; height: 100%; transform-origin: left; }
+    body.playing .mini-btns { display: flex; position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); gap: .4rem; z-index: 7; }
+  }
+  .mini-btns { display: none; }
+  /* phones in portrait during a match: ask to rotate */
+  @media (pointer: coarse) and (orientation: portrait) and (max-width: 600px) { body.playing .rotate { display: grid; } }
+  /* narrow screens that are not playing: stack the panel under a short arena band */
+  @media (max-width: 900px) and (orientation: portrait) {
+    :root { --col: 100vw; --band: 40svh; }
+    #stage { left: 0; top: 56px; bottom: auto; height: var(--band); border-left: 0; border-bottom: 1px solid var(--line); }
+    .panel { top: 0; width: 100%; }
     .bar { position: fixed; top: 0; left: 0; right: 0; z-index: 20; background: var(--bg); }
-    #stage { left: 0; top: calc(56px + env(safe-area-inset-top, 0px)); bottom: auto; height: var(--band); border-left: 0; border-bottom: 1px solid var(--line); }
-    .panel { top: calc(56px + env(safe-area-inset-top, 0px) + var(--band)); width: 100%; display: block; }
-    .scroll { height: 100%; padding-top: 14px; padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)); }
+    .scroll { position: fixed; top: calc(56px + var(--band)); bottom: 0; left: 0; right: 0; }
   }
 </style>
 </head>
 <body>
-<div id="stage" role="img" aria-label="3D kabaddi arena"></div>
+<div id="stage" role="img" aria-label="3D kabaddi arena">
+  <div class="callout" id="callout"></div>
+  <div class="mini" id="mini" aria-hidden="true"></div>
+  <div class="mini-btns"><button class="icon-btn" type="button" data-cam>Camera</button><button class="icon-btn" type="button" data-open-rules>Rules</button></div>
+  <div class="touchui" id="touchui">
+    <div class="stick" id="stick"><i></i></div>
+    <div class="pad" id="pad"></div>
+  </div>
+</div>
 
 <aside class="panel">
   <header class="bar">
     <a class="brand" href="/">Kabaddi <small>कबड्डी</small></a>
     <span class="sp"></span>
-    <button class="icon-btn" id="rulesBtn" type="button">Rules &amp; how to play</button>
+    <button class="icon-btn" type="button" data-cam title="Switch camera (C)">Camera: behind</button>
+    <button class="icon-btn" type="button" data-open-rules>Rules</button>
     <button class="icon-btn round" id="themeBtn" type="button" aria-label="Toggle light or dark theme">◐</button>
   </header>
   <div class="scroll" id="scroll">
-
-    <!-- setup -->
     <section class="screen" id="setup">
       <span class="eyebrow">Match day · vs computer</span>
       <h1>Play a match</h1>
-      <p class="lede">Five minutes on the clock, Pro Kabaddi rules. You call every raid and set every defence; the arena plays it out.</p>
-      <div class="group" style="display:grid;gap:.45rem">
-        <span class="opt-label">Your jersey</span>
-        <div class="kit-row" id="kits" role="group" aria-label="Jersey colour"></div>
-        <div class="vs-kits" id="vsKits"></div>
-      </div>
-      <div style="display:grid;gap:.45rem">
-        <span class="opt-label">Computer</span>
-        <div class="seg wrap" id="diff" role="group" aria-label="Difficulty">
-          <button type="button" data-v="easy" aria-pressed="false">Easy</button>
-          <button type="button" data-v="medium" aria-pressed="true">Medium</button>
-          <button type="button" data-v="hard" aria-pressed="false">Hard</button>
-        </div>
-        <p class="hint" id="diffHint"></p>
-      </div>
-      <div class="go-row">
-        <button class="btn primary big-btn" id="startBtn" type="button">Start match</button>
-        <button class="btn" type="button" data-open-rules>Rules &amp; how to play</button>
-      </div>
+      <p class="lede">Five raids each. You control the raider: hold your breath, touch and get home. Then time your tackles when the computer raids.</p>
+      <div style="display:grid;gap:.4rem"><span class="opt-label">Your jersey</span><div class="kit-row" id="kits" role="group" aria-label="Jersey colour"></div><div class="vs-kits" id="vsKits"></div></div>
+      <div style="display:grid;gap:.4rem"><span class="opt-label">Computer</span>
+        <div class="seg wrap" id="diff" role="group" aria-label="Difficulty"><button type="button" data-v="easy" aria-pressed="false">Easy</button><button type="button" data-v="medium" aria-pressed="true">Medium</button><button type="button" data-v="hard" aria-pressed="false">Hard</button></div>
+        <p class="hint" id="diffHint"></p></div>
+      <div class="go-row"><button class="btn primary big-btn" id="startBtn" type="button">Start match</button><button class="btn" type="button" data-open-rules>Rules &amp; how to play</button></div>
+      <div class="card"><span class="opt-label">Controls</span>
+        <div class="keys"><kbd>WASD / ←↑↓→</kbd><span>Move the raider</span><kbd>Hold Space</kbd><span>Chant (breathe out). Let go in their half and you are out</span><kbd>J</kbd><span>Hand touch (3 per raid)</span><kbd>K</kbd><span>Toe touch (2 per raid)</span><kbd>L</kbd><span>Special: dubki, lion jump, frog jump or scorpion kick (costs josh)</span><kbd>Space</kbd><span>On defence: tackle when the white ring meets the green one</span><kbd>C</kbd><span>Switch camera</span></div>
+        <p class="hint">On a phone: turn it sideways, joystick on the left, buttons on the right.</p></div>
     </section>
 
-    <!-- match -->
     <section class="screen" id="match" hidden>
       <div class="board" aria-live="polite">
         <div class="side you"><span class="nm">You</span><b id="sYou">0</b><div class="pips" id="pYou"></div></div>
-        <div class="mid"><span class="clock" id="clock">5:00</span><span class="half" id="half">1st half</span></div>
+        <div class="mid"><span class="raids" id="raidNo">1 / 5</span><span class="sub" id="raidSub">your raid</span></div>
         <div class="side cpu"><span class="nm" id="cpuName">CPU</span><b id="sCpu">0</b><div class="pips" id="pCpu"></div></div>
       </div>
-      <div id="cardHost"></div>
-      <div class="go-row"><button class="btn sm" id="replayBtn" type="button" disabled>▶ Replay last raid</button></div>
+      <div class="card" id="raidCard">
+        <div class="card-head"><h2 id="raidTitle">Your raid</h2><span id="raidTag"></span></div>
+        <div class="gauge" id="breathBox"><div class="row"><span>Breath</span><span id="breathTxt">9.0 s</span></div><div class="track breath" id="breath"><i></i></div></div>
+        <div class="gauge"><div class="row"><span>Josh (momentum)</span><span id="joshTxt">0</span></div><div class="track josh" id="josh"><i></i></div>
+          <div class="ticks" id="ticks"></div></div>
+        <div class="touches" id="touches"></div>
+        <div class="status" id="status">Get ready…</div>
+      </div>
       <div class="log" id="log"></div>
     </section>
 
-    <!-- result -->
     <section class="screen result" id="result" hidden></section>
   </div>
 </aside>
 
-<!-- rules & how to play -->
+<div class="rotate" id="rotate"><div><b>Turn your phone sideways</b>The match is played in landscape.<div class="go-row" style="justify-content:center;margin-top:1rem"><button class="btn" type="button" id="rotateAnyway">Play in portrait anyway</button></div></div></div>
+
 <div class="modal" id="rules" hidden role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
   <div class="sheet">
-    <div class="sheet-head">
-      <h2 id="rulesTitle">Rules &amp; how to play</h2>
-      <button class="icon-btn" type="button" data-close-rules>Close</button>
+    <div class="sheet-head"><h2 id="rulesTitle">Rules &amp; how to play</h2><button class="icon-btn" type="button" data-close-rules>Close</button></div>
+    <div class="seg" role="group" aria-label="Section"><button type="button" data-tab="how" aria-pressed="true">How to play</button><button type="button" data-tab="moves" aria-pressed="false">Moves &amp; josh</button><button type="button" data-tab="rules" aria-pressed="false">Match rules</button></div>
+    <div data-pane="how" style="display:grid;gap:.6rem"><ol>
+      <li>Each side has <b>5 raids</b>. You raid first. A tie goes to one <b>Golden Raid</b> each.</li>
+      <li><b>Your raid:</b> hold <b>Space</b> (or the Chant button) <b>before</b> you cross the mid-line and keep holding: that is your one breath. Let go in their half, or run out of breath (9 s), and you are out.</li>
+      <li>Move with <b>WASD / arrows</b> (joystick on a phone). Get close and press <b>J</b> for a hand touch or <b>K</b> for a toe touch (longer reach, but your leg is out longer).</li>
+      <li>A defender you touch <b>comes for you at once</b>. When a defender is about to dive, a <b>red ring</b> shrinks under him: change direction to sidestep, or press <b>L</b> for the special that beats his tackle.</li>
+      <li>Get back over the mid-line: every defender you touched is out and you score. Cross the <b>baulk line</b> at least once, or come back with a touch, or you are out.</li>
+      <li>Caught close to the mid-line? <b>Mash L</b> to stretch for the line. If you reach it you are safe, and the defenders holding you are out too.</li>
+      <li><b>Your defence:</b> when the computer's raider is near one of your defenders, a <b>white ring shrinks</b> toward a green one. Press <b>Space</b> (or Tackle) when they meet. Perfect timing makes the tackle; early or late and he gets away.</li>
+    </ol></div>
+    <div data-pane="moves" hidden style="display:grid;gap:.6rem">
+      <ul><li><b>Hand touch</b>: up to 3 per raid. <b>Toe touch</b>: up to 2 per raid, longer reach. <b>Scorpion kick</b>: once per raid, turns your back and kicks a defender behind you.</li>
+        <li><b>Josh</b> fills when you touch (+15, toe +20), cross the bonus line (+10) and dodge a dive (+20). Specials spend it.</li></ul>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Special</th><th>Josh</th><th>Beats</th></tr></thead><tbody>
+        <tr><td>Dubki: duck under</td><td>30</td><td>Block, chain, waist hold, dash</td></tr>
+        <tr><td>Lion jump: leap over</td><td>40</td><td>Ankle hold</td></tr>
+        <tr><td>Frog jump: vault over his back (counts as a touch)</td><td>50</td><td>Thigh hold</td></tr>
+        <tr><td>Scorpion kick: heel touch behind you</td><td>60</td><td>Scores a touch, once per raid</td></tr></tbody></table></div>
+      <p class="hint">Which tackle comes depends on the defender: corners go for the ankle, covers the thigh, the ins wrap the waist, the centre blocks, two defenders together link up as a chain, and near a side line the inside man dashes you out.</p>
     </div>
-    <div class="tabs seg" role="group" aria-label="Section">
-      <button type="button" data-tab="how" aria-pressed="true">How to play</button>
-      <button type="button" data-tab="rules" aria-pressed="false">Match rules</button>
-      <button type="button" data-tab="tips" aria-pressed="false">Tips</button>
-    </div>
-    <div data-pane="how" style="display:grid;gap:.8rem">
-      <ol>
-        <li>Pick your jersey colour and how good the computer is, then press <b>Start match</b>.</li>
-        <li>Teams take turns to raid. <b>When you raid</b>, choose who raids, which corner to attack, how to touch, how greedy to be and how to escape. Then press <b>Raid!</b></li>
-        <li><b>When the computer raids</b>, set your defence: the formation, which corner to guard, the tackle and when to go for it.</li>
-        <li>You have <b>15 seconds</b> to decide. If time runs out, your current choices are played (the first ones are sensible defaults).</li>
-        <li>The arena plays the raid out. Players who are out walk to the sitting block and come back in the order they went out.</li>
-        <li>The <b>5:00 match clock</b> runs only while a raid is on, in two halves. A raid that is running at the buzzer is finished, then it's full time.</li>
-      </ol>
-    </div>
-    <div data-pane="rules" hidden style="display:grid;gap:.6rem">
-      <ul>
-        <li><b>Touch point:</b> 1 for each defender the raider touches, if he gets back over the mid-line. The raiding team brings back one out player per point.</li>
-        <li><b>Bonus point:</b> 1 for crossing the bonus line, only when 6 or more defenders are on court. It brings nobody back.</li>
-        <li><b>Tackle:</b> 1 point to the defence when they stop the raider; he goes out and the defence brings one player back.</li>
-        <li><b>Super Tackle:</b> 2 points when 3 or fewer defenders make the tackle.</li>
-        <li><b>Super Raid:</b> 3 or more points in one raid.</li>
-        <li><b>Do-or-die:</b> after two empty raids in a row, the third raid must score, or the raider is out and the defence gets 1 point.</li>
-        <li><b>All-Out:</b> when all 7 of a team are out, the other team gets 2 extra points and all 7 come back.</li>
-        <li><b>Revival:</b> first out, first in.</li>
-        <li><b>The cant:</b> the raider chants "kabaddi" in one breath for the whole raid.</li>
-      </ul>
-    </div>
-    <div data-pane="tips" hidden style="display:grid;gap:.6rem">
-      <ul>
-        <li><b>Safe</b> raids (1 touch) score less but you are rarely caught. <b>Greedy</b> raids (2–3 touches) win big but get tackled far more often.</li>
-        <li>Attacking the corner the defence is guarding is risky. Attacking the other side is safer.</li>
-        <li>Match your escape to their likely tackle: a <b>lion jump</b> beats an ankle hold, a <b>frog jump</b> beats a thigh hold, a <b>dubki</b> beats a block or a dash, and a <b>sprint</b> beats a waist hold.</li>
-        <li>Raider strengths: <b>Quick hands</b> land more touches, <b>Escape artists</b> are harder to catch, <b>Big lungs</b> are safest on a do-or-die.</li>
-        <li>With 3 or fewer defenders left, <b>Attack early</b> goes for a Super Tackle (+2).</li>
-        <li>The <b>Hard</b> computer remembers your habits. Keep changing your corner and your tackles.</li>
-      </ul>
-    </div>
+    <div data-pane="rules" hidden style="display:grid;gap:.6rem"><ul>
+      <li><b>Touch point</b>: 1 per defender touched, if you get home. Your team brings back one out player per point (first out, first in).</li>
+      <li><b>Bonus</b>: cross the bonus line with 6+ defenders on court: +1 (brings nobody back).</li>
+      <li><b>Tackle</b>: 1 point to the defence; with 3 or fewer defenders it is a <b>Super Tackle</b> (+2).</li>
+      <li><b>Super Raid</b>: 3+ points in one raid. <b>Do-or-die</b>: after two empty raids, the next raid must score or the raider is out.</li>
+      <li><b>All-Out</b>: all 7 of a team out: +2 to the other side and all 7 return.</li>
+      <li><b>Cant</b>: start chanting before crossing, or the defence gets a technical point. Losing the chant in their half is out. <b>Lobby</b>: stepping into it before any contact is out. <b>Raid clock</b>: 30 s.</li>
+    </ul></div>
   </div>
 </div>
 
@@ -209,227 +242,206 @@
 <script src="shared/content.js"></script>
 <script src="shared/court3d.js"></script>
 <script src="shared/game.js"></script>
+<script src="shared/action.js"></script>
 <script>
 (function () {
-  const G = window.KBGame, $ = (s, r = document) => r.querySelector(s);
+  const G = window.KBGame, $ = (s, r = document) => r.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
   const root = document.documentElement;
   try { const t = localStorage.getItem("kb-theme"); if (t) root.dataset.theme = t; } catch (e) {}
   $("#themeBtn").addEventListener("click", () => {
     const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-    root.dataset.theme = dark ? "light" : "dark";
-    try { localStorage.setItem("kb-theme", root.dataset.theme); } catch (e) {}
+    root.dataset.theme = dark ? "light" : "dark"; try { localStorage.setItem("kb-theme", root.dataset.theme); } catch (e) {}
   });
 
-  /* ---------- rules dialog ---------- */
+  /* rules dialog */
   const rules = $("#rules");
-  const openRules = () => { rules.hidden = false; $("[data-close-rules]").focus(); };
-  const closeRules = () => { rules.hidden = true; };
-  $("#rulesBtn").addEventListener("click", openRules);
-  document.querySelectorAll("[data-open-rules]").forEach((b) => b.addEventListener("click", openRules));
-  $("[data-close-rules]").addEventListener("click", closeRules);
-  rules.addEventListener("click", (e) => { if (e.target === rules) closeRules(); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !rules.hidden) closeRules(); });
+  $$("[data-open-rules]").forEach((b) => b.addEventListener("click", () => { rules.hidden = false; $("[data-close-rules]").focus(); }));
+  $("[data-close-rules]").addEventListener("click", () => { rules.hidden = true; });
+  rules.addEventListener("click", (e) => { if (e.target === rules) rules.hidden = true; });
   rules.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => {
     rules.querySelectorAll("[data-tab]").forEach((x) => x.setAttribute("aria-pressed", x === b));
     rules.querySelectorAll("[data-pane]").forEach((p) => { p.hidden = p.dataset.pane !== b.dataset.tab; });
   }));
 
-  /* ---------- 3D arena ---------- */
+  /* arena */
   let court = null;
-  if (window.THREE) court = KB3D.create($("#stage"), { view: "wide", autoRotate: false, clickZones: false, intro: !matchMedia("(prefers-reduced-motion: reduce)").matches, shift: () => [0, 0] });
-  else $("#stage").innerHTML = `<div class="nogl">The 3D arena needs WebGL, which this browser has turned off. The match still plays in the panel.</div>`;
-  const C = court || { sync() {}, playRaid: async () => ({}), setView() {}, setAutoRotate() {}, setScore() {}, setNames() {}, setKit() {}, banner() {}, replay: async () => {}, hasReplay: () => false, players: null, busy: false };
+  if (window.THREE) court = KB3D.create($("#stage"), { view: "wide", autoRotate: false, clickZones: false, intro: !matchMedia("(prefers-reduced-motion: reduce)").matches, shift: () => [0, 0], lockTouch: true });
+  else { $("#stage").insertAdjacentHTML("beforeend", `<div class="nogl">This game needs WebGL (3D graphics), which this browser has turned off.</div>`); $("#startBtn").disabled = true; }
 
-  /* ---------- setup: jersey and difficulty ---------- */
+  /* jersey + difficulty */
   const KITS = [["#2f3e7a", "Indigo"], ["#c8551f", "Clay red"], ["#1f6b4f", "Forest green"], ["#7d1f2e", "Maroon"], ["#d88a14", "Saffron"], ["#1c1c1c", "Black"], ["#3a8fb7", "Sky blue"], ["#6a3d9a", "Purple"]];
-  const warm = (hex) => { const c = parseInt(hex.slice(1), 16), r = c >> 16, g = (c >> 8) & 255, b = c & 255; return r > b + 40; };
+  const warm = (hex) => { const c = parseInt(hex.slice(1), 16); return (c >> 16) > (c & 255) + 40; };
   const cpuKitFor = (hex) => (warm(hex) ? "#2a4a8a" : "#d88a14");
   let you = KITS[0][0], cpu = cpuKitFor(you), difficulty = "medium";
+  try { const k = localStorage.getItem("kb-kit"); if (k && KITS.some((x) => x[0] === k)) { you = k; cpu = cpuKitFor(k); } } catch (e) {}
   function applyKits() {
     root.style.setProperty("--you", you); root.style.setProperty("--cpu", cpu);
-    C.setKit("A", you); C.setKit("B", cpu); C.setNames("YOU", "CPU", "#fff", "#fff");
-    $("#vsKits").innerHTML = `<span class="swatch" style="background:${you}"></span> You &nbsp;vs&nbsp; <span class="swatch" style="background:${cpu}"></span> CPU`;
+    if (court) { court.setKit("A", you); court.setKit("B", cpu); court.setNames("YOU", "CPU", "#fff", "#fff"); }
+    $("#vsKits").innerHTML = `<span class="swatch" style="background:${you}"></span> You vs <span class="swatch" style="background:${cpu}"></span> CPU`;
   }
-  try { const k = localStorage.getItem("kb-kit"); if (k && KITS.some((x) => x[0] === k)) { you = k; cpu = cpuKitFor(k); } } catch (e) {}
   $("#kits").innerHTML = KITS.map(([c, n]) => `<button type="button" class="kit" style="background:${c}" data-kit="${c}" aria-label="${n} jersey" aria-pressed="${c === you}"></button>`).join("");
-  $("#kits").querySelectorAll("[data-kit]").forEach((b) => b.addEventListener("click", () => {
-    you = b.dataset.kit; cpu = cpuKitFor(you);
-    $("#kits").querySelectorAll("[data-kit]").forEach((x) => x.setAttribute("aria-pressed", x === b));
-    try { localStorage.setItem("kb-kit", you); } catch (e) {}
-    applyKits();
-  }));
-  const DIFF_HINT = { easy: "Plays at random and makes mistakes.", medium: "Reads the score and how many players are left.", hard: "Also remembers your habits and attacks your weak side." };
+  $("#kits").querySelectorAll("[data-kit]").forEach((b) => b.addEventListener("click", () => { you = b.dataset.kit; cpu = cpuKitFor(you); $("#kits").querySelectorAll("[data-kit]").forEach((x) => x.setAttribute("aria-pressed", x === b)); try { localStorage.setItem("kb-kit", you); } catch (e) {} applyKits(); }));
+  const DIFF_HINT = { easy: "Slow wind-ups before dives, a generous tackle window, a cautious raider.", medium: "Sharper defenders and a raider who goes for two touches.", hard: "Quick dives that read your direction, a tight tackle window, a raider who dodges and uses specials." };
   const setDiff = (v) => { difficulty = v; $("#diff").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x.dataset.v === v)); $("#diffHint").textContent = DIFF_HINT[v]; };
   $("#diff").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => setDiff(b.dataset.v)));
   setDiff("medium"); applyKits();
 
-  /* ---------- match ---------- */
-  let M = null, token = 0;
-  const toTop = () => { const sc = $("#scroll"); if (sc.scrollTo) sc.scrollTo({ top: 0, behavior: "smooth" }); };
-  const show = (id) => { ["setup", "match", "result"].forEach((s) => { $("#" + s).hidden = s !== id; }); toTop(); };
-  const fmt = (sec) => { const s = Math.max(0, Math.round(sec)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
-  function renderBoard(clockOverride) {
+  /* ---------- UI bound to the action game ---------- */
+  const A = window.KBAction, show = (id) => ["setup", "match", "result"].forEach((s) => { $("#" + s).hidden = s !== id; });
+  const callout = $("#callout");
+  let calloutT = 0;
+  function say(text, sub = "", ms = 1100) { callout.innerHTML = `${text}${sub ? `<small>${sub}</small>` : ""}`; callout.classList.add("show"); clearTimeout(calloutT); if (ms) calloutT = setTimeout(() => callout.classList.remove("show"), ms); }
+  function setStatus(t, warn) { const s = $("#status"); s.innerHTML = t; s.classList.toggle("warn", !!warn); }
+  $("#ticks").innerHTML = [["Dubki", 30], ["Lion jump", 40], ["Frog jump", 50], ["Scorpion kick", 60]].map(([n, v]) => `<span data-c="${v}" style="left:${v}%" title="${n}: ${v} josh">${v}</span>`).join("") + `<span style="left:84%;transform:none">D · L · F · S</span>`;
+  function board(M) {
     $("#sYou").textContent = M.A.score; $("#sCpu").textContent = M.B.score;
-    const pips = (t) => G.ALL.map((n) => `<i class="${M[t].out.includes(n) ? "out" : ""}" title="#${n}${M[t].out.includes(n) ? " (out)" : ""}">${n}</i>`).join("");
+    const pips = (t) => G.ALL.map((n) => `<i class="${M[t].out.includes(n) ? "out" : ""}">${n}</i>`).join("");
     $("#pYou").innerHTML = pips("A"); $("#pCpu").innerHTML = pips("B");
-    $("#clock").textContent = fmt(M.length - (clockOverride != null ? clockOverride : M.clock));
-    $("#half").textContent = M.over ? "Full time" : M.half === 1 ? "1st half" : "2nd half";
-    C.setScore(M.A.score, M.B.score);
+    if (court) court.setScore(M.A.score, M.B.score);
+    mini();
   }
-  function addLog(e) {
-    const who = e.team === "A" ? "you" : "cpu";
-    $("#log").insertAdjacentHTML("afterbegin", `<div class="${who}"><em>${e.n ? `R${e.n} · ${e.team === "A" ? "YOU" : "CPU"} #${e.raider}` : "TOSS"}</em><span>${e.note}</span></div>`);
+  let last = { M: null, R: null, josh: { A: 0, B: 0 } };
+  function mini() {
+    const { M, R, josh } = last; if (!M) return;
+    const br = R ? Math.max(0, R.breath) : 1;
+    const nr = R ? Math.min(M.done[R.team] + 1, M.raidsEach) : M.done.A;
+    $("#mini").innerHTML = `<span>${R && !R.user ? "DEFEND" : "RAID"} ${nr}/${M.raidsEach}</span>
+      <span class="bars"><span><i style="background:${br < 0.3 ? "#e0533f" : "#5bd18b"};transform:scaleX(${br})"></i></span><span><i style="background:#f0a83a;transform:scaleX(${josh.A / 100})"></i></span></span>`;
+  }
+  function meters(R, josh) {
+    last.R = R; last.josh = josh;
+    const user = R && R.user;
+    $("#breathBox").hidden = !user;
+    if (R) { const b = Math.max(0, R.breath); $("#breath i").style.transform = `scaleX(${b})`; $("#breath").classList.toggle("low", b < 0.3); $("#breathTxt").textContent = `${(b * A.BREATH).toFixed(1)} s`; }
+    $("#josh i").style.transform = `scaleX(${josh.A / 100})`; $("#joshTxt").textContent = Math.round(josh.A);
+    $$("#ticks span").forEach((s) => s.classList.toggle("on", josh.A >= +s.dataset.c));
+    if (user) {
+      const L = A.LIMITS, dots = (k) => `<span class="dots">${Array.from({ length: L[k] }, (_, i) => `<i class="${i < R.counts[k] ? "used" : ""}"></i>`).join("")}</span>`;
+      $("#touches").innerHTML = `<span>Hand ${dots("hand")}</span><span>Toe ${dots("toe")}</span><span>Scorpion ${dots("scorpion")}</span><span>Touched <b>${R.touched.size}</b>${R.bonus ? " + <b>bonus</b>" : ""}</span>`;
+    } else $("#touches").innerHTML = R ? `<span>CPU raider touched <b>${R.touched.size}</b>${R.bonus ? " + bonus" : ""}</span>` : "";
+    mini(); pad();
+  }
+  function log(sum) {
+    const e = sum.entry, who = e.team === "A" ? "you" : "cpu";
+    $("#log").insertAdjacentHTML("afterbegin", `<div class="${who}">${sum.note}</div>`);
     while ($("#log").children.length > 6) $("#log").lastChild.remove();
   }
-
-  // a segmented choice group; returns a getter
-  function group(host, key, opts, val, disabled = {}) {
-    host.insertAdjacentHTML("beforeend", `<div style="display:grid;gap:.35rem"><span class="opt-label">${opts.label}</span><div class="seg wrap" role="group" aria-label="${opts.label}" data-g="${key}">${
-      opts.items.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${v === val}" ${disabled[v] ? `disabled title="${disabled[v]}"` : ""}>${l}</button>`).join("")}</div></div>`);
-    const el = host.querySelector(`[data-g="${key}"]`);
-    let cur = val;
-    el.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { if (b.disabled) return; cur = b.dataset.v; el.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b)); }));
-    return () => cur;
+  function specialHint(R, josh) {
+    if (!R || !R.user) return "";
+    for (const h of R.hunters.values()) if (h.state === "windup" || h.state === "attack") {
+      const move = { ankle: "lion", thigh: "frog", block: "dubki", chain: "dubki", waist: "dubki", dash: "dubki" }[h.type];
+      const nm = { dubki: "Dubki", lion: "Lion jump", frog: "Frog jump" }[move];
+      return josh.A >= A.COST[move] ? `<b>${h.type === "chain" ? "Chain" : h.type[0].toUpperCase() + h.type.slice(1) + " hold"} coming!</b> Press L for ${nm}, or change direction to sidestep.` : `<b>Dive coming!</b> Change direction to sidestep (${nm} needs ${A.COST[move]} josh).`;
+    }
+    return "";
   }
 
-  // shows the tactics card and resolves with the player's plan (or the defaults when the 15 s run out)
-  function askPlan(raiding) {
-    return new Promise((resolve) => {
-      const host = $("#cardHost"), dod = G.isDoOrDie(M, M.raiding);
-      toTop();
-      const SECS = 15;
-      if (raiding) {
-        const bOk = G.bonusAllowed(M, "A");
-        host.innerHTML = `<div class="card"><div class="card-head"><h2>Your raid</h2>${dod ? `<span class="dod">Do-or-die</span>` : ""}</div>
-          <div class="timer"><i></i></div>
-          <div style="display:grid;gap:.35rem"><span class="opt-label">Raider</span><div class="raiders" id="raiders"></div><p class="hint" id="traitHint"></p></div>
-          <div id="opts" style="display:grid;gap:.7rem"></div>
-          <div class="go-row"><button class="btn primary big-btn" id="goBtn" type="button">Raid!</button><span class="hint" id="secs"></span></div></div>`;
-        const onA = G.onCourt(M, "A"); let raider = G.nextRaider(M, "A");
-        if (dod) { const lungs = onA.find((n) => G.TRAIT[n] === "lungs"); if (lungs) raider = lungs; }
-        const TRT = { touch: "Hands", escape: "Escape", lungs: "Lungs" };
-        $("#raiders").innerHTML = onA.map((n) => `<button type="button" class="raider" data-n="${n}" aria-pressed="${n === raider}"><b>${n}</b><span>${TRT[G.TRAIT[n]]}</span></button>`).join("");
-        const setR = (n) => { raider = n; $("#raiders").querySelectorAll(".raider").forEach((x) => x.setAttribute("aria-pressed", +x.dataset.n === n)); $("#traitHint").textContent = `#${n}: ${G.TRAIT_LABEL[G.TRAIT[n]]}`; };
-        $("#raiders").querySelectorAll(".raider").forEach((b) => b.addEventListener("click", () => setR(+b.dataset.n)));
-        setR(raider);
-        const o = $("#opts"), O = G.OPTIONS;
-        const zone = group(o, "zone", { label: "Attack", items: O.zone }, "centre");
-        const attack = group(o, "attack", { label: "Touch with", items: O.attack }, "hand");
-        const aim = group(o, "aim", { label: "Aim", items: O.aim }, dod && bOk ? "bonus" : "safe", bOk ? {} : { bonus: "Needs 6 or more defenders on court" });
-        const escape = group(o, "escape", { label: "If a defender dives", items: O.escape }, "sprint");
-        finish(() => ({ raider, zone: zone(), attack: attack(), aim: aim(), escape: escape() }));
-      } else {
-        host.innerHTML = `<div class="card"><div class="card-head"><h2>Your defence</h2>${dod ? `<span class="dod">CPU do-or-die</span>` : ""}</div>
-          <div class="timer"><i></i></div>
-          <p class="hint">The CPU is about to raid. ${G.onCourt(M, "A").length <= 3 ? "<b>3 or fewer defenders:</b> a tackle now is a Super Tackle (+2)." : `You have ${G.onCourt(M, "A").length} defenders on court.`}</p>
-          <div id="opts" style="display:grid;gap:.7rem"></div>
-          <div class="go-row"><button class="btn primary big-btn" id="goBtn" type="button">Set defence</button><span class="hint" id="secs"></span></div></div>`;
-        const o = $("#opts"), O = G.OPTIONS;
-        const formation = group(o, "formation", { label: "Formation", items: O.formation }, "standard");
-        const guard = group(o, "guard", { label: "Guard", items: O.guard }, "centre");
-        const tackle = group(o, "tackle", { label: "Tackle", items: O.tackle }, "ankle");
-        const risk = group(o, "risk", { label: "When", items: O.risk }, G.onCourt(M, "A").length <= 3 ? "early" : "wait");
-        finish(() => ({ formation: formation(), guard: guard(), tackle: tackle(), risk: risk() }));
-      }
-      function finish(read) {
-        const bar = host.querySelector(".timer i"), secs = $("#secs"), t0 = performance.now();
-        let done = false;
-        const go = () => { if (done) return; done = true; cancelAnimationFrame(raf); host.innerHTML = ""; resolve(read()); };
-        let raf = 0;
-        const tick = () => {
-          if (!rules.hidden) { raf = requestAnimationFrame(tick); return; }      // the clock pauses while the rules are open
-          const left = SECS - (performance.now() - t0) / 1000;
-          bar.style.transform = `scaleX(${Math.max(0, left / SECS)})`; secs.textContent = `${Math.ceil(Math.max(0, left))} s to decide`;
-          if (left <= 0) go(); else raf = requestAnimationFrame(tick);
-        };
-        let pausedAt = 0;
-        raf = requestAnimationFrame(tick);
-        $("#goBtn").addEventListener("click", go);
-      }
+  let game = null;
+  const ui = {
+    board(M, josh) { last.M = M; board(M); meters(null, josh); },
+    raidStart(R, M) {
+      last.M = M; board(M); meters(R, game.state.josh);
+      const total = M.raidsEach, n = M.done[R.team] + 1;
+      $("#raidNo").textContent = `${Math.min(n, total)} / ${total}`; $("#raidSub").textContent = R.user ? "your raid" : "CPU raid";
+      if (M.golden && n === total) $("#raidSub").textContent = R.user ? "golden raid (you)" : "golden raid (CPU)";
+      $("#raidTitle").textContent = R.user ? `Your raid · #${R.raider.n}` : `Defend · CPU #${R.raider.n}`;
+      $("#raidTag").innerHTML = R.dod ? `<span class="tag-red">Do-or-die</span>` : "";
+      setStatus(R.user ? "Walking to the mid-line…" : "The CPU raider is coming. Watch for the white ring.");
+      say(R.user ? "Your raid" : "Defend", R.user ? (R.dod ? "Do-or-die: you must score" : "Hold CHANT before you cross") : "Tackle when the rings meet", 1400);
+      pad();
+    },
+    ready(R) { if (R.user) setStatus("<b>Hold Space / Chant</b>, then cross the mid-line. Touch with J / K, get home."); },
+    raidTick(R, josh) { meters(R, josh); if (R.user && !R.caught) { const h = specialHint(R, josh); if (h) setStatus(h, true); else if (R.crossed) setStatus(R.touched.size || R.bonus ? "<b>Get home!</b> Cross the mid-line before your breath runs out." : R.baulk ? "Past the baulk line. Touch a defender (J / K) or go home." : "Go past the <b>baulk line</b> or touch someone."); } },
+    raidUpdate(R, josh) { meters(R, josh); },
+    flash(msg) { say("", msg, 1200); },
+    caught(R) { if (R.caught.canStretch && R.user) say("Stretch!", "Mash L / Special to reach the line", 1400); },
+    timing(q, side) { say(q === "perfect" ? "Perfect!" : q === "good" ? "Good" : q === "none" ? "Too slow" : side === "early" ? "Too early" : "Too late", "", 900); },
+    prompt(t) { setStatus(`<b>${t}</b> Press Space / Tackle when the white ring meets the green ring.`, true); },
+    raidEnd(sum, M, josh) { last.M = M; board(M); log(sum); meters(null, josh); setStatus(sum.note); pad(); },
+    finish(M) {
+      document.body.classList.remove("playing");
+      const a = M.A.score, b = M.B.score, S = M.stats;
+      if (court) court.banner(`FULL TIME · YOU ${a} – ${b} CPU`, a >= b ? "gold" : "dark");
+      $("#result").innerHTML = `<span class="eyebrow">Full time · ${difficulty} computer</span><h2>${a > b ? "You win!" : a < b ? "The computer wins" : "It's a tie"}</h2>
+        <div class="final-score"><span style="color:var(--you)">${a}</span> – <span style="color:var(--cpu)">${b}</span></div>
+        <div class="widget"><div class="tbl-wrap"><table class="tbl stat-tbl"><thead><tr><th></th><th>You</th><th>CPU</th></tr></thead><tbody>
+          <tr><td>Raid points</td><td>${S.A.raidPts}</td><td>${S.B.raidPts}</td></tr><tr><td>Tackle points</td><td>${S.A.tacklePts}</td><td>${S.B.tacklePts}</td></tr>
+          <tr><td>All-Out points</td><td>${S.A.allOut * 2}</td><td>${S.B.allOut * 2}</td></tr><tr><td>Touches</td><td>${S.A.touches}</td><td>${S.B.touches}</td></tr>
+          <tr><td>Successful raids</td><td>${S.A.success}</td><td>${S.B.success}</td></tr><tr><td>Specials used</td><td>${S.A.specials}</td><td>${S.B.specials}</td></tr><tr><td>Best raid</td><td>+${S.A.best}</td><td>+${S.B.best}</td></tr></tbody></table></div></div>
+        <div class="go-row"><button class="btn primary big-btn" id="again" type="button">Play again</button><button class="btn" id="settings" type="button">Change jersey or level</button></div>`;
+      show("result");
+      $("#again").addEventListener("click", start);
+      $("#settings").addEventListener("click", () => { court && court.sync({ A: [], B: [] }); court && court.setScore(null); show("setup"); });
+    }
+  };
+  if (court) game = A.create(court, G, ui);
+
+  function start() {
+    if (!game) return;
+    $("#log").innerHTML = ""; $("#cpuName").textContent = `CPU · ${difficulty}`;
+    show("match"); document.body.classList.add("playing");
+    game.startMatch({ difficulty });
+  }
+  $("#startBtn").addEventListener("click", start);
+  $("#rotateAnyway").addEventListener("click", () => { $("#rotate").style.display = "none"; document.body.classList.add("portrait-ok"); });
+
+  /* camera */
+  let cam = "chase";
+  $$("[data-cam]").forEach((b) => b.addEventListener("click", toggleCam));
+  function toggleCam() { cam = cam === "chase" ? "broadcast" : "chase"; game && game.setCamera(cam); $$("[data-cam]").forEach((b) => (b.textContent = b.closest(".mini-btns") ? "Camera" : `Camera: ${cam === "chase" ? "behind" : "TV"}`)); }
+
+  /* ---------- keyboard ---------- */
+  const keys = {};
+  function stickFromKeys() {
+    const x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+    const y = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+    game && game.setStick(x, y);
+  }
+  addEventListener("keydown", (e) => {
+    if (!game || $("#match").hidden || !rules.hidden) return;
+    if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
+    if (e.repeat) return;
+    keys[e.code] = true; stickFromKeys();
+    const st = game.state;
+    if (e.code === "Space") { if (st.R && !st.R.user) game.press("tackle"); else game.setChant(true); }
+    if (e.code === "KeyJ") game.press("hand");
+    if (e.code === "KeyK") game.press("toe");
+    if (e.code === "KeyL") game.press("special");
+    if (e.code === "KeyC") toggleCam();
+  });
+  addEventListener("keyup", (e) => { keys[e.code] = false; stickFromKeys(); if (e.code === "Space" && game) game.setChant(false); });
+  addEventListener("blur", () => { for (const k in keys) keys[k] = false; game && game.setStick(0, 0); game && game.setChant(false); });
+
+  /* ---------- touch controls ---------- */
+  const touchCapable = matchMedia("(pointer: coarse)").matches;
+  if (touchCapable) $("#touchui").classList.add("on");
+  let padMode = null;
+  function pad() {
+    const st = game && game.state; const R = st && st.R;
+    const defending = !!(R && !R.user);
+    const chantBtn = $("#pad [data-b=chant]"); if (chantBtn) chantBtn.classList.toggle("on", !!(R && R.chanting));
+    if (padMode === defending) return;
+    padMode = defending;
+    $("#pad").innerHTML = defending ? `<button class="tackle" data-b="tackle">Tackle</button>`
+      : `<button class="chant${R && R.chanting ? " on" : ""}" data-b="chant">Chant (hold)</button><button data-b="hand">Hand</button><button data-b="toe">Toe</button><button class="special" data-b="special" style="grid-column:1/-1">Special</button>`;
+    $("#pad").querySelectorAll("button").forEach((b) => {
+      const k = b.dataset.b;
+      b.addEventListener("pointerdown", (e) => { e.preventDefault(); if (k === "chant") { game.setChant(true); b.classList.add("on"); } else game.press(k); });
+      if (k === "chant") ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => b.addEventListener(ev, () => { game.setChant(false); b.classList.remove("on"); }));
     });
   }
-
-  const ESCAPE_ANIM = { sprint: "run", dubki: "dubki", lion: "lion", frog: "frog" };
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  async function waitSeated() {
-    if (!court) return;
-    const t0 = performance.now();
-    const walking = () => ["A", "B"].some((t) => M[t].out.some((n) => Math.abs(court.players[t][n - 1].g.position.x) < 8.6));
-    while (performance.now() - t0 < 25000 && walking()) await wait(200);
+  const stick = $("#stick"), knob = stick.querySelector("i");
+  let sid = null;
+  function stickMove(e) {
+    const r = stick.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    let dx = (e.clientX - cx) / (r.width / 2), dy = (e.clientY - cy) / (r.height / 2); const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; }
+    knob.style.transform = `translate(${dx * 38}px, ${dy * 38}px)`; game && game.setStick(dx, -dy);
   }
-
-  async function playMatch(myToken) {
-    while (!M.over && myToken === token) {
-      const R = M.raiding, mine = R === "A";
-      const myPlan = await askPlan(mine);
-      if (myToken !== token) return;
-      const raid = mine ? myPlan : G.cpuRaidPlan(M, Math.random);
-      const def = mine ? G.cpuDefencePlan(M, Math.random) : myPlan;
-      const o = G.resolve(M, raid, def);
-      const before = { A: [...M.A.out], B: [...M.B.out] }, clock0 = M.clock;
-      const dur = G.raidDuration(o);
-      const sum = G.apply(M, o, dur);
-      $("#cardHost").innerHTML = `<div class="status">${mine ? "Your raider" : "CPU raider"} <b>#${o.raider}</b> is on the mat${o.dod ? " · do-or-die" : ""}…</div>`;
-      $("#replayBtn").disabled = true;
-      // the match clock counts down while the raid plays out (one real second per match second, up to the raid's length)
-      const tStart = performance.now();
-      const clockTimer = setInterval(() => renderBoardClock(Math.min(dur, (performance.now() - tStart) / 1000)), 250);
-      function renderBoardClock(el) { $("#clock").textContent = fmt(M.length - Math.min(M.length, clock0 + el)); }
-      C.sync(before);
-      await C.playRaid({ team: R, raiderN: o.raider, touches: o.kind === "score" ? o.touches : 0, victimsN: o.victims, bonus: o.bonus,
-        tackled: o.kind === "tackle", attack: o.raid.attack, escape: ESCAPE_ANIM[o.raid.escape], tackle: o.def.tackle, zone: o.raid.zone, def: o.def,
-        bannerText: sum.banner, bannerTone: sum.tone, override: o.kind === "dodfail" ? { tackled: true } : null });
-      clearInterval(clockTimer);
-      if (myToken !== token) return;
-      await wait(450);
-      C.sync({ A: M.A.out, B: M.B.out });
-      renderBoard(); addLog(sum.entry);
-      $("#replayBtn").disabled = !C.hasReplay();
-      await waitSeated();
-      if (sum.entry.halftime && !M.over) {
-        C.banner(`HALF TIME · YOU ${M.A.score} – ${M.B.score} CPU`, "dark");
-        $("#cardHost").innerHTML = `<div class="card"><h2>Half time</h2><p>You ${M.A.score} – ${M.B.score} CPU. The second half starts with the clock at ${fmt(M.length - M.clock)}.</p><div class="go-row"><button class="btn primary" id="h2" type="button">Start 2nd half</button></div></div>`;
-        await new Promise((r) => $("#h2").addEventListener("click", r));
-      } else await wait(700);
-    }
-    if (myToken === token) finishMatch();
-  }
-
-  function finishMatch() {
-    const a = M.A.score, b = M.B.score, S = M.stats;
-    const head = a > b ? "You win!" : a < b ? "The computer wins" : "It's a tie";
-    C.banner(`FULL TIME · YOU ${a} – ${b} CPU`, a >= b ? "gold" : "dark");
-    const pct = (s) => (s.raids ? Math.round(100 * s.success / s.raids) + "%" : "–");
-    const best = (s) => (s.best ? `+${s.best.pts} (${s.best.desc})` : "–");
-    $("#result").innerHTML = `<span class="eyebrow">Full time · ${difficulty[0].toUpperCase() + difficulty.slice(1)} computer</span>
-      <h2>${head}</h2>
-      <div class="final-score"><span style="color:var(--you)">${a}</span> – <span style="color:var(--cpu)">${b}</span></div>
-      <div class="widget"><div class="tbl-wrap"><table class="tbl stat-tbl"><thead><tr><th></th><th>You</th><th>CPU</th></tr></thead><tbody>
-        <tr><td>Raid points</td><td>${S.A.raidPts}</td><td>${S.B.raidPts}</td></tr>
-        <tr><td>Tackle points</td><td>${S.A.tacklePts}</td><td>${S.B.tacklePts}</td></tr>
-        <tr><td>All-Out points</td><td>${S.A.allOut * 2}</td><td>${S.B.allOut * 2}</td></tr>
-        <tr><td>Raids</td><td>${S.A.raids}</td><td>${S.B.raids}</td></tr>
-        <tr><td>Successful raids</td><td>${pct(S.A)}</td><td>${pct(S.B)}</td></tr>
-        <tr><td>Best raid</td><td>${best(S.A)}</td><td>${best(S.B)}</td></tr>
-      </tbody></table></div></div>
-      <div class="go-row"><button class="btn primary big-btn" id="again" type="button">Play again</button><button class="btn" id="settings" type="button">Change jersey or level</button></div>`;
-    show("result");
-    $("#again").addEventListener("click", startMatch);
-    $("#settings").addEventListener("click", () => { token++; C.sync({ A: [], B: [] }); C.setScore(null); show("setup"); });
-  }
-
-  function startMatch() {
-    token++;
-    M = G.newMatch({ difficulty, length: 300 });
-    $("#log").innerHTML = "";
-    $("#cpuName").textContent = `CPU · ${difficulty}`;
-    show("match"); renderBoard();
-    C.sync({ A: [], B: [] }); C.setView("wide"); C.setAutoRotate(false);
-    addLog({ n: 0, team: "A", raider: "–", note: "Toss won: you raid first. Pick your raider." });
-    playMatch(token);
-  }
-  $("#startBtn").addEventListener("click", startMatch);
-  $("#replayBtn").addEventListener("click", async () => { if (C.busy) return; $("#replayBtn").disabled = true; await C.replay(); $("#replayBtn").disabled = false; });
+  stick.addEventListener("pointerdown", (e) => { sid = e.pointerId; stick.setPointerCapture(sid); stickMove(e); });
+  stick.addEventListener("pointermove", (e) => { if (e.pointerId === sid) stickMove(e); });
+  ["pointerup", "pointercancel"].forEach((ev) => stick.addEventListener(ev, (e) => { if (e.pointerId !== sid) return; sid = null; knob.style.transform = ""; game && game.setStick(0, 0); }));
+  pad();
+  window.__game = game;
 })();
 </script>
 </body>

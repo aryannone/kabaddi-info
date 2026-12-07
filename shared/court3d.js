@@ -713,6 +713,8 @@
       if (recording && !replaying) recording.tags.push({ rt: performance.now(), name, team: p.team, n: p.n });
     }
     let raiding = false;
+    const tickHooks = [];
+    let followP = null, followS = 1;
     const onCourt = (t) => players[t].filter((p) => !outLists[t].includes(p.n));
     const nearest = (list, pos, k) => [...list].sort((a, b) => a.g.position.distanceTo(pos) - b.g.position.distanceTo(pos)).slice(0, k);
     const V = (x, z) => new THREE.Vector3(x, 0.1, z);
@@ -1146,7 +1148,10 @@
       // camera angles: broadcast (the chapter's view), raider cam (behind his shoulder), overhead
       tmp2.copy(camera.position); tmp3.copy(cam.target);
       const who = subj || (lastResult && lastResult.raider);
-      if (angle === "raider" && who) {
+      if (angle === "chase" && followP) {
+        const fp = followP.g.position;
+        tmp2.set(fp.x - followS * 6.4, 4.6, fp.z * 0.6); tmp3.set(fp.x + followS * 3.4, 0.4, fp.z * 0.7);   // high and back enough to read the whole half
+      } else if (angle === "raider" && who) {
         const rp = who.g.position, fx = Math.sin(who.yaw), fz = Math.cos(who.yaw);
         tmp2.set(rp.x - fx * 3.2, 2.2, rp.z - fz * 3.2); tmp3.set(rp.x + fx * 2.5, 0.9, rp.z + fz * 2.5);
       } else if (angle === "overhead") { tmp3.copy(cam.target); tmp2.set(tmp3.x, 22 * (camera.aspect < 1 ? 1.3 : 1), tmp3.z + 4); }
@@ -1217,6 +1222,7 @@
       if (replaying) { playReplay(now, time); staff.forEach(stepOne); }
       else {
       updateAI(time, ds);
+      for (const f of tickHooks) f(dt, ds, time);
       players.A.concat(players.B, staff).forEach(stepOne);
       // no overlapping bodies: keep players a body-width apart, except the ones actually grabbing the raider
       const liveP = players.A.concat(players.B).filter((p) => !outLists[p.team].includes(p.n) && p.airY < 0.2 && p.liftY < 0.15).concat(staff.filter((p) => p.mode !== "sit"));
@@ -1291,7 +1297,11 @@
       setAutoRotate: (v) => { autoRotate = v; }, resetUser: () => { user.theta = 0; user.phi = 0; user.zoom = 1; },
       setLabels: (on) => { showGroups.court = on; },
       get busy() { return raiding || !!replaying; }, outLists: () => outLists, players,
-      setKit, setNames, camera, replay, hasReplay: () => !!lastRec, setAngle: (m) => { angle = m; angleT = performance.now(); }, banner, setScore, get lastResult() { return lastResult; }
+      onTick: (f) => { tickHooks.push(f); return () => { const i = tickHooks.indexOf(f); if (i >= 0) tickHooks.splice(i, 1); }; },
+      setRaid: (o) => { raid = o; }, getRaid: () => raid, simTime: () => simNow, wait, jump, moveTo, slowmo, showMove, emit,
+      setChant: (on, p) => { showGroups.chant = on; if (p) chantLabel.follow = p; },
+      setFollow: (p, side) => { followP = p; followS = side || 1; },
+      scene, setKit, setNames, camera, replay, hasReplay: () => !!lastRec, setAngle: (m) => { angle = m; angleT = performance.now(); }, banner, setScore, get lastResult() { return lastResult; }
     };
   }
 
