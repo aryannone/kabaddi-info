@@ -4,6 +4,8 @@ An interactive 3D kabaddi website built from the research brief (points 1–4) a
 
 `full-3d.html` is the site: a fixed 3D court that every chapter drives as you scroll. On Vercel the root `/` serves it.
 
+`play.html` (served at `/play`) is a 5-minute match against the computer: you pick each raid and each defence, the arena plays it out under Pro Kabaddi rules. Its rules engine and computer opponent live in `shared/game.js`, which has no 3D code and can be tested on its own.
+
 Shared code lives in `shared/`:
 - `content.js`: all text and data, so edit this file to change wording
 - `widgets.js`: the cant game, scoreboard simulator, revival and All-Out demos and other interactive pieces

@@ -77,6 +77,8 @@
   .live-log div { padding: .25rem .45rem; border-radius: 5px; background: var(--surface-2); }
   .live-log div:not(:first-child) { opacity: .6; }
   .live-log b { color: var(--clay); }
+  .play-link { font: 700 .78rem var(--f-body); color: #fff; background: var(--clay); text-decoration: none; padding: .5rem .85rem; border-radius: 999px; }
+  .play-cta { justify-self: start; text-decoration: none; }
   .scroll-cue { font: 600 .72rem var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 
   .end { min-height: auto; padding-block: 12vh 6vh; }
@@ -119,6 +121,7 @@
 <header class="bar">
   <a class="brand" href="#hero">Kabaddi <small>कबड्डी</small></a>
   <span class="sp"></span>
+  <a class="play-link" href="play">Play a match</a>
   <button class="theme-btn" id="themeBtn" type="button" aria-label="Toggle light or dark theme">◐</button>
 </header>
 <nav class="rail" id="rail" aria-label="Chapters"></nav>
@@ -131,6 +134,7 @@
       <span class="deva" lang="hi" id="heroDeva"></span>
       <p class="lede" id="heroLede"></p>
       <div class="stats" id="stats"></div>
+      <a class="btn primary play-cta" href="play">Play a match vs computer →</a>
       <div class="widget live" id="live" aria-live="polite">
         <div class="widget-title"><span><i class="dot-live"></i>Live match · Pro Kabaddi rules</span><span data-l="raidno">Raid 0 / 20</span></div>
         <div class="live-sb">

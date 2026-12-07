@@ -983,7 +983,7 @@
     const pill = "display:flex;align-items:center;gap:8px;background:rgba(18,13,10,.88);color:#fff;border-radius:7px;padding:5px 11px;box-shadow:0 6px 20px rgba(0,0,0,.25);transition:opacity .35s, transform .35s;";
     hud.innerHTML = `<div data-row style="position:absolute;top:calc(env(safe-area-inset-top,0px) + 66px);display:flex;gap:8px;transform:translateX(-50%);">
         <div data-score style="${pill}opacity:0;font:700 12px/1 'JetBrains Mono',monospace;letter-spacing:.08em;">
-          <span style="color:#9fb0ff">A</span><b data-sa style="font:900 22px/1 'Big Shoulders Display',sans-serif;font-variant-numeric:tabular-nums">0</b><span style="opacity:.5">–</span><b data-sb style="font:900 22px/1 'Big Shoulders Display',sans-serif;font-variant-numeric:tabular-nums">0</b><span style="color:#f3b552">B</span></div>
+          <span data-na style="color:#9fb0ff">A</span><b data-sa style="font:900 22px/1 'Big Shoulders Display',sans-serif;font-variant-numeric:tabular-nums">0</b><span style="opacity:.5">–</span><b data-sb style="font:900 22px/1 'Big Shoulders Display',sans-serif;font-variant-numeric:tabular-nums">0</b><span data-nb style="color:#f3b552">B</span></div>
         <div data-clock style="${pill}opacity:0;border-left:3px solid #e0733f;font:700 11px/1 'JetBrains Mono',monospace;letter-spacing:.1em;">
           <span data-lab style="white-space:nowrap">RAID</span><b data-time style="font:900 22px/1 'Big Shoulders Display',sans-serif;font-variant-numeric:tabular-nums;min-width:2.6em;text-align:center">0:30</b><span data-who style="opacity:.75;white-space:nowrap"></span></div>
       </div>
@@ -1004,7 +1004,9 @@
         { opacity: 0, transform: "translateX(-50%) translateY(-8px) scale(1)" }
       ], { duration: 2600, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both" });
     }
+    const teamName = { A: "TEAM A", B: "TEAM B" };
     function setScore(a, b) { scoreOn = a != null; if (scoreOn) { Hq("sa").textContent = a; Hq("sb").textContent = b; } }
+    function setNames(na, nb, ca, cb) { Hq("na").textContent = na; Hq("nb").textContent = nb; teamName.A = na; teamName.B = nb; if (ca) Hq("na").style.color = ca; if (cb) Hq("nb").style.color = cb; }
     function updateHud() {
       hudRow.style.left = hudX + "px"; bannerEl.style.left = hudX + "px";
       const live = raid && raid.raider && raid.start != null;
@@ -1012,7 +1014,7 @@
       else if (live) {
         const left = Math.max(0, 30 - (simNow - raid.start) / 1000);
         Hq("lab").textContent = "RAID"; Hq("time").textContent = "0:" + String(Math.ceil(left)).padStart(2, "0");
-        Hq("who").textContent = `TEAM ${raid.team} · #${raid.raider.n}`;
+        Hq("who").textContent = `${teamName[raid.team]} · #${raid.raider.n}`;
       }
       clockEl.style.opacity = live || replaying ? 1 : 0;
       scoreEl.style.opacity = scoreOn ? 1 : 0; scoreEl.style.display = scoreOn ? "flex" : "none";
@@ -1024,7 +1026,18 @@
       matMat.color.copy(lin(col.mat)); lobbyMat.color.copy(lin(col.clay)); groundMat.color.copy(lin(col.ground));
       goldM.color.copy(lin(col.gold)); inkM.color.copy(lin(col.ink));
       players.A.forEach((p) => p.m.color.copy(lin(col.indigo))); players.B.forEach((p) => p.m.color.copy(lin(col.saffron)));
+      applyKits();
     }
+    const kits = {};
+    function shade(hex, f) { const c = new THREE.Color(hex); c.multiplyScalar(f); return "#" + c.getHexString(); }
+    function applyKits() {
+      ["A", "B"].forEach((t) => {
+        if (!kits[t]) return;
+        players[t].forEach((p) => p.m.color.copy(lin(kits[t])));
+        staff.forEach((p) => { if (p.team !== t) return; if (p.role === "sub") p.m.color.copy(lin(kits[t])); if (p.role === "coach" || p.role === "assistant") p.m.color.copy(lin(shade(kits[t], 0.62))); });
+      });
+    }
+    function setKit(team, hex) { kits[team] = hex; applyKits(); }
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     mq.addEventListener && mq.addEventListener("change", () => setTimeout(retheme, 30));
     new MutationObserver(() => setTimeout(retheme, 30)).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -1222,7 +1235,7 @@
       setAutoRotate: (v) => { autoRotate = v; }, resetUser: () => { user.theta = 0; user.phi = 0; user.zoom = 1; },
       setLabels: (on) => { showGroups.court = on; },
       get busy() { return raiding || !!replaying; }, outLists: () => outLists, players,
-      camera, replay, hasReplay: () => !!lastRec, setAngle: (m) => { angle = m; angleT = performance.now(); }, banner, setScore, get lastResult() { return lastResult; }
+      setKit, setNames, camera, replay, hasReplay: () => !!lastRec, setAngle: (m) => { angle = m; angleT = performance.now(); }, banner, setScore, get lastResult() { return lastResult; }
     };
   }
 
