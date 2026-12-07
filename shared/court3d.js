@@ -905,7 +905,9 @@
         const pts = tackled ? 0 : victims.length + (bonus ? 1 : 0);
         const result = { raider, raiderN: raider.n, team, victims, touches: victims.length, bonus, tackled, superTackle: tackled && defendersLeft <= 3, points: pts, used };
         // TV-style result banner
-        if (tackled) banner(result.superTackle ? "SUPER TACKLE · +2" : "TACKLE · +1 DEFENCE", "indigo");
+        if (o.override) Object.assign(result, o.override);   // the caller's match engine has the final word on the result
+        if (o.bannerText) banner(o.bannerText, o.bannerTone || "clay");
+        else if (tackled) banner(result.superTackle ? "SUPER TACKLE · +2" : "TACKLE · +1 DEFENCE", "indigo");
         else if (pts >= 3) banner(`SUPER RAID · +${pts}`, "gold");
         else if (pts > 0) banner(`+${pts} POINT${pts > 1 ? "S" : ""} · ${team === "A" ? "TEAM A" : "TEAM B"}`, "clay");
         else banner("EMPTY RAID", "dark");
