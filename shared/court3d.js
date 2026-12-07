@@ -250,7 +250,7 @@
       R.lL.ft.rotation.x = -(R.lL.hip.rotation.x + R.lL.kn.rotation.x) * (1 - sw * 0.4);
       R.lR.ft.rotation.x = -(R.lR.hip.rotation.x + R.lR.kn.rotation.x) * (1 - sw * 0.4) * (1 - Q.hike) + Q.hike * 0.6;
       R.lL.hip.rotation.z = 0.2 * crouch * (1 - sw) + Q.straddle * 0.95; R.lR.hip.rotation.z = -0.2 * crouch * (1 - sw) - Q.kick * 0.25 - Q.straddle * 0.95;
-      const live = (p.mode === "defend" || p.mode === "raid" ? 1 : p.mode === "ready" ? 0.45 : 0) * Math.abs(Math.sin(time * p.pers.bf + p.pers.ph)) * p.pers.ba * 1.4; // bouncing on the toes, each to his own rhythm
+      const live = (p.mode === "defend" || p.mode === "raid" ? 1 : 0) * (0.5 - 0.5 * Math.cos(time * p.pers.bf * 0.55 + p.pers.ph)) * p.pers.ba; // bouncing on the toes, each to his own rhythm
       const breathe = Math.sin(time * 2.2 + p.n) * 0.012;
       R.pelvis.position.y = L1 * Math.cos(a) + L2 * Math.cos(b - a) + FOOT + Math.abs(Math.sin(ph)) * 0.06 * sw + (1 - sw) * (breathe + live) - Q.drop;
       R.pelvis.rotation.x = Q.pitch; R.pelvis.rotation.z = Q.roll;
@@ -369,7 +369,7 @@
           const rp = raid.raider.g.position;
           X = h.x + p.shuf.x * 0.4; Z = h.z + p.shuf.z * 0.4; sp = 2; mode = "stand"; look = { x: rp.x, z: rp.z };
         } else {
-          X = h.x + Math.sin(time * 0.7 + p.pers.ph) * 0.1 + p.shuf.x; Z = h.z + Math.sin(time * 0.9 + p.pers.ph * 1.3) * 0.15 + p.shuf.z;
+          X = h.x + p.shuf.x; Z = h.z + p.shuf.z;
           const far = Math.hypot(h.x - gp.x, h.z - gp.z) > 0.7;
           sp = far ? 3.2 : 1.4; mode = far ? "walk" : "ready"; look = { x: 0, z: gp.z * 0.5 };
           if (introHold) { X = gp.x; Z = gp.z; mode = "walk"; }
@@ -415,7 +415,7 @@
     // the referee and umpire U1 work the far side, U2 the near side, two line umpires patrol the corners; LED boards ring the
     // mat and tiered stands rise behind them.
     const lowSpec = Math.min(window.innerWidth, window.innerHeight) < 700 || (navigator.hardwareConcurrency || 8) <= 4;
-    const FOP_X = 10.2, FOP_Z = 8.0, BENCH_Z = -9.25, BOARD_FAR = -10.35, BOARD_NEAR = 8.85, BOARD_END = 10.85;
+    const FOP_X = 12.2, FOP_Z = 9.6, BENCH_Z = -10.9, BOARD_FAR = -12.1, BOARD_NEAR = 10.6, BOARD_END = 12.85;
     const apronMat = std("#9c6a45", { roughness: 0.9 });
     const apron = new THREE.Mesh(new THREE.BoxGeometry(FOP_X * 2, 0.04, FOP_Z * 2), apronMat); apron.position.y = 0.02; apron.receiveShadow = true; scene.add(apron);
     const benchMat = std("#2a2420", { roughness: 0.6 }), tableMat = std("#3b322b", { roughness: 0.5 }), tableTop = std("#e9e2d6", { roughness: 0.4 });
@@ -462,10 +462,10 @@
         }
       }
     }
-    stand(6, 26, { x: 0, z: -11.0 }, { x: 0, z: -1 }, { x: 1, z: 0 }, 0);              // far side, behind the benches
-    stand(4, 26, { x: 0, z: 9.6 }, { x: 0, z: 1 }, { x: 1, z: 0 }, Math.PI);           // near side (lower, so the camera sees over it)
-    stand(5, 18, { x: -11.6, z: -0.75 }, { x: -1, z: 0 }, { x: 0, z: 1 }, Math.PI / 2);   // Team A end
-    stand(5, 18, { x: 11.6, z: -0.75 }, { x: 1, z: 0 }, { x: 0, z: 1 }, -Math.PI / 2);    // Team B end
+    stand(6, 30, { x: 0, z: -12.75 }, { x: 0, z: -1 }, { x: 1, z: 0 }, 0);              // far side, behind the benches
+    stand(4, 30, { x: 0, z: 11.25 }, { x: 0, z: 1 }, { x: 1, z: 0 }, Math.PI);           // near side (lower, so the camera sees over it)
+    stand(5, 22, { x: -13.6, z: -0.75 }, { x: -1, z: 0 }, { x: 0, z: 1 }, Math.PI / 2);   // Team A end
+    stand(5, 22, { x: 13.6, z: -0.75 }, { x: 1, z: 0 }, { x: 0, z: 1 }, -Math.PI / 2);    // Team B end
 
     // the crowd: instanced bodies, heads and arms so hundreds of fans stay cheap to draw
     const NS = seats.length;
@@ -532,16 +532,16 @@
     const darker = { A: "#1f2a55", B: "#a8650e" };
     ["A", "B"].forEach((t) => {
       const sx = t === "A" ? -1 : 1;
-      addStaff(t, 20, { shirt: darker[t], trousers: "#1c1a19", noNumber: true, pos: { x: sx * 4.2, z: -8.5 }, yaw: 0 }, "coach", { range: [sx * 2.3, sx * 6.4].sort((a, b) => a - b) });
-      addStaff(t, 21, { shirt: darker[t], trousers: "#1c1a19", noNumber: true, pos: { x: sx * 6.95, z: -8.75 }, yaw: 0 }, "assistant", { range: [sx * 6.3, sx * 7.4].sort((a, b) => a - b) });
+      addStaff(t, 20, { shirt: darker[t], trousers: "#1c1a19", noNumber: true, pos: { x: sx * 4.2, z: -9.9 }, yaw: 0 }, "coach", { range: [sx * 2.0, sx * 5.3].sort((a, b) => a - b) });
+      addStaff(t, 21, { shirt: darker[t], trousers: "#1c1a19", noNumber: true, pos: { x: sx * 7.2, z: -10.1 }, yaw: 0 }, "assistant", { range: [sx * 6.6, sx * 7.6].sort((a, b) => a - b) });
       for (let k = 0; k < 5; k++) addStaff(t, 8 + k, { pos: { x: sx * (2.75 + k * 0.85), z: BENCH_Z - 0.15 }, yaw: 0, noShadow: lowSpec }, "sub", { sit: true });
     });
     const offShirt = "#151515", umpShirt = "#f1efe9";
-    const referee = addStaff("O", 30, { shirt: offShirt, trousers: "#2b2b2b", noNumber: true, pos: { x: 0.4, z: -6.0 }, yaw: 0 }, "referee", { range: [-1.6, 1.6], lane: -6.0 });
-    const u1 = addStaff("O", 31, { shirt: umpShirt, trousers: "#2b2b2b", noNumber: true, pos: { x: -3.2, z: -6.3 }, yaw: 0 }, "umpire", { range: [-5.6, 5.6], lane: -6.3 });
-    const u2 = addStaff("O", 32, { shirt: umpShirt, trousers: "#2b2b2b", noNumber: true, pos: { x: 2.0, z: 5.9 }, yaw: Math.PI }, "umpire", { range: [-5.6, 5.6], lane: 5.9 });
-    addStaff("O", 33, { shirt: umpShirt, trousers: "#2b2b2b", noNumber: true, pos: { x: -7.35, z: 3.6 }, yaw: Math.PI / 2 }, "line", { corner: -1 });
-    addStaff("O", 34, { shirt: umpShirt, trousers: "#2b2b2b", noNumber: true, pos: { x: 7.35, z: -3.6 }, yaw: -Math.PI / 2 }, "line", { corner: 1 });
+    const referee = addStaff("O", 30, { shirt: offShirt, trousers: "#2b2b2b", noNumber: true, pos: { x: 0.4, z: -6.7 }, yaw: 0 }, "referee", { range: [-1.6, 1.6], lane: -6.7 });
+    const u1 = addStaff("O", 31, { shirt: umpShirt, trousers: "#2b2b2b", noNumber: true, pos: { x: -3.2, z: -7.2 }, yaw: 0 }, "umpire", { range: [-5.6, 5.6], lane: -7.2 });
+    const u2 = addStaff("O", 32, { shirt: umpShirt, trousers: "#2b2b2b", noNumber: true, pos: { x: 2.0, z: 6.7 }, yaw: Math.PI }, "umpire", { range: [-5.6, 5.6], lane: 6.7 });
+    addStaff("O", 33, { shirt: umpShirt, trousers: "#2b2b2b", noNumber: true, pos: { x: -7.6, z: 3.6 }, yaw: Math.PI / 2 }, "line", { corner: -1 });
+    addStaff("O", 34, { shirt: umpShirt, trousers: "#2b2b2b", noNumber: true, pos: { x: 7.6, z: -3.6 }, yaw: -Math.PI / 2 }, "line", { corner: 1 });
     [-0.6, 0.6].forEach((x, i) => addStaff("O", 35 + i, { shirt: "#5a5f66", trousers: "#2b2b2b", noNumber: true, pos: { x, z: BENCH_Z - 0.6 }, yaw: 0, noShadow: true }, "scorer", { sit: true }));
     staff.forEach((p) => { p.blob = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, toneMapped: false })); p.blob.rotation.x = -Math.PI / 2; p.blob.renderOrder = 1; scene.add(p.blob); });
     const later = (ms, f) => setTimeout(f, ms);
@@ -599,7 +599,7 @@
           Z = p.lane; sp = 2.6; look = rp ? { x: rp.x, z: rp.z } : { x: gp.x, z: 0 };
         } else if (p.role === "line") {
           // line umpires walk between the corners of their end, watching the back line
-          X = p.corner * 7.35; Z = rp && Math.sign(rp.x) === p.corner ? Math.max(-4.4, Math.min(4.4, rp.z)) : Math.sin(time * 0.15 + p.pers.ph) * 3.6; sp = 1.8;
+          X = p.corner * 7.6; Z = rp && Math.sign(rp.x) === p.corner ? Math.max(-4.4, Math.min(4.4, rp.z)) : Math.sin(time * 0.15 + p.pers.ph) * 3.6; sp = 1.8;
           look = { x: p.corner * 5, z: Z };
         }
         p.mode = Math.hypot(X - gp.x, Z - gp.z) > 0.35 ? "walk" : p.role === "coach" && !rp ? "coach" : "stand";
@@ -632,15 +632,15 @@
 
     // camera rig (spherical around a target, with user drag offsets)
     const VIEWS = {
-      hero:    { r: 31, theta: -0.55, phi: 0.95, target: [0, 0, 0] },
-      wide:    { r: 28, theta: 0.0, phi: 0.85, target: [0, 0, 0] },
-      top:     { r: 30, theta: 0.0, phi: 0.06, target: [0, 0, 0] },
-      court:   { r: 25, theta: 0.0, phi: 0.5, target: [0.5, 0, 0] },
+      hero:    { r: 36, theta: -0.55, phi: 0.95, target: [0, 0, 0] },
+      wide:    { r: 33, theta: 0.0, phi: 0.85, target: [0, 0, 0] },
+      top:     { r: 34, theta: 0.0, phi: 0.06, target: [0, 0, 0] },
+      court:   { r: 27, theta: 0.0, phi: 0.5, target: [0.5, 0, 0] },
       raid:    { r: 14, theta: -1.2, phi: 0.9, target: [2, 0, 0] },
       follow:  { r: 17, theta: 0.0, phi: 0.78, target: [1.5, 0, 0] },
       block:   { r: 15, theta: 0.0, phi: 0.8, target: [-6.8, 0, 0] },
       blockB:  { r: 15, theta: 0.0, phi: 0.8, target: [6.8, 0, 0] },
-      low:     { r: 21, theta: 0.6, phi: 1.15, target: [0, 0.5, 0] }
+      low:     { r: 24, theta: 0.6, phi: 1.15, target: [0, 0.5, 0] }
     };
     const cam = { r: 25, theta: -0.55, phi: 0.95, target: new THREE.Vector3() };
     let goal = { ...VIEWS.hero, target: new THREE.Vector3(...VIEWS.hero.target) };
@@ -1098,6 +1098,7 @@
         else {
           if (p.slideT > 0) { p.slideT -= ds; const f = Math.max(0, 1 - 3.0 * ds); p.v.x *= f; p.v.z *= f; }   // shoved: momentum and friction
           else {
+            if (!p.pass && !p.airborne && dist < 0.04 && Math.hypot(p.v.x, p.v.z) < 0.25) { p.v.x *= 0.6; p.v.z *= 0.6; }
             const acc = p.airborne ? 1.2 : 10;
             const want = dist > 0.01 ? (p.pass ? p.speed : Math.min(p.speed, Math.sqrt(2 * 7 * dist))) : 0;   // run through waypoints, brake only at the last one
             const dvx = (dist > 0.01 ? (d.x / dist) * want : 0) - p.v.x, dvz = (dist > 0.01 ? (d.z / dist) * want : 0) - p.v.z;
@@ -1122,7 +1123,7 @@
         p.pvx = p.v.x; p.pvz = p.v.z;
         p.accLean += (Math.max(-0.3, Math.min(0.3, aF * 0.03)) - p.accLean) * Math.min(1, ds * 8);
         p.vel += (sp - p.vel) * Math.min(1, ds * 10);
-        p.phase += sp * ds * 5.2;
+        if (sp > 0.35) p.phase += sp * ds * 5.2;
         let yaw = p.yaw;
         const facesTravel = p.mode === "walk" || p.mode === "sprint" || p.mode === "stand" || p.mode === "dash";
         if (facesTravel) { if (p.vel > 1.1) p.faceTravel = true; else if (p.vel < 0.55) p.faceTravel = false; } else p.faceTravel = false;   // hysteresis: no flicking
@@ -1134,7 +1135,7 @@
         const turn = dy * Math.min(1, ds * 8), maxTurn = 7.5 * ds; p.yaw += Math.max(-maxTurn, Math.min(maxTurn, turn)); p.g.rotation.y = p.yaw;   // human turning speed
         const tg = POSES[p.mode] || POSES.ready, kk = Math.min(1, ds * (FAST_MODES.has(p.mode) ? 10 : 6));
         for (const key in tg) p.pose[key] += (tg[key] - p.pose[key]) * kk;
-        p.pose.swing += (Math.min(1, p.vel / 2.4) - p.pose.swing) * Math.min(1, ds * 8);
+        p.pose.swing += (Math.max(0, Math.min(1, (p.vel - 0.35) / 2.1)) - p.pose.swing) * Math.min(1, ds * 6);
         p.reach = Math.max(0, p.reach - ds * 2.2); p.hit = Math.max(0, p.hit - ds * 2.2);
         p.linkL += (p.linkTL - p.linkL) * Math.min(1, ds * 6); p.linkR += (p.linkTR - p.linkR) * Math.min(1, ds * 6);
         applyPose(p, time);
