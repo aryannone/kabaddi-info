@@ -113,7 +113,7 @@
       border: 1px solid var(--line); border-radius: 999px; padding: .3rem .7rem; max-width: calc(100% - 24px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
     .stage-cap b { color: var(--clay); }
   }
-  /* chapter 9 library */
+  /* chapter 4 library */
   .lib { gap: .8rem; }
   .lib-tabs { display: grid; grid-template-columns: 1fr 1fr; border-radius: 14px; }
   .lib-tabs button { border-radius: 10px; }
@@ -195,7 +195,7 @@
   const C = court || { setView() {}, sync() {}, playRaid: async () => {}, raiderTo() {}, chant() {}, setAutoRotate() {}, highlight() {}, setLabels() {}, busy: false, replay: async () => {}, hasReplay: () => false, setAngle() {}, banner() {}, setScore() {} };
 
 
-  /* chapter 9: every move, tackle, card and foul, played at match speed with slow motion at the key moment and a half-speed replay */
+  /* chapter 4: every move, tackle, card and foul, played at match speed with slow motion at the key moment and a half-speed replay */
   const LIB = {
     raid: { label: "Raid moves", items: [
       { k: "hand", name: "Hand touch", o: { touches: 1, attack: "hand", escape: "run" }, why: "The raider closes to arm's length and tags a defender with his hand, then turns for home before the chain can close.", rule: "1 point for each defender touched, provided he gets back across the mid-line." },
@@ -233,11 +233,10 @@
   /* each chapter: view preset, what happens when you arrive, and its card content */
   let simState = null, current = null;
   const chapters = {
-    what: { view: "wide", spin: true, build: (card, s) => { card.insertAdjacentHTML("beforeend", W.points(s) + W.more(s)); } },
     roles: { view: "raid", build: (card, s) => {
       card.insertAdjacentHTML("beforeend", W.points(s) + `<div class="widget"><div class="widget-title"><span>Play a raid on the court</span></div>
         <div class="raid-row"><button class="btn primary sm" data-r='{}'>Random raid</button><button class="btn sm" data-r='{"touches":1,"tackled":false,"bonus":false}'>1 touch, safe return</button><button class="btn sm" data-r='{"touches":2,"bonus":true,"tackled":false}'>2 touches + bonus</button><button class="btn sm" data-r='{"touches":0,"tackled":false,"bonus":false}'>Empty raid</button><button class="btn sm" data-r='{"touches":1,"tackled":true,"bonus":false}'>Raider gets tackled</button></div>
-        <p class="verdict" data-rv style="font-weight:400">Every raid is different: a random raider, route, targets and moves. Every named move, tackle, card and foul is in chapter 9.</p>
+        <p class="verdict" data-rv style="font-weight:400">Every raid is different: a random raider, route, targets and moves. Every named move, tackle, card and foul is in chapter 4.</p>
         <div class="raid-row"><button class="btn sm" data-replay disabled>▶ Replay</button>
           <div class="seg angle-seg" role="group" aria-label="Camera angle"><button type="button" data-a="broadcast" aria-pressed="true">Broadcast</button><button type="button" data-a="raider" aria-pressed="false">Raider cam</button><button type="button" data-a="overhead" aria-pressed="false">Overhead</button></div></div></div>
 ` + W.more(s));
@@ -276,12 +275,6 @@
       card.querySelectorAll("[data-z]").forEach((b) => b.addEventListener("click", () => { C.highlight(b.dataset.z); zoneBox().innerHTML = `<b>${KB.zones[b.dataset.z][0]}.</b> ${KB.zones[b.dataset.z][1]}`; }));
       card.querySelectorAll("[data-cv]").forEach((b) => b.addEventListener("click", () => { card.querySelectorAll("[data-cv]").forEach((x) => x.setAttribute("aria-pressed", x === b)); C.setView(b.dataset.cv); }));
     }, leave: () => C.highlight(null) },
-    cant: { view: "follow", build: (card, s) => {
-      card.insertAdjacentHTML("beforeend", W.points(s));
-      const w = W.h(`<div class="widget"></div>`); card.appendChild(w);
-      W.cantGame(w, { onStart: () => { C.sync({ A: [], B: [] }); C.chant(true); }, onMove: (m) => C.raiderTo(m), onEnd: (ok) => { C.chant(false); setTimeout(() => C.sync(ok ? { A: [], B: [] } : { A: [1], B: [] }), 900); } });
-      card.insertAdjacentHTML("beforeend", W.more(s));
-    } },
     scoring: { view: "wide", build: (card, s) => {
       card.classList.add("wide");
       card.insertAdjacentHTML("beforeend", `<p>Play a match. Every raid you enter is acted out on the court, and the sitting blocks fill up and empty by the real rules.</p>`);
@@ -304,19 +297,6 @@
       });
       card.insertAdjacentHTML("beforeend", `<details class="more"><summary>All scoring rules</summary><div class="body">${W.scoringTable(s)}${s.more}</div></details>`);
     }, enter: () => { if (simState) { C.sync({ A: simState.A.out, B: simState.B.out }); C.setScore(simState.A.score, simState.B.score); } else C.setScore(0, 0); }, leave: () => C.setScore(null) },
-    revival: { view: "block", build: (card, s) => {
-      card.insertAdjacentHTML("beforeend", W.points(s));
-      const w = W.h(`<div class="widget"></div>`); card.appendChild(w);
-      W.revivalDemo(w, { onStep: (st) => C.sync({ A: st.block, B: [] }) });
-      card.insertAdjacentHTML("beforeend", W.more(s, "Worked example"));
-    }, enter: () => C.sync({ A: [], B: [] }) },
-    allout: { view: "blockB", build: (card, s) => {
-      card.insertAdjacentHTML("beforeend", W.points(s));
-      const w = W.h(`<div class="widget"></div>`); card.appendChild(w);
-      W.allOutDemo(w, { onChange: (n) => C.sync({ A: [], B: Array.from({ length: n }, (_, i) => i + 1) }) });
-      card.insertAdjacentHTML("beforeend", W.more(s, "Worked example"));
-    } },
-    fouls: { view: "low", build: (card, s) => { card.classList.add("wide"); const w = W.h(`<div style="display:grid;gap:1rem"></div>`); card.appendChild(w); W.fouls(w, s); card.insertAdjacentHTML("beforeend", W.more(s, "Note on penalties")); } },
     moves: { view: "raid", build: (card, s) => {
       card.classList.add("wide");
       const tabs = Object.keys(LIB);

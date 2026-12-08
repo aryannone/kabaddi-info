@@ -18,20 +18,7 @@ window.KB = {
 
   sections: [
     {
-      id: "what", n: 1, kicker: "Origins", title: "What is Kabaddi?",
-      points: [
-        "A full-contact team sport from ancient India with over 4,000 years of documented history.",
-        "Squads of 12: 7 on court, up to 5 substitutes on the bench.",
-        "40 minutes: two 20-minute halves with a 5-minute break. Teams switch sides at halftime.",
-        "Two 30-second time-outs per team, per half.",
-        "Demonstration sport at the 1936 Berlin Olympics. Asian Games medal sport since 1990 (Beijing)."
-      ],
-      more: `<p>Kabaddi combines agility, breath control, wrestling-style grappling and split-second team coordination. It is played without balls, bats or protective equipment.</p>
-      <p>It was shown at the 1936 Berlin Olympic Games, then as a demonstration event at the 1951 and 1982 Asian Games, before becoming a permanent medal discipline at the 1990 Beijing Asian Games (International Olympic Committee, 2022).</p>
-      <p>Modern elite competitions such as the Asian Games, the Kabaddi World Cup and the Pro Kabaddi League are played indoors on interlocking synthetic foam mats instead of the traditional outdoor earth surface.</p>`
-    },
-    {
-      id: "roles", n: 2, kicker: "Gameplay", title: "Raiders vs. Defenders",
+      id: "roles", n: 1, kicker: "Gameplay", title: "Raiders vs. Defenders",
       points: [
         "Teams take turns sending one Raider into the opponent's half.",
         "The Raider tags defenders and must return across the mid-line within 30 seconds.",
@@ -43,7 +30,7 @@ window.KB = {
       <p><b>The Defenders (defense).</b> They work in coordinated chains, typically two-player corners and covers, using ankle holds, thigh holds, waist tackles and blocks. Holding the raider until the cant breaks or the 30 seconds run out earns 1 point and 1 revival.</p>`
     },
     {
-      id: "court", n: 3, kicker: "The field of play", title: "Court Layout & Dimensions",
+      id: "court", n: 2, kicker: "The field of play", title: "Court Layout & Dimensions",
       points: [
         "A flat rectangle split into two identical halves by the Mid-Line.",
         "Senior men: 13 m × 10 m including two 1 m lobbies.",
@@ -57,19 +44,7 @@ window.KB = {
       <p><b>Sitting block:</b> 8 m × 1 m (men), placed at least 2 m behind the end line. Players who are out wait here.</p>`
     },
     {
-      id: "cant", n: 4, kicker: "The golden rule", title: "One Breath: The Cant",
-      points: [
-        "The raider must chant “Kabaddi” continuously without inhaling while in the opponent's half.",
-        "Rule 32: the chant must start before crossing the mid-line, or the defending team gets 1 technical point.",
-        "Rule 37: pause, gasp or stammer in the opponent's half and the raider is OUT.",
-        "Rule 35: the next team must start its raid within 5 seconds or concede 1 technical point."
-      ],
-      more: `<p>IKF Rule 7 and Rule 11 define a cant as “the repeated, without break, at a stretch and clear aloud sounding of the approved word ‘KABADDI’ within the course of one single respiration” (IKF, 2017).</p>
-      <p>The chant lets referees hear that the raider has not taken a breath since crossing the mid-line. It must be clear and loud enough for the referee and umpire to hear. Mumbled, slurred or unapproved words invalidate the cant.</p>
-      <p>The cant must last until the raider is back in their own half and touching the ground across the mid-line, with no part of the body still in contact with the opponent's ground.</p>`
-    },
-    {
-      id: "scoring", n: 5, kicker: "Point system", title: "How Points Are Scored",
+      id: "scoring", n: 3, kicker: "Point system", title: "How Points Are Scored",
       points: [
         "Touch point: 1 per defender put out (raider must return safely).",
         "Bonus point: 1 for crossing the Bonus Line, active only with 6 or more defenders on court. No revival.",
@@ -94,46 +69,7 @@ window.KB = {
       <p>Super Tackle, Super Raid and Do-or-Die Raid are explained according to Pro Kabaddi rules.</p>`
     },
     {
-      id: "revival", n: 6, kicker: "Coming back", title: "The Revival System",
-      points: [
-        "First out, first in: players return in the order they were eliminated.",
-        "One revival for each opponent put out in a successful raid.",
-        "A successful tackle revives one player for the defending team.",
-        "Bonus points never revive anyone.",
-        "A Super Tackle gives 2 points but still only one revival."
-      ],
-      more: `<p><b>Example:</b> Team A has three players out (P1, P2, P3) and then scores two touch points. P1 and P2 return to the court. P3 stays in the sitting block.</p>`
-    },
-    {
-      id: "allout", n: 7, kicker: "Lona", title: "The All-Out Rule",
-      points: [
-        "An All-Out (Lona) happens when all seven players of a team are eliminated.",
-        "The opposing team gets 2 extra All-Out points.",
-        "All seven eliminated players are revived and return to the court.",
-        "The match continues, often with a big swing in momentum."
-      ],
-      more: `<p><b>Example:</b> If Team A eliminates all seven players of Team B, Team A receives the points for eliminating those players, plus 2 additional All-Out points.</p>`
-    },
-    {
-      id: "fouls", n: 8, kicker: "Fair play and safety", title: "Common Violations & Fouls",
-      fouls: [
-        ["Holding clothes or hair", "Unfairly holding an opponent by their clothes or hair."],
-        ["Dangerous tackling", "Using violent or dangerous methods to stop an opponent."],
-        ["Stifling the cant", "Deliberately preventing or muffling the raider's chant."],
-        ["Illegal scissoring", "Using prohibited leg movements during a tackle."],
-        ["Boundary violations", "Stepping outside the playing area in violation of the rules."],
-        ["Improper raids", "Starting a raid incorrectly or not following the set procedure."],
-        ["Unsporting behaviour", "Abusive language, violent conduct or repeatedly ignoring officials' instructions."]
-      ],
-      cards: [
-        { c: "green", name: "Green Card", what: "Warning." },
-        { c: "yellow", name: "Yellow Card", what: "Temporary suspension." },
-        { c: "red", name: "Red Card", what: "Disqualification or removal from the match." }
-      ],
-      more: `<p>Referee cards are as used in Pro Kabaddi. The exact disciplinary consequences can vary with each competition's rulebook.</p>`
-    },
-    {
-      id: "moves", n: 9, kicker: "Watch it in slow motion", title: "Moves, Cards & Fouls",
+      id: "moves", n: 4, kicker: "Watch it in slow motion", title: "Moves, Cards & Fouls",
       points: [
         "Pick any raid move, tackle, card or foul and it is acted out on the court.",
         "It plays at match speed, slows down at the key moment, then replays that moment at half speed.",
