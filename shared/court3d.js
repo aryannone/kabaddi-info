@@ -478,27 +478,13 @@
         }
       }
     }
-    stand(6, 36.6, { x: 0, z: -12.75 }, { x: 0, z: -1 }, { x: 1, z: 0 }, 0);              // far side, behind the benches
-    stand(4, 36.6, { x: 0, z: 11.25 }, { x: 0, z: 1 }, { x: 1, z: 0 }, Math.PI);           // near side (lower, so the camera sees over it)
+    stand(6, 30, { x: 0, z: -12.75 }, { x: 0, z: -1 }, { x: 1, z: 0 }, 0);              // far side, behind the benches
+    stand(4, 30, { x: 0, z: 11.25 }, { x: 0, z: 1 }, { x: 1, z: 0 }, Math.PI);           // near side (lower, so the camera sees over it)
     stand(5, 22, { x: -13.6, z: -0.75 }, { x: -1, z: 0 }, { x: 0, z: 1 }, Math.PI / 2);   // Team A end
     stand(5, 22, { x: 13.6, z: -0.75 }, { x: 1, z: 0 }, { x: 0, z: 1 }, -Math.PI / 2);    // Team B end
 
-    // ---------- closed bowl: dark concourse, railings, back walls and floodlights ----------
-    const concourse = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), std("#1b1e25", { roughness: 0.95 }));
-    concourse.rotation.x = -Math.PI / 2; concourse.position.set(0, 0.004, -1.6); concourse.receiveShadow = true; scene.add(concourse);
-    ground.visible = false;
-    const railMat = std("#a9b0bb", { roughness: 0.35, metalness: 0.7 });
-    const rail = (x, z, lx, lz) => {
-      const top = new THREE.Mesh(new THREE.BoxGeometry(lx, 0.05, lz), railMat); top.position.set(x, 1.02, z); scene.add(top);
-      const glass = new THREE.Mesh(new THREE.BoxGeometry(lx, 0.5, lz), new THREE.MeshStandardMaterial({ color: 0x9fb4d0, transparent: true, opacity: 0.18, roughness: 0.1, depthWrite: false }));
-      glass.position.set(x, 0.75, z); scene.add(glass);
-    };
-    rail(0, -12.72, 36.6, 0.04); rail(0, 11.22, 36.6, 0.04); rail(-13.57, -0.75, 0.04, 22); rail(13.57, -0.75, 0.04, 22);
-    const wallMat = std("#14161c", { roughness: 0.9 });
-    const wall = (x, z, lx, lz, h) => { const w = new THREE.Mesh(new THREE.BoxGeometry(lx, h, lz), wallMat); w.position.set(x, h / 2, z); scene.add(w); return w; };
-    const FAR_W = -12.75 - 6 * 0.86 - 0.2, NEAR_W = 11.25 + 4 * 0.86 + 0.2, END_W = 13.6 + 5 * 0.86 + 0.2;
-    wall(0, FAR_W, 37.4, 0.4, 14); wall(0, NEAR_W, 37.4, 0.4, 2.6);
-    wall(-END_W, -0.75, 0.4, 33.4, 12); wall(END_W, -0.75, 0.4, 33.4, 12);
+    // ---------- floodlights on masts behind the stands ----------
+    const FAR_W = -12.75 - 6 * 0.86 - 0.2, END_W = 13.6 + 5 * 0.86 + 0.2;
     // floodlight banks on the walls, each aimed at the court: a dark frame, a grid of lamps, a soft glow and a faint beam
     const glowC = document.createElement("canvas"); glowC.width = glowC.height = 64;
     { const g = glowC.getContext("2d"), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.25, "rgba(255,246,225,.55)"); r.addColorStop(1, "rgba(255,240,210,0)"); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }
@@ -510,6 +496,7 @@
     const floods = [];
     function floodBank(x, y, z) {
       const g = new THREE.Group(); g.position.set(x, y, z); scene.add(g);
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, y, 8), frameMat); mast.position.set(x, y / 2, z); scene.add(mast);
       const aim = new THREE.Vector3(x * 0.25, 0, z * 0.15); g.lookAt(aim);     // the bank's +z faces the court
       const fr = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.9, 0.16), frameMat); g.add(fr);
       for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) { const l = new THREE.Mesh(lampGeo, lampMat); l.position.set(-0.6 + c * 0.4, 0.2 - r * 0.4, 0.085); g.add(l); }
