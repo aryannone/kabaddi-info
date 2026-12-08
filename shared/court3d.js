@@ -699,6 +699,7 @@
     const timers = [];
     const wait = (ms) => new Promise((r) => timers.push({ t: simNow + ms, r }));
     function slowmo(ms) { tsTarget = 0.22; slowUntil = performance.now() + ms; }
+    function setSlow(on) { tsTarget = on ? 0.1 : 1; slowUntil = 0; }   // held slow motion for timing moments
     function moveTo(p, x, z, speed = 4, pass = false) { p.target.set(x, 0.1, z); p.speed = speed; p.pass = pass; return new Promise((res) => { p._arrive = res; }); }
     function jump(p, apex) { p.vy = Math.sqrt(2 * GRAV * apex); p.airborne = true; return new Promise((res) => { p._land = res; }); }
     // the move's name floats above the player for a moment (one at a time)
@@ -1299,6 +1300,7 @@
       get busy() { return raiding || !!replaying; }, outLists: () => outLists, players,
       onTick: (f) => { tickHooks.push(f); return () => { const i = tickHooks.indexOf(f); if (i >= 0) tickHooks.splice(i, 1); }; },
       setRaid: (o) => { raid = o; }, getRaid: () => raid, simTime: () => simNow, wait, jump, moveTo, slowmo, showMove, emit,
+      setSlow,
       setChant: (on, p) => { showGroups.chant = on; if (p) chantLabel.follow = p; },
       setFollow: (p, side) => { followP = p; followS = side || 1; },
       scene, setKit, setNames, camera, replay, hasReplay: () => !!lastRec, setAngle: (m) => { angle = m; angleT = performance.now(); }, banner, setScore, get lastResult() { return lastResult; }

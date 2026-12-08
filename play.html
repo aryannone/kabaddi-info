@@ -93,19 +93,42 @@
   .callout small { display: block; font: 600 .8rem var(--f-body); letter-spacing: 0; text-transform: none; margin-top: .35rem; }
   .callout.show { opacity: 1; }
 
-  /* touch controls (phones / tablets), drawn inside the arena corners */
-  .touchui { display: none; }
-  .stick { position: absolute; left: calc(18px + env(safe-area-inset-left, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); width: 132px; height: 132px; border-radius: 50%;
-    background: rgba(20, 14, 10, .28); border: 2px solid rgba(255,255,255,.35); z-index: 7; touch-action: none; }
-  .stick i { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(255,255,255,.85); box-shadow: 0 4px 12px rgba(0,0,0,.3); }
-  .pad { position: absolute; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 7; display: grid; grid-template-columns: repeat(2, 70px); gap: 10px; touch-action: none; }
-  .pad button { height: 64px; border-radius: 18px; border: 0; font: 800 .82rem var(--f-display); letter-spacing: .06em; text-transform: uppercase; color: #fff; background: rgba(20,14,10,.72); box-shadow: 0 4px 12px rgba(0,0,0,.25); touch-action: none; }
-  .pad button.chant { grid-column: 1 / -1; background: var(--clay); height: 58px; }
-  .pad button.chant.on { background: var(--ok); }
-  .pad button.special { background: #6a3d9a; }
-  .pad button.tackle { grid-column: 1 / -1; height: 86px; background: var(--danger); font-size: 1.1rem; }
-  .pad button[disabled] { opacity: .4; }
   .mini { display: none; }
+
+  /* timing meter and choices, drawn at the bottom of the arena */
+  .qte, .qch { position: absolute; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 8;
+    width: min(560px, calc(100% - 32px)); background: rgba(18, 13, 10, .86); color: #fff; border-radius: 16px; padding: 14px 16px 12px; display: grid; gap: 10px;
+    box-shadow: 0 14px 40px rgba(0,0,0,.35); backdrop-filter: blur(6px); }
+  .qte[hidden], .qch[hidden] { display: none; }
+  .qte-title, .qch-title { font: 800 1.15rem/1.1 var(--f-display); letter-spacing: .06em; text-transform: uppercase; text-align: center; }
+  .qte-arrows { display: flex; justify-content: center; gap: 10px; }
+  .qte-arrows span { width: 52px; height: 52px; border-radius: 12px; display: grid; place-items: center; font: 900 1.7rem/1 var(--f-body); background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.35); transition: background .1s, transform .1s; }
+  .qte-arrows span:last-child { border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.18); }
+  .qte-arrows span.ok { background: #2e7d4f; border-color: #2e7d4f; transform: scale(.92); }
+  .qte-arrows span.bad { background: #c0392b; border-color: #c0392b; }
+  .qte-meter { position: relative; height: 18px; border-radius: 99px; overflow: hidden; background: #3a332d; }
+  .qte-meter .z { position: absolute; top: 0; bottom: 0; }
+  .qte-meter .z0 { background: #4a423b; } .qte-meter .z1 { background: #e3b23c; } .qte-meter .z2 { background: #2ecc71; } .qte-meter .z3 { background: #e0733f; }
+  .qte-meter .mk { position: absolute; top: -3px; bottom: -3px; width: 4px; margin-left: -2px; background: #fff; border-radius: 3px; box-shadow: 0 0 8px rgba(255,255,255,.9); left: 0; }
+  .qte-legend { position: relative; height: 14px; font: 700 .62rem var(--f-mono); letter-spacing: .1em; text-transform: uppercase; }
+  .qte-legend span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .qte-legend .l1 { color: #e3b23c; } .qte-legend .l2 { color: #2ecc71; } .qte-legend .l3 { color: #e0733f; }
+  .qte-result { text-align: center; font: 900 1.4rem/1 var(--f-display); letter-spacing: .06em; text-transform: uppercase; min-height: 1.4rem; }
+  .qte-result.perfect { color: #2ecc71; } .qte-result.early { color: #e3b23c; } .qte-result.late { color: #e0733f; } .qte-result.miss { color: #ff7a6b; }
+  .qch-opts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .qch-opts button { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 10px; text-align: left; border: 0; border-radius: 12px; padding: 9px 12px; background: rgba(255,255,255,.12); color: #fff; font: 700 .9rem var(--f-body); cursor: pointer; }
+  .qch-opts button b { grid-row: span 2; font: 900 1.5rem/1 var(--f-body); width: 36px; height: 36px; display: grid; place-items: center; border-radius: 9px; background: rgba(255,255,255,.18); }
+  .qch-opts button small { font: 500 .72rem var(--f-body); opacity: .75; }
+  .qch-opts button:hover:not([disabled]) { background: rgba(255,255,255,.22); }
+  .qch-opts button[disabled] { opacity: .35; cursor: not-allowed; }
+  .qch-bar { height: 4px; border-radius: 99px; background: rgba(255,255,255,.15); overflow: hidden; } .qch-bar i { display: block; height: 100%; background: #fff; transform-origin: left; }
+  /* on phones the arrow pad sits on the right, so the meter moves left of it */
+  .arrows { display: none; position: absolute; right: calc(14px + env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 9;
+    grid-template-areas: ". u ." "l . r" ". d ."; grid-template-columns: repeat(3, 62px); grid-template-rows: repeat(3, 62px); gap: 4px; touch-action: none; }
+  .arrows button { border: 0; border-radius: 16px; background: rgba(18,13,10,.78); color: #fff; font: 900 1.6rem/1 var(--f-body); box-shadow: 0 4px 12px rgba(0,0,0,.25); touch-action: none; }
+  .arrows button:active { background: var(--clay); }
+  .arrows [data-d=up] { grid-area: u; } .arrows [data-d=left] { grid-area: l; } .arrows [data-d=right] { grid-area: r; } .arrows [data-d=down] { grid-area: d; }
+  @media (pointer: coarse) { body.playing .arrows.on { display: grid; } .qte, .qch { left: calc(50% - 100px); width: min(460px, calc(100% - 250px)); } }
 
   /* rules dialog */
   .modal { position: fixed; inset: 0; z-index: 50; background: rgba(20, 14, 10, .55); display: grid; place-items: center; padding: 16px; }
@@ -121,7 +144,6 @@
   .nogl { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); padding: 2rem; text-align: center; }
 
   /* touch devices: on-screen controls */
-  @media (pointer: coarse) { .touchui.on { display: block; } }
   /* phones in landscape while playing: the arena takes the screen, a slim strip shows the score */
   @media (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
     body.playing .panel { display: none; }
@@ -132,6 +154,12 @@
     body.playing .mini .bars { display: grid; gap: 3px; width: 90px; }
     body.playing .mini .bars span { height: 5px; border-radius: 9px; background: rgba(255,255,255,.2); overflow: hidden; display: block; }
     body.playing .mini .bars span i { display: block; height: 100%; transform-origin: left; }
+    body.playing .qte, body.playing .qch { left: calc(12px + env(safe-area-inset-left, 0px)); transform: none; bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+      width: min(400px, calc(100% - 270px)); padding: 8px 12px 8px; gap: 6px; background: rgba(18, 13, 10, .72); }
+    body.playing .qte-title, body.playing .qch-title { font-size: .85rem; }
+    body.playing .qte-arrows span { width: 36px; height: 36px; font-size: 1.15rem; border-radius: 9px; }
+    body.playing .qte-meter { height: 13px; }
+    body.playing .qte-result { font-size: 1rem; min-height: 1rem; }
     body.playing .mini-btns { display: flex; position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); gap: .4rem; z-index: 7; }
   }
   .mini-btns { display: none; }
@@ -152,10 +180,7 @@
   <div class="callout" id="callout"></div>
   <div class="mini" id="mini" aria-hidden="true"></div>
   <div class="mini-btns"><button class="icon-btn" type="button" data-cam>Camera</button><button class="icon-btn" type="button" data-open-rules>Rules</button></div>
-  <div class="touchui" id="touchui">
-    <div class="stick" id="stick"><i></i></div>
-    <div class="pad" id="pad"></div>
-  </div>
+  <div class="arrows" id="arrows" aria-label="Arrow buttons"><button type="button" data-d="up" aria-label="Up">↑</button><button type="button" data-d="left" aria-label="Left">←</button><button type="button" data-d="right" aria-label="Right">→</button><button type="button" data-d="down" aria-label="Down">↓</button></div>
 </div>
 
 <aside class="panel">
@@ -170,15 +195,14 @@
     <section class="screen" id="setup">
       <span class="eyebrow">Match day · vs computer</span>
       <h1>Play a match</h1>
-      <p class="lede">Five raids each. You control the raider: hold your breath, touch and get home. Then time your tackles when the computer raids.</p>
+      <p class="lede">Five raids each. The raiders run on their own. You win touches, dodges and tackles by tapping arrow sequences in time: the last arrow has to land in the coloured part of the meter.</p>
       <div style="display:grid;gap:.4rem"><span class="opt-label">Your jersey</span><div class="kit-row" id="kits" role="group" aria-label="Jersey colour"></div><div class="vs-kits" id="vsKits"></div></div>
       <div style="display:grid;gap:.4rem"><span class="opt-label">Computer</span>
         <div class="seg wrap" id="diff" role="group" aria-label="Difficulty"><button type="button" data-v="easy" aria-pressed="false">Easy</button><button type="button" data-v="medium" aria-pressed="true">Medium</button><button type="button" data-v="hard" aria-pressed="false">Hard</button></div>
         <p class="hint" id="diffHint"></p></div>
       <div class="go-row"><button class="btn primary big-btn" id="startBtn" type="button">Start match</button><button class="btn" type="button" data-open-rules>Rules &amp; how to play</button></div>
-      <div class="card"><span class="opt-label">Controls</span>
-        <div class="keys"><kbd>WASD / ←↑↓→</kbd><span>Move the raider</span><kbd>Hold Space</kbd><span>Chant (breathe out). Let go in their half and you are out</span><kbd>J</kbd><span>Hand touch (3 per raid)</span><kbd>K</kbd><span>Toe touch (2 per raid)</span><kbd>L</kbd><span>Special: dubki, lion jump, frog jump or scorpion kick (costs josh)</span><kbd>Space</kbd><span>On defence: tackle when the white ring meets the green one</span><kbd>C</kbd><span>Switch camera</span></div>
-        <p class="hint">On a phone: turn it sideways, joystick on the left, buttons on the right.</p></div>
+      <div class="card"><span class="opt-label">How it works</span>
+        <div class="keys"><kbd>↑ ← → ↓</kbd><span>Arrow keys (or W A S D). On a phone, the arrow pad.</span><kbd>Meter</kbd><span>Tap the arrows in order. The <b>last</b> one is timed: <b style="color:#b9891c">yellow</b> Early, <b style="color:#2e7d4f">green</b> Perfect, <b style="color:#c4612e">orange</b> Late. Grey or too slow is a miss.</span><kbd>Choices</kbd><span>↑ Hand · → Toe · ← Scorpion · ↓ Go home</span><kbd>C</kbd><span>Switch camera</span></div></div>
     </section>
 
     <section class="screen" id="match" hidden>
@@ -190,8 +214,7 @@
       <div class="card" id="raidCard">
         <div class="card-head"><h2 id="raidTitle">Your raid</h2><span id="raidTag"></span></div>
         <div class="gauge" id="breathBox"><div class="row"><span>Breath</span><span id="breathTxt">9.0 s</span></div><div class="track breath" id="breath"><i></i></div></div>
-        <div class="gauge"><div class="row"><span>Josh (momentum)</span><span id="joshTxt">0</span></div><div class="track josh" id="josh"><i></i></div>
-          <div class="ticks" id="ticks"></div></div>
+        <div class="gauge"><div class="row"><span>Josh · scorpion kick at 60</span><span id="joshTxt">0</span></div><div class="track josh" id="josh"><i></i></div></div>
         <div class="touches" id="touches"></div>
         <div class="status" id="status">Get ready…</div>
       </div>
@@ -207,33 +230,34 @@
 <div class="modal" id="rules" hidden role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
   <div class="sheet">
     <div class="sheet-head"><h2 id="rulesTitle">Rules &amp; how to play</h2><button class="icon-btn" type="button" data-close-rules>Close</button></div>
-    <div class="seg" role="group" aria-label="Section"><button type="button" data-tab="how" aria-pressed="true">How to play</button><button type="button" data-tab="moves" aria-pressed="false">Moves &amp; josh</button><button type="button" data-tab="rules" aria-pressed="false">Match rules</button></div>
+    <div class="seg" role="group" aria-label="Section"><button type="button" data-tab="how" aria-pressed="true">How to play</button><button type="button" data-tab="moves" aria-pressed="false">Timing &amp; moves</button><button type="button" data-tab="rules" aria-pressed="false">Match rules</button></div>
     <div data-pane="how" style="display:grid;gap:.6rem"><ol>
-      <li>Each side has <b>5 raids</b>. You raid first. A tie goes to one <b>Golden Raid</b> each.</li>
-      <li><b>Your raid:</b> hold <b>Space</b> (or the Chant button) <b>before</b> you cross the mid-line and keep holding: that is your one breath. Let go in their half, or run out of breath (9 s), and you are out.</li>
-      <li>Move with <b>WASD / arrows</b> (joystick on a phone). Get close and press <b>J</b> for a hand touch or <b>K</b> for a toe touch (longer reach, but your leg is out longer).</li>
-      <li>A defender you touch <b>comes for you at once</b>. When a defender is about to dive, a <b>red ring</b> shrinks under him: change direction to sidestep, or press <b>L</b> for the special that beats his tackle.</li>
-      <li>Get back over the mid-line: every defender you touched is out and you score. Cross the <b>baulk line</b> at least once, or come back with a touch, or you are out.</li>
-      <li>Caught close to the mid-line? <b>Mash L</b> to stretch for the line. If you reach it you are safe, and the defenders holding you are out too.</li>
-      <li><b>Your defence:</b> when the computer's raider is near one of your defenders, a <b>white ring shrinks</b> toward a green one. Press <b>Space</b> (or Tackle) when they meet. Perfect timing makes the tackle; early or late and he gets away.</li>
+      <li>Each side has <b>5 raids</b>; you raid first. A tie goes to one <b>Golden Raid</b> each.</li>
+      <li>The players run on their own. At each key moment the action slows down and an <b>arrow sequence</b> appears with a timing meter.</li>
+      <li>Tap the arrows in order (arrow keys, W A S D, or the arrow pad on a phone). The <b>last arrow</b> is timed by where the white marker is: <b>yellow = Early</b>, <b>green = Perfect</b>, <b>orange = Late</b>. Grey (too early), a wrong arrow or running out of time is a <b>miss</b>.</li>
+      <li><b>Your raid:</b> start the chant at the mid-line, choose the bonus or your touches, then after each touch choose <b>↑ Hand · → Toe · ← Scorpion · ↓ Go home</b>. More touches means more risk and less breath (9 s).</li>
+      <li><b>Your defence:</b> when the computer's raider is near, tap the tackle sequence on your defender.</li>
     </ol></div>
     <div data-pane="moves" hidden style="display:grid;gap:.6rem">
-      <ul><li><b>Hand touch</b>: up to 3 per raid. <b>Toe touch</b>: up to 2 per raid, longer reach. <b>Scorpion kick</b>: once per raid, turns your back and kicks a defender behind you.</li>
-        <li><b>Josh</b> fills when you touch (+15, toe +20), cross the bonus line (+10) and dodge a dive (+20). Specials spend it.</li></ul>
-      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Special</th><th>Josh</th><th>Beats</th></tr></thead><tbody>
-        <tr><td>Dubki: duck under</td><td>30</td><td>Block, chain, waist hold, dash</td></tr>
-        <tr><td>Lion jump: leap over</td><td>40</td><td>Ankle hold</td></tr>
-        <tr><td>Frog jump: vault over his back (counts as a touch)</td><td>50</td><td>Thigh hold</td></tr>
-        <tr><td>Scorpion kick: heel touch behind you</td><td>60</td><td>Scores a touch, once per raid</td></tr></tbody></table></div>
-      <p class="hint">Which tackle comes depends on the defender: corners go for the ankle, covers the thigh, the ins wrap the waist, the centre blocks, two defenders together link up as a chain, and near a side line the inside man dashes you out.</p>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Moment</th><th>Perfect</th><th>Early / Late</th><th>Miss</th></tr></thead><tbody>
+        <tr><td>Start the chant</td><td colspan="2">Chant starts, raid on</td><td>Technical point to the defence, raid again</td></tr>
+        <tr><td>Your touch</td><td>Touch lands, he is stunned</td><td>Touch lands, he dives at you</td><td>No touch, he dives at you</td></tr>
+        <tr><td>Bonus</td><td colspan="2">+1 bonus</td><td>No bonus, a defender dives at you</td></tr>
+        <tr><td>Dodge a dive</td><td>Special move + touch on the diver</td><td>Sidestep</td><td>Tackled</td></tr>
+        <tr><td>Your tackle</td><td>Raider tackled</td><td>Early: he dodges and touches your diver · Late: he escapes home</td><td>He escapes and touches your diver</td></tr>
+      </tbody></table></div>
+      <ul><li>Per raid: <b>hand touch ×3</b>, <b>toe touch ×2</b> (longer sequence), <b>scorpion kick ×1</b> (longest sequence, costs 60 josh).</li>
+        <li><b>Josh</b> fills with good timing: Perfect touch +20, other touch +10, bonus +10, special dodge +25.</li>
+        <li>The special on a Perfect dodge matches the tackle: <b>lion jump</b> over an ankle hold, <b>frog jump</b> over a thigh hold, <b>dubki</b> under a block, waist hold or dash.</li>
+        <li>Who tackles decides the tackle: corners go for the ankle, covers the thigh, the ins wrap the waist, the centre blocks, and near a side line the inside man dashes you out.</li></ul>
     </div>
     <div data-pane="rules" hidden style="display:grid;gap:.6rem"><ul>
       <li><b>Touch point</b>: 1 per defender touched, if you get home. Your team brings back one out player per point (first out, first in).</li>
-      <li><b>Bonus</b>: cross the bonus line with 6+ defenders on court: +1 (brings nobody back).</li>
+      <li><b>Bonus</b>: 6+ defenders on the mat: +1, brings nobody back.</li>
       <li><b>Tackle</b>: 1 point to the defence; with 3 or fewer defenders it is a <b>Super Tackle</b> (+2).</li>
       <li><b>Super Raid</b>: 3+ points in one raid. <b>Do-or-die</b>: after two empty raids, the next raid must score or the raider is out.</li>
       <li><b>All-Out</b>: all 7 of a team out: +2 to the other side and all 7 return.</li>
-      <li><b>Cant</b>: start chanting before crossing, or the defence gets a technical point. Losing the chant in their half is out. <b>Lobby</b>: stepping into it before any contact is out. <b>Raid clock</b>: 30 s.</li>
+      <li><b>Breath</b>: 9 s in the opponent's half; run out and you are out. An empty raid must cross the baulk line (the raider does this himself).</li>
     </ul></div>
   </div>
 </div>
@@ -242,7 +266,7 @@
 <script src="shared/content.js"></script>
 <script src="shared/court3d.js"></script>
 <script src="shared/game.js"></script>
-<script src="shared/action.js"></script>
+<script src="shared/seq.js"></script>
 <script>
 (function () {
   const G = window.KBGame, $ = (s, r = document) => r.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
@@ -286,13 +310,10 @@
   $("#diff").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => setDiff(b.dataset.v)));
   setDiff("medium"); applyKits();
 
-  /* ---------- UI bound to the action game ---------- */
-  const A = window.KBAction, show = (id) => ["setup", "match", "result"].forEach((s) => { $("#" + s).hidden = s !== id; });
-  const callout = $("#callout");
-  let calloutT = 0;
-  function say(text, sub = "", ms = 1100) { callout.innerHTML = `${text}${sub ? `<small>${sub}</small>` : ""}`; callout.classList.add("show"); clearTimeout(calloutT); if (ms) calloutT = setTimeout(() => callout.classList.remove("show"), ms); }
-  function setStatus(t, warn) { const s = $("#status"); s.innerHTML = t; s.classList.toggle("warn", !!warn); }
-  $("#ticks").innerHTML = [["Dubki", 30], ["Lion jump", 40], ["Frog jump", 50], ["Scorpion kick", 60]].map(([n, v]) => `<span data-c="${v}" style="left:${v}%" title="${n}: ${v} josh">${v}</span>`).join("") + `<span style="left:84%;transform:none">D · L · F · S</span>`;
+  /* ---------- UI bound to the timing game ---------- */
+  const S = window.KBSeq, show = (id) => ["setup", "match", "result"].forEach((x) => { $("#" + x).hidden = x !== id; });
+  function setStatus(t, warn) { const el = $("#status"); el.innerHTML = t; el.classList.toggle("warn", !!warn); }
+  let last = { M: null, R: null, josh: 0, breath: 1 };
   function board(M) {
     $("#sYou").textContent = M.A.score; $("#sCpu").textContent = M.B.score;
     const pips = (t) => G.ALL.map((n) => `<i class="${M[t].out.includes(n) ? "out" : ""}">${n}</i>`).join("");
@@ -300,81 +321,62 @@
     if (court) court.setScore(M.A.score, M.B.score);
     mini();
   }
-  let last = { M: null, R: null, josh: { A: 0, B: 0 } };
   function mini() {
-    const { M, R, josh } = last; if (!M) return;
-    const br = R ? Math.max(0, R.breath) : 1;
+    const { M, R, josh, breath } = last; if (!M) return;
     const nr = R ? Math.min(M.done[R.team] + 1, M.raidsEach) : M.done.A;
     $("#mini").innerHTML = `<span>${R && !R.user ? "DEFEND" : "RAID"} ${nr}/${M.raidsEach}</span>
-      <span class="bars"><span><i style="background:${br < 0.3 ? "#e0533f" : "#5bd18b"};transform:scaleX(${br})"></i></span><span><i style="background:#f0a83a;transform:scaleX(${josh.A / 100})"></i></span></span>`;
+      <span class="bars"><span><i style="background:${breath < 0.3 ? "#e0533f" : "#5bd18b"};transform:scaleX(${breath})"></i></span><span><i style="background:#f0a83a;transform:scaleX(${josh / 100})"></i></span></span>`;
   }
-  function meters(R, josh) {
-    last.R = R; last.josh = josh;
+  function meters(R, josh, breath) {
+    last.R = R; last.josh = josh; last.breath = breath == null ? 1 : breath;
     const user = R && R.user;
     $("#breathBox").hidden = !user;
-    if (R) { const b = Math.max(0, R.breath); $("#breath i").style.transform = `scaleX(${b})`; $("#breath").classList.toggle("low", b < 0.3); $("#breathTxt").textContent = `${(b * A.BREATH).toFixed(1)} s`; }
-    $("#josh i").style.transform = `scaleX(${josh.A / 100})`; $("#joshTxt").textContent = Math.round(josh.A);
-    $$("#ticks span").forEach((s) => s.classList.toggle("on", josh.A >= +s.dataset.c));
+    const b = last.breath;
+    $("#breath i").style.transform = `scaleX(${b})`; $("#breath").classList.toggle("low", b < 0.3); $("#breathTxt").textContent = `${(b * S.BREATH_MS / 1000).toFixed(1)} s`;
+    $("#josh i").style.transform = `scaleX(${josh / 100})`; $("#joshTxt").textContent = Math.round(josh);
     if (user) {
-      const L = A.LIMITS, dots = (k) => `<span class="dots">${Array.from({ length: L[k] }, (_, i) => `<i class="${i < R.counts[k] ? "used" : ""}"></i>`).join("")}</span>`;
+      const L = S.LIMITS, dots = (k) => `<span class="dots">${Array.from({ length: L[k] }, (_, i) => `<i class="${i < R.counts[k] ? "used" : ""}"></i>`).join("")}</span>`;
       $("#touches").innerHTML = `<span>Hand ${dots("hand")}</span><span>Toe ${dots("toe")}</span><span>Scorpion ${dots("scorpion")}</span><span>Touched <b>${R.touched.size}</b>${R.bonus ? " + <b>bonus</b>" : ""}</span>`;
     } else $("#touches").innerHTML = R ? `<span>CPU raider touched <b>${R.touched.size}</b>${R.bonus ? " + bonus" : ""}</span>` : "";
-    mini(); pad();
+    mini();
   }
   function log(sum) {
     const e = sum.entry, who = e.team === "A" ? "you" : "cpu";
     $("#log").insertAdjacentHTML("afterbegin", `<div class="${who}">${sum.note}</div>`);
     while ($("#log").children.length > 6) $("#log").lastChild.remove();
   }
-  function specialHint(R, josh) {
-    if (!R || !R.user) return "";
-    for (const h of R.hunters.values()) if (h.state === "windup" || h.state === "attack") {
-      const move = { ankle: "lion", thigh: "frog", block: "dubki", chain: "dubki", waist: "dubki", dash: "dubki" }[h.type];
-      const nm = { dubki: "Dubki", lion: "Lion jump", frog: "Frog jump" }[move];
-      return josh.A >= A.COST[move] ? `<b>${h.type === "chain" ? "Chain" : h.type[0].toUpperCase() + h.type.slice(1) + " hold"} coming!</b> Press L for ${nm}, or change direction to sidestep.` : `<b>Dive coming!</b> Change direction to sidestep (${nm} needs ${A.COST[move]} josh).`;
-    }
-    return "";
-  }
-
   let game = null;
   const ui = {
-    board(M, josh) { last.M = M; board(M); meters(null, josh); },
-    raidStart(R, M) {
-      last.M = M; board(M); meters(R, game.state.josh);
-      const total = M.raidsEach, n = M.done[R.team] + 1;
-      $("#raidNo").textContent = `${Math.min(n, total)} / ${total}`; $("#raidSub").textContent = R.user ? "your raid" : "CPU raid";
-      if (M.golden && n === total) $("#raidSub").textContent = R.user ? "golden raid (you)" : "golden raid (CPU)";
+    board(M, josh) { last.M = M; board(M); meters(null, josh, 1); },
+    raidStart(R, M, josh) {
+      last.M = M; board(M); meters(R, josh, 1);
+      const total = M.raidsEach, n = Math.min(M.done[R.team] + 1, total);
+      $("#raidNo").textContent = `${n} / ${total}`; $("#raidSub").textContent = (M.golden && n === total ? "golden " : "") + (R.user ? "your raid" : "CPU raid");
       $("#raidTitle").textContent = R.user ? `Your raid · #${R.raider.n}` : `Defend · CPU #${R.raider.n}`;
       $("#raidTag").innerHTML = R.dod ? `<span class="tag-red">Do-or-die</span>` : "";
-      setStatus(R.user ? "Walking to the mid-line…" : "The CPU raider is coming. Watch for the white ring.");
-      say(R.user ? "Your raid" : "Defend", R.user ? (R.dod ? "Do-or-die: you must score" : "Hold CHANT before you cross") : "Tackle when the rings meet", 1400);
-      pad();
+      setStatus(R.user ? (R.dod ? "<b>Do-or-die:</b> you must score this raid." : "Walking to the mid-line…") : "The CPU raider is coming. Get ready to tackle.");
     },
-    ready(R) { if (R.user) setStatus("<b>Hold Space / Chant</b>, then cross the mid-line. Touch with J / K, get home."); },
-    raidTick(R, josh) { meters(R, josh); if (R.user && !R.caught) { const h = specialHint(R, josh); if (h) setStatus(h, true); else if (R.crossed) setStatus(R.touched.size || R.bonus ? "<b>Get home!</b> Cross the mid-line before your breath runs out." : R.baulk ? "Past the baulk line. Touch a defender (J / K) or go home." : "Go past the <b>baulk line</b> or touch someone."); } },
-    raidUpdate(R, josh) { meters(R, josh); },
-    flash(msg) { say("", msg, 1200); },
-    caught(R) { if (R.caught.canStretch && R.user) say("Stretch!", "Mash L / Special to reach the line", 1400); },
-    timing(q, side) { say(q === "perfect" ? "Perfect!" : q === "good" ? "Good" : q === "none" ? "Too slow" : side === "early" ? "Too early" : "Too late", "", 900); },
-    prompt(t) { setStatus(`<b>${t}</b> Press Space / Tackle when the white ring meets the green ring.`, true); },
-    raidEnd(sum, M, josh) { last.M = M; board(M); log(sum); meters(null, josh); setStatus(sum.note); pad(); },
+    status(t) { setStatus(t); },
+    raidTick(R, josh, breath) { meters(R, josh, breath); },
+    raidUpdate(R, josh, breath) { meters(R, josh, breath); },
+    raidEnd(sum, M, josh) { last.M = M; board(M); log(sum); meters(null, josh, 1); setStatus(sum.note); },
     finish(M) {
       document.body.classList.remove("playing");
-      const a = M.A.score, b = M.B.score, S = M.stats;
+      const a = M.A.score, b = M.B.score, St = M.stats;
       if (court) court.banner(`FULL TIME · YOU ${a} – ${b} CPU`, a >= b ? "gold" : "dark");
       $("#result").innerHTML = `<span class="eyebrow">Full time · ${difficulty} computer</span><h2>${a > b ? "You win!" : a < b ? "The computer wins" : "It's a tie"}</h2>
         <div class="final-score"><span style="color:var(--you)">${a}</span> – <span style="color:var(--cpu)">${b}</span></div>
         <div class="widget"><div class="tbl-wrap"><table class="tbl stat-tbl"><thead><tr><th></th><th>You</th><th>CPU</th></tr></thead><tbody>
-          <tr><td>Raid points</td><td>${S.A.raidPts}</td><td>${S.B.raidPts}</td></tr><tr><td>Tackle points</td><td>${S.A.tacklePts}</td><td>${S.B.tacklePts}</td></tr>
-          <tr><td>All-Out points</td><td>${S.A.allOut * 2}</td><td>${S.B.allOut * 2}</td></tr><tr><td>Touches</td><td>${S.A.touches}</td><td>${S.B.touches}</td></tr>
-          <tr><td>Successful raids</td><td>${S.A.success}</td><td>${S.B.success}</td></tr><tr><td>Specials used</td><td>${S.A.specials}</td><td>${S.B.specials}</td></tr><tr><td>Best raid</td><td>+${S.A.best}</td><td>+${S.B.best}</td></tr></tbody></table></div></div>
+          <tr><td>Raid points</td><td>${St.A.raidPts}</td><td>${St.B.raidPts}</td></tr><tr><td>Tackle points</td><td>${St.A.tacklePts}</td><td>${St.B.tacklePts}</td></tr>
+          <tr><td>All-Out points</td><td>${St.A.allOut * 2}</td><td>${St.B.allOut * 2}</td></tr><tr><td>Touches</td><td>${St.A.touches}</td><td>${St.B.touches}</td></tr>
+          <tr><td>Successful raids</td><td>${St.A.success}</td><td>${St.B.success}</td></tr><tr><td>Best raid</td><td>+${St.A.best}</td><td>+${St.B.best}</td></tr></tbody></table></div></div>
         <div class="go-row"><button class="btn primary big-btn" id="again" type="button">Play again</button><button class="btn" id="settings" type="button">Change jersey or level</button></div>`;
       show("result");
       $("#again").addEventListener("click", start);
       $("#settings").addEventListener("click", () => { court && court.sync({ A: [], B: [] }); court && court.setScore(null); show("setup"); });
     }
   };
-  if (court) game = A.create(court, G, ui);
+  if (court) game = S.create(court, G, ui, $("#stage"));
 
   function start() {
     if (!game) return;
@@ -383,64 +385,22 @@
     game.startMatch({ difficulty });
   }
   $("#startBtn").addEventListener("click", start);
-  $("#rotateAnyway").addEventListener("click", () => { $("#rotate").style.display = "none"; document.body.classList.add("portrait-ok"); });
+  $("#rotateAnyway").addEventListener("click", () => { $("#rotate").style.display = "none"; });
 
   /* camera */
   let cam = "chase";
   $$("[data-cam]").forEach((b) => b.addEventListener("click", toggleCam));
   function toggleCam() { cam = cam === "chase" ? "broadcast" : "chase"; game && game.setCamera(cam); $$("[data-cam]").forEach((b) => (b.textContent = b.closest(".mini-btns") ? "Camera" : `Camera: ${cam === "chase" ? "behind" : "TV"}`)); }
 
-  /* ---------- keyboard ---------- */
-  const keys = {};
-  function stickFromKeys() {
-    const x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
-    const y = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
-    game && game.setStick(x, y);
-  }
+  /* ---------- arrows: keyboard and on-screen pad ---------- */
+  const KEY = { ArrowUp: "up", KeyW: "up", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowDown: "down", KeyS: "down" };
   addEventListener("keydown", (e) => {
     if (!game || $("#match").hidden || !rules.hidden) return;
-    if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
-    if (e.repeat) return;
-    keys[e.code] = true; stickFromKeys();
-    const st = game.state;
-    if (e.code === "Space") { if (st.R && !st.R.user) game.press("tackle"); else game.setChant(true); }
-    if (e.code === "KeyJ") game.press("hand");
-    if (e.code === "KeyK") game.press("toe");
-    if (e.code === "KeyL") game.press("special");
-    if (e.code === "KeyC") toggleCam();
+    if (KEY[e.code]) { e.preventDefault(); if (!e.repeat) game.press(KEY[e.code]); }
+    if (e.code === "KeyC" && !e.repeat) toggleCam();
   });
-  addEventListener("keyup", (e) => { keys[e.code] = false; stickFromKeys(); if (e.code === "Space" && game) game.setChant(false); });
-  addEventListener("blur", () => { for (const k in keys) keys[k] = false; game && game.setStick(0, 0); game && game.setChant(false); });
-
-  /* ---------- touch controls ---------- */
-  const touchCapable = matchMedia("(pointer: coarse)").matches;
-  if (touchCapable) $("#touchui").classList.add("on");
-  let padMode = null;
-  function pad() {
-    const st = game && game.state; const R = st && st.R;
-    const defending = !!(R && !R.user);
-    const chantBtn = $("#pad [data-b=chant]"); if (chantBtn) chantBtn.classList.toggle("on", !!(R && R.chanting));
-    if (padMode === defending) return;
-    padMode = defending;
-    $("#pad").innerHTML = defending ? `<button class="tackle" data-b="tackle">Tackle</button>`
-      : `<button class="chant${R && R.chanting ? " on" : ""}" data-b="chant">Chant (hold)</button><button data-b="hand">Hand</button><button data-b="toe">Toe</button><button class="special" data-b="special" style="grid-column:1/-1">Special</button>`;
-    $("#pad").querySelectorAll("button").forEach((b) => {
-      const k = b.dataset.b;
-      b.addEventListener("pointerdown", (e) => { e.preventDefault(); if (k === "chant") { game.setChant(true); b.classList.add("on"); } else game.press(k); });
-      if (k === "chant") ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => b.addEventListener(ev, () => { game.setChant(false); b.classList.remove("on"); }));
-    });
-  }
-  const stick = $("#stick"), knob = stick.querySelector("i");
-  let sid = null;
-  function stickMove(e) {
-    const r = stick.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    let dx = (e.clientX - cx) / (r.width / 2), dy = (e.clientY - cy) / (r.height / 2); const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; }
-    knob.style.transform = `translate(${dx * 38}px, ${dy * 38}px)`; game && game.setStick(dx, -dy);
-  }
-  stick.addEventListener("pointerdown", (e) => { sid = e.pointerId; stick.setPointerCapture(sid); stickMove(e); });
-  stick.addEventListener("pointermove", (e) => { if (e.pointerId === sid) stickMove(e); });
-  ["pointerup", "pointercancel"].forEach((ev) => stick.addEventListener(ev, (e) => { if (e.pointerId !== sid) return; sid = null; knob.style.transform = ""; game && game.setStick(0, 0); }));
-  pad();
+  if (matchMedia("(pointer: coarse)").matches) $("#arrows").classList.add("on");
+  $$("#arrows button").forEach((b) => b.addEventListener("pointerdown", (e) => { e.preventDefault(); game && game.press(b.dataset.d); }));
   window.__game = game;
 })();
 </script>
