@@ -113,6 +113,18 @@
       border: 1px solid var(--line); border-radius: 999px; padding: .3rem .7rem; max-width: calc(100% - 24px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
     .stage-cap b { color: var(--clay); }
   }
+  /* chapter 9 library */
+  .lib { gap: .8rem; }
+  .lib-tabs { display: grid; grid-template-columns: 1fr 1fr; border-radius: 14px; }
+  .lib-tabs button { border-radius: 10px; }
+  .lib-items .btn { display: inline-flex; align-items: center; gap: .4rem; }
+  .chip-card { width: 11px; height: 15px; border-radius: 2px; display: inline-block; transform: rotate(-8deg); box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+  .card-green .chip-card { background: #2e9e4f; } .card-yellow .chip-card { background: #f2c014; } .card-red .chip-card { background: #d2302c; }
+  .lib-info { display: grid; gap: .45rem; min-height: 6.5em; }
+  .lib-info p { margin: 0; }
+  .lib-rule { display: flex; gap: .6rem; align-items: baseline; font-size: .92rem; }
+  .lib-rule span { flex: none; font: 700 .64rem var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--bg); background: var(--ink); border-radius: 4px; padding: .2rem .4rem; }
+  .lib-state { font-size: .72rem; color: var(--muted); letter-spacing: .04em; }
 </style>
 </head>
 <body>
@@ -182,34 +194,54 @@
   }
   const C = court || { setView() {}, sync() {}, playRaid: async () => {}, raiderTo() {}, chant() {}, setAutoRotate() {}, highlight() {}, setLabels() {}, busy: false, replay: async () => {}, hasReplay: () => false, setAngle() {}, banner() {}, setScore() {} };
 
+
+  /* chapter 9: every move, tackle, card and foul, played at match speed with slow motion at the key moment and a half-speed replay */
+  const LIB = {
+    raid: { label: "Raid moves", items: [
+      { k: "hand", name: "Hand touch", o: { touches: 1, attack: "hand", escape: "run" }, why: "The raider closes to arm's length and tags a defender with his hand, then turns for home before the chain can close.", rule: "1 point for each defender touched, provided he gets back across the mid-line." },
+      { k: "toe", name: "Toe touch", o: { touches: 1, attack: "toe", escape: "run" }, why: "Keeping his body out of reach, the raider shoots one leg out and tags a defender's foot with his toe.", rule: "A touch with any part of the body or clothing counts. Longer reach, less balance." },
+      { k: "scorpion", name: "Scorpion kick", o: { touches: 1, attack: "scorpion", escape: "run" }, why: "He turns his back to the defender and whips his heel up behind him to tag him. Made famous by Jasvir Singh.", rule: "A legal touch: a defender caught by it is out." },
+      { k: "bonus", name: "Bonus point", o: { touches: 0, bonus: true, escape: "run" }, why: "With six or seven defenders on the mat, the raider puts a foot beyond the bonus line while his other foot is in the air.", rule: "+1 bonus point. It does not revive anyone." },
+      { k: "dubki", name: "Dubki", o: { touches: 1, attack: "hand", escape: "dubki" }, why: "Two defenders link arms to block the way home; the raider ducks low and slips under them. Pardeep Narwal's signature move.", rule: "Touch points count once he crosses the mid-line." },
+      { k: "lion", name: "Lion jump", o: { touches: 1, attack: "toe", escape: "lion" }, why: "A defender dives at his legs and the raider leaps clean over him, landing on the run. Popularised by Pawan Sehrawat.", rule: "The diver he brushed on the way over is out too." },
+      { k: "frog", name: "Frog jump", o: { touches: 1, attack: "hand", escape: "frog" }, why: "With no room at the sides, the raider plants a hand on a crouching defender's back and vaults over him.", rule: "The hand on the back is a touch: that defender is out." }
+    ] },
+    defence: { label: "Defence moves", items: [
+      { k: "ankle", name: "Ankle hold", o: { touches: 1, tackled: true, tackle: "ankle" }, why: "The corner dives low, grabs the raider's ankle and pulls the leg back so team-mates can pile in.", rule: "Raider out: 1 point to the defence (2 for a Super Tackle with three or fewer defenders)." },
+      { k: "thigh", name: "Thigh hold", o: { touches: 1, tackled: true, tackle: "thigh" }, why: "Timed as the raider turns for home: the defender dives at the thighs and stops him dead.", rule: "Raider out: 1 point to the defence." },
+      { k: "waist", name: "Waist hold", o: { touches: 1, tackled: true, tackle: "waist" }, why: "The defender locks the raider's waist, lifts him off the mat and puts him down under control.", rule: "Legal when controlled. Dropping him dangerously is a foul (see Fouls)." },
+      { k: "dash", name: "Dash", o: { touches: 1, tackled: true, tackle: "dash" }, why: "A full-speed charge from the far end shoves the raider over the side line before he can reach the mid-line.", rule: "Pushed out of bounds while struggling: the raider is out." },
+      { k: "back", name: "Back hold", o: { touches: 1, tackled: true, tackle: "back" }, why: "The defender gets behind, locks both arms round the waist and drags the raider back and down.", rule: "Raider out: 1 point to the defence." },
+      { k: "block", name: "Block + double thigh hold", o: { touches: 1, tackled: true, tackle: "block" }, why: "The defender steps into the escape lane at the mid-line, drops and traps both legs.", rule: "Raider out: 1 point to the defence." }
+    ] },
+    cards: { label: "Cards", items: [
+      { k: "green", name: "Green card", scene: ["unsporting", "green"], why: "After being tackled, the raider storms over to argue with the referee. The referee whistles and shows a green card.", rule: "A warning. The player stays on; a technical point goes to the other team." },
+      { k: "yellow", name: "Yellow card", scene: ["dangerous", "yellow"], why: "A defender lifts the raider and drops him head first. The referee shows a yellow card and the defender leaves the mat.", rule: "Suspended for 2 minutes: his team plays a player short, then he returns." },
+      { k: "red", name: "Red card", scene: ["violent", "red"], why: "After the whistle, the raider shoves the defender who tackled him. The referee shows a red card.", rule: "Removed from the match: his team plays the rest of the game a player short." }
+    ] },
+    fouls: { label: "Fouls", items: [
+      { k: "hold", name: "Holding clothes or hair", scene: ["hold"], why: "A defender stops the raider by grabbing his jersey from behind instead of holding his body or limbs.", rule: "The raider is declared not out and keeps his touch point." },
+      { k: "dangerous", name: "Dangerous tackling", scene: ["dangerous"], why: "The raider is lifted by the waist and dropped head first: a tackle that risks injury.", rule: "The raider is not out and keeps his points. Repeated or serious cases draw a card." },
+      { k: "cant", name: "Stifling the cant", scene: ["cant"], why: "A defender clamps a hand over the raider's mouth to stop the chant and make him lose his breath.", rule: "The raider is declared not out and the raiding team is awarded a point." },
+      { k: "scissor", name: "Illegal scissoring", scene: ["scissor"], why: "A defender drops to the mat and clamps both his legs round the raider's legs like scissors.", rule: "An illegal hold: the raider is not out and keeps his points." },
+      { k: "boundary", name: "Boundary violation", scene: ["boundary"], why: "Backing away from the raider, a corner steps over the side line without any contact.", rule: "That defender is out: 1 point to the raiding team." },
+      { k: "improper", name: "Improper raid", scene: ["improper"], why: "The raider crosses the mid-line without starting the cant.", rule: "The raid is stopped and the defending team gets a technical point." },
+      { k: "unsporting", name: "Unsporting behaviour", scene: ["unsporting", "green"], why: "Disputing a decision, abusive language or ignoring the officials' instructions.", rule: "A technical point to the opponents, plus a warning or card from the referee." }
+    ] }
+  };
+
   /* each chapter: view preset, what happens when you arrive, and its card content */
   let simState = null, current = null;
   const chapters = {
     what: { view: "wide", spin: true, build: (card, s) => { card.insertAdjacentHTML("beforeend", W.points(s) + W.more(s)); } },
     roles: { view: "raid", build: (card, s) => {
-      const MOVES = [
-        { g: "Raider moves", k: "scorpion", name: "Scorpion kick", o: { touches: 1, attack: "scorpion" }, why: "The raider turns his back and whips one leg up behind him to tag a defender. Made famous by Jasvir Singh." },
-        { g: "Raider moves", k: "dubki", name: "Dubki", o: { touches: 1, attack: "hand", escape: "dubki" }, why: "Two defenders link arms to block the way home; the raider ducks low and slips under them. Pardeep Narwal's signature move." },
-        { g: "Raider moves", k: "lion", name: "Lion jump", o: { touches: 1, attack: "toe", escape: "lion" }, why: "A defender dives at his legs and the raider leaps clean over him, landing on the run. Popularised by Pawan Sehrawat." },
-        { g: "Raider moves", k: "frog", name: "Frog jump", o: { touches: 1, attack: "hand", escape: "frog" }, why: "With no room at the sides, the raider vaults over a crouching defender's back. Rohit Kumar and Ajay Thakur are known for it." },
-        { g: "Defender tackles", k: "ankle", name: "Ankle hold", o: { touches: 1, tackled: true, tackle: "ankle" }, why: "The corner dives low, grabs the raider's ankle and pulls the leg back so team-mates can pile in." },
-        { g: "Defender tackles", k: "thigh", name: "Thigh hold", o: { touches: 1, tackled: true, tackle: "thigh" }, why: "Timed as the raider turns for home: the defender dives at the thighs and stops him dead." },
-        { g: "Defender tackles", k: "waist", name: "Waist hold", o: { touches: 1, tackled: true, tackle: "waist" }, why: "The defender locks the raider's waist, lifts him off the mat and pins him down." },
-        { g: "Defender tackles", k: "dash", name: "Dash", o: { touches: 1, tackled: true, tackle: "dash" }, why: "A full-speed charge that shoves the raider out over the side line before he can reach the mid-line." },
-        { g: "Defender tackles", k: "back", name: "Back hold", o: { touches: 1, tackled: true, tackle: "back" }, why: "The defender gets behind, locks both arms round the waist and drags the raider back and down." },
-        { g: "Defender tackles", k: "block", name: "Block + double thigh hold", o: { touches: 1, tackled: true, tackle: "block" }, why: "The defender steps into the escape lane at the mid-line, drops and traps both legs." }
-      ];
-      const groups = [...new Set(MOVES.map((m) => m.g))];
       card.insertAdjacentHTML("beforeend", W.points(s) + `<div class="widget"><div class="widget-title"><span>Play a raid on the court</span></div>
         <div class="raid-row"><button class="btn primary sm" data-r='{}'>Random raid</button><button class="btn sm" data-r='{"touches":1,"tackled":false,"bonus":false}'>1 touch, safe return</button><button class="btn sm" data-r='{"touches":2,"bonus":true,"tackled":false}'>2 touches + bonus</button><button class="btn sm" data-r='{"touches":0,"tackled":false,"bonus":false}'>Empty raid</button><button class="btn sm" data-r='{"touches":1,"tackled":true,"bonus":false}'>Raider gets tackled</button></div>
-        <p class="verdict" data-rv style="font-weight:400">Every raid is different: a random raider, route, targets and moves.</p>
+        <p class="verdict" data-rv style="font-weight:400">Every raid is different: a random raider, route, targets and moves. Every named move, tackle, card and foul is in chapter 9.</p>
         <div class="raid-row"><button class="btn sm" data-replay disabled>▶ Replay</button>
           <div class="seg angle-seg" role="group" aria-label="Camera angle"><button type="button" data-a="broadcast" aria-pressed="true">Broadcast</button><button type="button" data-a="raider" aria-pressed="false">Raider cam</button><button type="button" data-a="overhead" aria-pressed="false">Overhead</button></div></div></div>
-        <div class="widget"><div class="widget-title"><span>Signature moves</span><span>slow motion at the key moment</span></div>
-        ${groups.map((g) => `<div style="display:grid;gap:.4rem"><span class="mono muted" style="font-size:.68rem;letter-spacing:.12em;text-transform:uppercase">${g}</span>
-          <div class="raid-row">${MOVES.filter((m) => m.g === g).map((m) => `<button class="btn sm" data-m="${m.k}">${m.name}</button>`).join("")}</div></div>`).join("")}
-        <p class="verdict" data-mv style="font-weight:400">Pick a move to watch it on the court.</p></div>` + W.more(s));
-      const v = card.querySelector("[data-rv]"), mvText = card.querySelector("[data-mv]");
+` + W.more(s));
+      const v = card.querySelector("[data-rv]");
       const NAMES = { toe: "a toe touch", hand: "a hand touch", scorpion: "a scorpion kick", run: "sprinted home", dubki: "escaped with a dubki", lion: "escaped with a lion jump", frog: "escaped with a frog jump",
         ankle: "an ankle hold", thigh: "a thigh hold", waist: "a waist-hold lift", dash: "a dash into the lobby", back: "a back hold", block: "a block and double thigh hold" };
       const replayBtn = card.querySelector("[data-replay]");
@@ -230,12 +262,6 @@
         replayBtn.disabled = !C.hasReplay();
       };
       card.querySelectorAll("[data-r]").forEach((b) => b.addEventListener("click", () => { if (!C.busy) run(JSON.parse(b.dataset.r), v); }));
-      card.querySelectorAll("[data-m]").forEach((b) => b.addEventListener("click", () => {
-        if (C.busy) return; const m = MOVES.find((x) => x.k === b.dataset.m);
-        card.querySelectorAll("[data-m]").forEach((x) => x.classList.toggle("primary", x === b));
-        mvText.innerHTML = `<b>${m.name}.</b> ${m.why}`;
-        run({ bonus: false, tackled: false, ...m.o }, v);
-      }));
       replayBtn.addEventListener("click", async () => { if (C.busy) return; replayBtn.disabled = true; await C.replay(); replayBtn.disabled = false; });
       card.querySelectorAll("[data-a]").forEach((b) => b.addEventListener("click", () => {
         card.querySelectorAll("[data-a]").forEach((x) => x.setAttribute("aria-pressed", x === b)); C.setAngle(b.dataset.a);
@@ -291,6 +317,45 @@
       card.insertAdjacentHTML("beforeend", W.more(s, "Worked example"));
     } },
     fouls: { view: "low", build: (card, s) => { card.classList.add("wide"); const w = W.h(`<div style="display:grid;gap:1rem"></div>`); card.appendChild(w); W.fouls(w, s); card.insertAdjacentHTML("beforeend", W.more(s, "Note on penalties")); } },
+    moves: { view: "raid", build: (card, s) => {
+      card.classList.add("wide");
+      const tabs = Object.keys(LIB);
+      card.insertAdjacentHTML("beforeend", W.points(s) + `<div class="widget lib">
+        <div class="seg lib-tabs" role="tablist" aria-label="Library">${tabs.map((t, i) => `<button type="button" role="tab" data-t="${t}" aria-pressed="${!i}">${LIB[t].label}</button>`).join("")}</div>
+        <div class="raid-row lib-items"></div>
+        <div class="lib-info" aria-live="polite"><p class="muted">Pick one to watch it on the court.</p></div>
+        <div class="raid-row"><button class="btn sm" data-again disabled>▶ Watch again</button><button class="btn sm" data-slow disabled>Slow-mo replay</button>
+          <div class="seg angle-seg" role="group" aria-label="Camera angle"><button type="button" data-a="broadcast" aria-pressed="true">Broadcast</button><button type="button" data-a="raider" aria-pressed="false">Raider cam</button><button type="button" data-a="overhead" aria-pressed="false">Overhead</button></div></div>
+      </div>` + W.more(s, "About the penalties"));
+      const itemsEl = card.querySelector(".lib-items"), info = card.querySelector(".lib-info"), again = card.querySelector("[data-again]"), slowBtn = card.querySelector("[data-slow]");
+      let tab = tabs[0], last = null, busy = false;
+      const drawItems = () => { itemsEl.innerHTML = LIB[tab].items.map((m) => `<button class="btn sm${tab === "cards" ? " card-" + m.k : ""}" data-k="${m.k}">${tab === "cards" ? `<i class="chip-card"></i>` : ""}${m.name}</button>`).join(""); };
+      const setBusy = (b) => { busy = b; again.disabled = b || !last; slowBtn.disabled = b || !C.hasReplay(); itemsEl.querySelectorAll("button").forEach((x) => (x.disabled = b)); };
+      async function play(m) {
+        if (busy || C.busy) return; setBusy(true); last = m;
+        itemsEl.querySelectorAll("[data-k]").forEach((x) => x.classList.toggle("primary", x.dataset.k === m.k));
+        info.innerHTML = `<p><b>${m.name}.</b> ${m.why}</p><p class="lib-rule"><span>Rule</span>${m.rule}</p><p class="lib-state mono">Playing at match speed…</p>`;
+        const st = () => info.querySelector(".lib-state");
+        C.sync({ A: [], B: [] });
+        await new Promise((r) => setTimeout(r, 700));
+        const res = m.scene ? await C.playScene(m.scene[0], m.scene[1] || null) : await C.playRaid({ team: "A", bonus: false, tackled: false, focus: true, ...m.o });
+        if (!res || current !== "moves") { setBusy(false); return; }
+        await new Promise((r) => setTimeout(r, 700));
+        if (current !== "moves") { setBusy(false); return; }
+        st() && (st().textContent = "Slow-motion replay of the key moment…");
+        await C.replay({ slow: true });
+        st() && (st().textContent = "Done. Watch again, or pick another.");
+        setBusy(false);
+      }
+      card.querySelectorAll("[data-t]").forEach((b) => b.addEventListener("click", () => {
+        if (busy) return; tab = b.dataset.t; card.querySelectorAll("[data-t]").forEach((x) => x.setAttribute("aria-pressed", x === b)); drawItems();
+      }));
+      itemsEl.addEventListener("click", (e) => { const b = e.target.closest("[data-k]"); if (!b) return; play(LIB[tab].items.find((x) => x.k === b.dataset.k)); });
+      again.addEventListener("click", () => last && play(last));
+      slowBtn.addEventListener("click", async () => { if (busy) return; setBusy(true); await C.replay({ slow: true }); setBusy(false); });
+      card.querySelectorAll("[data-a]").forEach((b) => b.addEventListener("click", () => { card.querySelectorAll(".lib [data-a]").forEach((x) => x.setAttribute("aria-pressed", x === b)); C.setAngle(b.dataset.a); }));
+      drawItems();
+    }, leave: () => { C.sync({ A: [], B: [] }); C.setAngle("broadcast"); } },
   };
 
   const story = $("#story");

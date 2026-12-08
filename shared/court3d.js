@@ -73,7 +73,11 @@
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
     // mat + lobbies
-    const matMat = std(col.mat), lobbyMat = std(col.clay);
+    // today's PKL mat: royal-blue field of play, red-orange lobbies, white lines, a darker blue apron round it
+    const PKL = { mat: "#2457c5", lobby: "#e4543c", apron: "#173b8f" };
+    const matMat = std(PKL.mat, { roughness: 0.78 }), lobbyMat = std(PKL.lobby, { roughness: 0.78 });
+    const matApron = new THREE.Mesh(new THREE.BoxGeometry(2 * HALF + 1.0, 0.07, WIDTH + 1.0), std(PKL.apron, { roughness: 0.85 }));
+    matApron.position.y = 0.035; matApron.receiveShadow = true; scene.add(matApron);
     const mat = new THREE.Mesh(new THREE.BoxGeometry(2 * HALF, 0.1, INNER), matMat);
     mat.position.y = 0.05; mat.receiveShadow = true; scene.add(mat);
     [-1, 1].forEach((s) => { const l = new THREE.Mesh(new THREE.BoxGeometry(2 * HALF, 0.1, 1), lobbyMat); l.position.set(0, 0.05, s * 4.5); l.receiveShadow = true; scene.add(l); });
@@ -87,9 +91,9 @@
       lineBox(0, s * WIDTH / 2, 2 * HALF, 0.06);    // outer side lines
       lineBox(0, s * INNER / 2, 2 * HALF, 0.05);    // lobby lines
       lineBox(s * BAULK, 0, 0.05, INNER);           // baulk
-      lineBox(s * BONUS, 0, 0.05, INNER, goldM);    // bonus
+      lineBox(s * BONUS, 0, 0.05, INNER);           // bonus
     });
-    lineBox(0, 0, 0.09, WIDTH, inkM);               // mid-line
+    lineBox(0, 0, 0.09, WIDTH);                     // mid-line
 
     // sitting blocks
     const blockMat = std("#8A6646", { roughness: 0.7 });
@@ -233,9 +237,11 @@
       waist:  pose({ crouch: 0.55, lean: -0.25, armF: 1.25, elbow: 1.45, spread: 0.05 }),  // arms locked round the waist, leaning back to lift
       backhold: pose({ crouch: 0.6, lean: 0.35, armF: 1.25, elbow: 1.5, spread: 0 }),      // from behind, arms locked
       dash:   pose({ crouch: 0.45, lean: 0.85, armF: 1.55, elbow: 0.25, spread: 0.35 }),   // full-speed shove
-      dthigh: pose({ crouch: 0.85, lean: 0.9,  armF: 1.1,  elbow: 0.95, spread: 0.15, pitch: 0.55, drop: 0.5 })  // low, back flat, both thighs
+      dthigh: pose({ crouch: 0.85, lean: 0.9,  armF: 1.1,  elbow: 0.95, spread: 0.15, pitch: 0.55, drop: 0.5 }), // low, back flat, both thighs
+      scissor: pose({ crouch: 0.2, lean: 0.1, armF: 0.9, elbow: 0.6, spread: 0.5, roll: 1.45, drop: 0.7, straddle: 1, kick: 0.8 }), // on the mat, legs clamped round the raider's legs
+      argue:  pose({ crouch: 0.1, lean: 0.22, armF: 0.6, elbow: 0.9, spread: 0.45 })     // squaring up to an official
     };
-    const FAST_MODES = new Set(["dive", "lunge", "toe", "scorpion", "dash", "air", "vault", "dthigh", "fallen", "fallenFwd", "shoved", "lifted", "waist", "backhold", "dubki"]);
+    const FAST_MODES = new Set(["scissor", "dive", "lunge", "toe", "scorpion", "dash", "air", "vault", "dthigh", "fallen", "fallenFwd", "shoved", "lifted", "waist", "backhold", "dubki"]);
     function applyPose(p, time) {
       const Q = p.pose, R = p.rig, ph = p.phase;
       const sw = Q.swing * (1 - Math.min(1, Q.pitch + Q.roll + Q.tuck)) * (p.airY > 0.05 ? 0 : 1);
@@ -286,6 +292,7 @@
             if (f.type === "point") { to(R.aR.sh, -1.5, -0.15 - 0.25 * f.dir); to(R.aR.el, -0.05); }                           // instruction to the mat
             else if (f.type === "shout") { to(R.aR.sh, -1.95, -0.35); to(R.aR.el, -2.15); to(R.aL.sh, -0.9 + beat * 0.25, 0.35); to(R.aL.el, -0.4); }   // hand cupped to the mouth, other arm urging
             else if (f.type === "whistle") { to(R.aR.sh, -1.85, -0.3); to(R.aR.el, -2.25); }                               // referee's whistle
+            else if (f.type === "card") { const h = Math.min(1, u * 5, (1 - u) * 5); R.aR.sh.rotation.x += (-2.95 - R.aR.sh.rotation.x) * h; R.aR.sh.rotation.z += (-0.12 - R.aR.sh.rotation.z) * h; R.aR.el.rotation.x += (-0.05 - R.aR.el.rotation.x) * h; }   // card held high, arm straight
             else if (f.type === "signal") { if (f.dir) { const arm = f.dir > 0 ? R.aL : R.aR; to(arm.sh, -2.85, f.dir > 0 ? 0.55 : -0.55); to(arm.el, -0.05); } else { to(R.aL.sh, -0.2, 1.4); to(R.aR.sh, -0.2, -1.4); to(R.aL.el, 0); to(R.aR.el, 0); } }   // arm up toward the scoring side, or both arms out: no point
             else if (f.type === "headhands") { to(R.aL.sh, -2.6, 0.75); to(R.aR.sh, -2.6, -0.75); to(R.aL.el, -2.2); to(R.aR.el, -2.2); R.torso.rotation.x -= 0.15 * w; }
             else if (f.type === "fist") { to(R.aR.sh, -2.2 - Math.max(0, beat) * 0.5, -0.2); to(R.aR.el, -1.5 + Math.max(0, beat) * 0.8); }   // fist pumps
@@ -299,6 +306,8 @@
 
     function sync(out = outLists, instant = false) {
       raidToken++;
+      staff.forEach((p) => { p.goto = null; });
+      try { cardHud(null); } catch (e) { /* the HUD is not built yet on the first sync */ }
       if (replaying) endReplay();
       outLists = { A: [...out.A], B: [...out.B] };
       ["A", "B"].forEach((t) => players[t].forEach((p) => {
@@ -419,7 +428,7 @@
     // mat and tiered stands rise behind them.
     const lowSpec = Math.min(window.innerWidth, window.innerHeight) < 700 || (navigator.hardwareConcurrency || 8) <= 4;
     const FOP_X = 12.2, FOP_Z = 9.6, BENCH_Z = -10.9, BOARD_FAR = -12.1, BOARD_NEAR = 10.6, BOARD_END = 12.85;
-    const apronMat = std("#9c6a45", { roughness: 0.9 });
+    const apronMat = std("#2c2f38", { roughness: 0.9 });
     const apron = new THREE.Mesh(new THREE.BoxGeometry(FOP_X * 2, 0.04, FOP_Z * 2), apronMat); apron.position.y = 0.02; apron.receiveShadow = true; scene.add(apron);
     const benchMat = std("#2a2420", { roughness: 0.6 }), tableMat = std("#3b322b", { roughness: 0.5 }), tableTop = std("#e9e2d6", { roughness: 0.4 });
     [[-1, "A"], [1, "B"]].forEach(([sx]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.45, 0.55), benchMat); b.position.set(sx * 4.45, 0.225, BENCH_Z - 0.15); b.castShadow = b.receiveShadow = true; scene.add(b); });
@@ -547,6 +556,9 @@
     addStaff("O", 34, { shirt: umpShirt, trousers: "#2b2b2b", noNumber: true, pos: { x: 7.6, z: -3.6 }, yaw: -Math.PI / 2 }, "line", { corner: 1 });
     [-0.6, 0.6].forEach((x, i) => addStaff("O", 35 + i, { shirt: "#5a5f66", trousers: "#2b2b2b", noNumber: true, pos: { x, z: BENCH_Z - 0.6 }, yaw: 0, noShadow: true }, "scorer", { sit: true }));
     staff.forEach((p) => { p.blob = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, toneMapped: false })); p.blob.rotation.x = -Math.PI / 2; p.blob.renderOrder = 1; scene.add(p.blob); });
+    // the card the referee holds up (hidden until he shows it)
+    const cardMesh = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.16, 0.008), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }));
+    cardMesh.position.set(0, -0.4, 0.02); cardMesh.visible = false; referee.rig.aR.el.add(cardMesh);
     const later = (ms, f) => setTimeout(f, ms);
     function gesture(p, type, dur, dir = 1) { p.fid = { type, t0: performance.now() / 1000, dur, dir }; }
 
@@ -585,7 +597,8 @@
           p.look = { x: rp ? rp.x : gp.x * 0.6, z: 0 }; return;
         }
         let X = p.home.x, Z = p.home.z, look = { x: rp ? rp.x : gp.x * 0.5, z: rp ? rp.z : 0 }, sp = 1.6;
-        if (p.role === "coach") {
+        if (p.goto) { X = p.goto.x; Z = p.goto.z; sp = 2.8; look = p.goto.look || look; }   // an official walking in to deal with a foul
+        else if (p.role === "coach") {
           // pace the touchline: follow the raid in their half, otherwise drift between marks
           p.pers.next -= ds;
           if (p.pers.next <= 0) {
@@ -698,7 +711,7 @@
     let simNow = 0, timeScale = 1, tsTarget = 1, slowUntil = 0;
     const timers = [];
     const wait = (ms) => new Promise((r) => timers.push({ t: simNow + ms, r }));
-    function slowmo(ms) { tsTarget = 0.22; slowUntil = performance.now() + ms; }
+    function slowmo(ms) { tsTarget = 0.22; slowUntil = performance.now() + ms; if (recording && !replaying && !recording.key) recording.key = performance.now(); }
     function setSlow(on) { tsTarget = on ? 0.1 : 1; slowUntil = 0; }   // held slow motion for timing moments
     function moveTo(p, x, z, speed = 4, pass = false) { p.target.set(x, 0.1, z); p.speed = speed; p.pass = pass; return new Promise((res) => { p._arrive = res; }); }
     function jump(p, apex) { p.vy = Math.sqrt(2 * GRAV * apex); p.airborne = true; return new Promise((res) => { p._land = res; }); }
@@ -727,6 +740,7 @@
        has to reach the raider before he goes down, a dash transfers the dasher's momentum, jumps follow gravity. */
     async function playRaid(o = {}) {
       if (raiding || replaying) return; raiding = true;
+      const focus = !!o.focus;
       let { team = "A", touches, bonus, tackled, quick = false, attack = null, escape = null, tackle = null, vary = false, random = false, raiderN = null, victimsN = null, zone = null, def = null } = o;
       const s = team === "A" ? 1 : -1, D = team === "A" ? "B" : "A";
       const pool = onCourt(team);
@@ -783,7 +797,7 @@
         raid.phase = "attack";
         if (bonus) {
           await mv(raider, s * (BONUS + 0.15), clampZ(zt * 0.5), 2.8 * k);
-          raid.rmode = "toe"; showMove("BONUS", raider); await wt(380); raid.rmode = "raid";   // foot over the bonus line, other leg up
+          raid.rmode = "toe"; showMove("BONUS", raider); if (focus) slow(); await wt(380); raid.rmode = "raid";   // foot over the bonus line, other leg up
         } else {
           await mv(raider, s * (BAULK + 0.25), clampZ(zt * 0.55), 2.6 * k);       // foot past the baulk line
           await wt(80 + Math.random() * 100);
@@ -810,8 +824,8 @@
             raid.lookAt = { x: rpos().x + dx / d * 3, z: rpos().z + dz / d * 3 };   // turns his back on him
             await wt(280);
             raid.rmode = "scorpion"; if (counted) { showMove("SCORPION KICK", raider); slow(); } await wt(200);
-          } else if (how === "toe") { raid.rmode = "toe"; if (counted) showMove("TOE TOUCH", raider); await wt(120); }
-          else { raider.reach = 1; if (counted) showMove("HAND TOUCH", raider); await wt(100); }
+          } else if (how === "toe") { raid.rmode = "toe"; if (counted) { showMove("TOE TOUCH", raider); if (focus) slow(); } await wt(120); }
+          else { raider.reach = 1; if (counted) { showMove("HAND TOUCH", raider); if (focus) slow(); } await wt(100); }
           if (counted) { v.flash = 1; v.hit = 1; touched.add(v); }
           else { const vp = v.g.position, dx = vp.x - rpos().x, dz = vp.z - rpos().z, d = Math.hypot(dx, dz) || 1; moveTo(v, vp.x + dx / d * 0.55, vp.z + dz / d * 0.55, 5); }   // sways out of reach
           await wt(counted ? 300 : 240);
@@ -979,6 +993,188 @@
         players.A.concat(players.B).forEach((d) => { d.locked = false; d.liftT = 0; });
       }
     }
+    /* ---------- fouls and cards, acted out: the incident, the whistle, the official's signal, the card and what follows ----------
+       kind: hold · dangerous · cant · scissor · boundary · improper · unsporting · violent
+       card: null | "green" | "yellow" | "red" (yellow = the offender sits out a 2-minute suspension, red = he leaves the match) */
+    async function playScene(kind, card = null) {
+      if (raiding || replaying) return null; raiding = true;
+      const team = "A", s = 1, D = "B";
+      const tok = raidToken, ABORT = {};
+      const guard = () => { if (tok !== raidToken) throw ABORT; };
+      const mv = async (...a) => { await moveTo(...a); guard(); };
+      const wt = async (ms) => { await wait(ms); guard(); };
+      const until = async (cond, maxMs = 3000) => { const t0 = simNow; while (!cond() && simNow - t0 < maxMs) await wt(40); };
+      const contacts = new Set(), touched = new Set();
+      const raider = onCourt(team)[0];
+      const rpos = () => raider.g.position, at = () => ({ x: rpos().x, z: rpos().z });
+      const gap = (a, b) => Math.hypot(a.g.position.x - b.g.position.x, a.g.position.z - b.g.position.z);
+      const lockAs = (p, mode, look) => { p.locked = true; p.mode = mode; if (look) p.look = look; contacts.add(p); };
+      const free = (except = []) => onCourt(D).filter((p) => !p.locked && !except.includes(p));
+      const chase = async (p, aim, reach, speed, maxMs = 2500) => { const t0 = simNow; while (simNow - t0 < maxMs) { const a = aim(); moveTo(p, a.x, a.z, speed); if (gap(p, raider) <= reach) return true; await wt(40); } return false; };
+      const halt = () => { raider.v.set(0, 0, 0); moveTo(raider, rpos().x, rpos().z, 0.3); };
+      const hold = async (p, ms, f) => { const t0 = simNow; while (simNow - t0 < ms) { f(p); await wt(40); } };
+      const whistle = () => { gesture(referee, "whistle", 0.9); gesture(u1, "whistle", 0.9); showGroups.chant = false; };   // the whistle stops play, and the chant
+      const point = (to) => gesture(referee, "signal", 1.8, to === "A" ? 1 : -1);
+      const touchOne = async (v) => {
+        lockAs(v, "defend", at());
+        for (let i = 0; i < 3; i++) { const vp = v.g.position, dx = rpos().x - vp.x, dz = rpos().z - vp.z, d = Math.hypot(dx, dz) || 1; await mv(raider, vp.x + dx / d * 0.85, vp.z + dz / d * 0.85, 3.1); if (gap(raider, v) < 1) break; }
+        raid.lookAt = { x: v.g.position.x, z: v.g.position.z }; raider.reach = 1; showMove("HAND TOUCH", raider); v.flash = 1; v.hit = 1; touched.add(v);
+        await wt(380); raid.lookAt = null; v.locked = false;
+      };
+      // the referee walks in, holds the card up over the offender and explains it on screen
+      const showCard = async (off, c, text) => {
+        const op = off.g.position, dz = -6.7 - op.z;
+        referee.goto = { x: op.x * 0.9, z: op.z + Math.sign(dz || -1) * 1.5, look: { x: op.x, z: op.z } };
+        off.locked = true; off.mode = "stand"; off.look = { x: referee.g.position.x, z: referee.g.position.z };
+        await until(() => Math.hypot(referee.g.position.x - referee.goto.x, referee.g.position.z - referee.goto.z) < 0.4, 3000);
+        off.look = { x: referee.g.position.x, z: referee.g.position.z };
+        cardMesh.material.color.copy(lin(CARD_COL[c])); cardMesh.visible = true; gesture(referee, "card", 2.4);
+        showMove(`${c.toUpperCase()} CARD · #${off.n}`, off); cardHud(c, text, 0);
+        await wt(2300); cardMesh.visible = false; referee.goto = null;
+      };
+      let result = { kind, card };
+      try {
+        raider.locked = true; startRecording(raider);
+        raid = { raider, D, s, phase: "enter", rmode: "walk", chasers: null, lookAt: null, chain: null, contacts, touched, target: null, def: { formation: "standard", guard: "centre", risk: "wait" }, start: simNow, team };
+        emit("raid", { team });
+        await mv(raider, -s * 0.45, 0, 2.0);
+        if (kind !== "improper") { showGroups.chant = true; chantLabel.follow = raider; await wt(260); }
+        raid.rmode = "raid"; raid.phase = "probe";
+
+        if (kind === "improper") {
+          // he crosses the mid-line without starting the cant: the umpire stops him at once
+          await mv(raider, s * 1.25, 0.4, 2.3);
+          showMove("NO CANT!", raider); slowmo(900); whistle(); halt(); raid.rmode = "stand";
+          await wt(900); point("B");
+          banner("IMPROPER RAID · TECHNICAL POINT TO TEAM B", "indigo");
+          raid.rmode = "walk"; await mv(raider, -s * 0.9, 0, 1.8);
+          result.points = { B: 1 };
+        } else if (kind === "boundary") {
+          // a corner backs away from the raider and steps over the side line with no contact: he is out
+          await mv(raider, s * 2.4, -1.4, 2.2); await mv(raider, s * 3.2, -2.6, 2.2);
+          const c = onCourt(D).sort((a, b) => a.g.position.z - b.g.position.z)[0];
+          lockAs(c, "defend", at()); await mv(c, c.g.position.x + 0.3, -5.45, 1.6);
+          showMove("STEPPED OUT", c); slowmo(1000); whistle(); gesture(staff.find((p) => p.role === "line" && p.corner === 1) || u1, "signal", 1.6, 0);
+          await wt(700); point("A"); c.flash = 1;
+          banner("OUT OF BOUNDS · DEFENDER OUT · +1 TEAM A", "clay");
+          raid.rmode = "sprint"; await mv(raider, -s * 0.9, rpos().z * 0.5, 4);
+          raid.rmode = "stand"; c.mode = "walk"; await mv(c, seatSpot(D, 0).x, seatSpot(D, 0).z, 2.4); c.mode = "sit";
+          result.points = { A: 1 }; result.out = { B: [c.n] };
+        } else if (kind === "unsporting" || kind === "violent") {
+          // a raid ends in a tackle; then a player loses his temper
+          await mv(raider, s * 2.6, 0.6, 2.4); await mv(raider, s * (BAULK + 0.25), 0.8, 2.6);
+          const v = onCourt(D).sort((a, b) => gap(a, raider) - gap(b, raider))[0];
+          await touchOne(v);
+          raid.rmode = "sprint"; moveTo(raider, s * 0.8, rpos().z, 3.2);
+          const g0 = free([v]).sort((a, b) => gap(a, raider) - gap(b, raider))[0];
+          lockAs(g0, "defend", at()); await chase(g0, () => ({ x: rpos().x - s * 0.5, z: rpos().z }), 0.6, 6.5);
+          g0.mode = "dthigh"; raider.v.set(0, 0, 0); halt(); raid.rmode = "fallen"; showMove("THIGH HOLD", g0);
+          await wt(900); whistle(); banner("TACKLE · +1 TEAM B", "indigo"); point("B");
+          showGroups.chant = false; g0.mode = "stand"; await wt(700); raid.rmode = "stand"; await wt(500);
+          if (kind === "unsporting") {
+            // the raider storms over to the referee to dispute the call
+            raid.rmode = "walk"; await mv(raider, rpos().x * 0.5, -5.6, 2.6);
+            raid.rmode = "argue"; raid.lookAt = { x: referee.g.position.x, z: referee.g.position.z };
+            gesture(raider, "shout", 1.4); showMove("ARGUING WITH THE REFEREE", raider); slowmo(900);
+            await wt(1300); gesture(raider, "headhands", 1.2); await wt(900);
+            whistle(); await wt(500);
+            raid.lookAt = null;
+            await showCard(raider, card || "green", card === "yellow" ? "YELLOW · OFF FOR 2 MINUTES" : card === "red" ? "RED · OUT OF THE MATCH" : "GREEN · OFFICIAL WARNING");
+            banner("UNSPORTING CONDUCT · TECHNICAL POINT TO TEAM B", "indigo");
+            result.points = { B: 2 };
+          } else {
+            // after the whistle the raider shoves the tackler: violent conduct
+            raid.rmode = "argue"; raid.lookAt = at();
+            raid.lookAt = { x: g0.g.position.x, z: g0.g.position.z };
+            await wt(300); raid.rmode = "dash"; showMove("SHOVE AFTER THE WHISTLE", raider); slowmo(1100);
+            moveTo(raider, g0.g.position.x - 0.5, g0.g.position.z, 4);
+            await wt(280); g0.v.set(2.6, 0, 0); g0.slideT = 0.5; g0.mode = "shoved"; g0.hit = 1;
+            await wt(600); g0.mode = "fallen"; raid.rmode = "argue"; whistle(); gesture(u2, "whistle", 0.9);
+            await wt(600); raid.lookAt = null;
+            await showCard(raider, card || "red", "RED · OUT OF THE MATCH");
+            banner("VIOLENT CONDUCT · RED CARD", "dark");
+            g0.mode = "stand";
+            result.points = { B: 2 };
+          }
+          if (card === "yellow" || card === "red" || (kind === "violent" && !card)) result.off = raider;
+        } else {
+          // hold · dangerous · cant · scissor: an illegal tackle on a raider who has just touched someone
+          await mv(raider, s * 2.6, -0.4, 2.4); await mv(raider, s * (BAULK + 0.25), -0.6, 2.6);
+          const v = onCourt(D).sort((a, b) => gap(a, raider) - gap(b, raider))[0];
+          if (kind === "cant") {
+            // a defender steps in front and clamps a hand over the raider's mouth to stop the chant
+            const g0 = free().sort((a, b) => gap(a, raider) - gap(b, raider))[0];
+            lockAs(g0, "stand", at()); await chase(g0, () => ({ x: rpos().x + s * 0.55, z: rpos().z }), 0.62, 4.5);
+            halt(); raid.rmode = "stand"; raid.lookAt = { x: g0.g.position.x, z: g0.g.position.z };
+            showMove("HAND OVER THE MOUTH", g0); slowmo(1100);
+            await hold(g0, 1400, (p) => { p.reach = 1; p.look = at(); showGroups.chant = false; });
+            whistle(); g0.mode = "stand"; await wt(600); point("A");
+            banner("CANT STIFLED · RAIDER NOT OUT · +1 TEAM A", "clay");
+            raid.lookAt = null; raid.rmode = "sprint"; await mv(raider, -s * 0.9, rpos().z, 4);
+            result.points = { A: 1 }; result.offender = g0;
+          } else {
+            await touchOne(v);
+            raid.rmode = "sprint"; moveTo(raider, s * 0.8, rpos().z, 3.2);
+            const g0 = free([v]).sort((a, b) => gap(a, raider) - gap(b, raider))[0];
+            if (kind === "hold") {
+              // grabs the jersey from behind and drags him back
+              lockAs(g0, "sprint"); await chase(g0, () => ({ x: rpos().x + s * 0.5, z: rpos().z }), 0.65, 6.6);
+              g0.mode = "defend"; showMove("HOLDING THE JERSEY", g0); slowmo(1100);
+              raider.v.set(s * 1.1, 0, 0); raider.slideT = 0.35; raid.rmode = "shoved";
+              await hold(g0, 1200, (p) => { p.reach = 1; p.look = at(); moveTo(raider, rpos().x + s * 0.05, rpos().z, 0.6); });
+              whistle(); raid.rmode = "stand"; g0.mode = "stand"; await wt(500); point("A");
+              banner("HOLDING THE JERSEY · RAIDER NOT OUT · +1 TEAM A", "clay");
+            } else if (kind === "dangerous") {
+              // lifts him by the waist and drops him head first
+              lockAs(g0, "defend", at()); await chase(g0, () => ({ x: rpos().x - s * 0.45, z: rpos().z }), 0.55, 6.5);
+              g0.mode = "waist"; raider.v.set(0, 0, 0); halt(); raid.rmode = "lifted"; raider.liftT = 0.6;
+              await wt(650); showMove("DANGEROUS TACKLE", g0); slowmo(1200);
+              raider.liftT = 0; raid.rmode = "fallenFwd"; raider.hit = 1; await wt(700);
+              whistle(); g0.mode = "stand"; await wt(500); point("A");
+              banner("DANGEROUS TACKLE · RAIDER NOT OUT · +1 TEAM A", "clay");
+            } else {
+              // scissors: dives sideways and clamps both legs round the raider's legs
+              lockAs(g0, "defend", at()); await chase(g0, () => ({ x: rpos().x + s * 0.15, z: rpos().z + 0.6 }), 0.75, 6.5);
+              g0.mode = "scissor"; moveTo(g0, rpos().x + s * 0.1, rpos().z + 0.45, 5); showMove("ILLEGAL SCISSORS", g0); slowmo(1100);
+              raider.v.set(0, 0, 0); halt(); raid.rmode = "fallenFwd"; await wt(1000);
+              whistle(); await wt(500); point("A");
+              banner("ILLEGAL SCISSORS · RAIDER NOT OUT · +1 TEAM A", "clay");
+            }
+            await wt(500); raid.rmode = "walk"; await mv(raider, -s * 0.9, rpos().z * 0.5, 2.6);
+            result.points = { A: 1 }; result.offender = g0;
+          }
+          if (card) {
+            const off = result.offender; raid.rmode = "stand";
+            await showCard(off, card, card === "yellow" ? "YELLOW · OFF FOR 2 MINUTES" : card === "red" ? "RED · OUT OF THE MATCH" : "GREEN · OFFICIAL WARNING");
+            if (card !== "green") result.off = off;
+          }
+        }
+        raid.rmode = "stand"; showGroups.chant = false;
+        // what the card means for the player: yellow sits out 2 minutes, red leaves the match
+        const off = result.off;
+        if (off) {
+          const T = off.team, sp = card === "yellow" || (kind === "unsporting" && card === "yellow") ? seatSpot(T, 0) : { x: (T === "A" ? -1 : 1) * 11.6, z: -8.2 };
+          off.locked = true; off.mode = "walk"; await mv(off, sp.x, sp.z, 2.4);
+          if (card === "yellow") {
+            off.mode = "sit"; off.sitYaw = T === "A" ? Math.PI / 2 : -Math.PI / 2;
+            const t0 = performance.now(), span = 5200;
+            while (performance.now() - t0 < span) {
+              const left = Math.max(0, 120 - Math.round((performance.now() - t0) / span * 120));
+              cardHud("yellow", `#${off.n} SUSPENDED · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`, 0); await wt(100);
+            }
+            cardHud("yellow", `#${off.n} BACK ON THE MAT`, 1800);
+            off.mode = "walk"; const h = homeSpot(T, off.n); await mv(off, h.x, h.z, 2.6);
+          } else { off.mode = "stand"; off.look = { x: 0, z: 0 }; cardHud("red", `#${off.n} OFF · TEAM ${T} PLAYS WITH 6`, 3200); await wt(1400); }
+        } else if (card) cardHud(card, card === "green" ? "GREEN · WARNING ONLY, PLAY ON" : "", 2400);
+        lastResult = result;
+        return result;
+      } catch (e) { if (e !== ABORT) throw e; return null; }
+      finally {
+        stopRecording(); cardMesh.visible = false; referee.goto = null;
+        showGroups.chant = false; raid = null; raiding = false;
+        players.A.concat(players.B).forEach((d) => { d.locked = false; d.liftT = 0; d.sitYaw = null; });
+      }
+    }
     let lastM = null;
     function raiderTo(m) {
       const r = P("A", 1);
@@ -1011,19 +1207,24 @@
     function startRecording(subject) { recording = { frames: [], tags: [], subject }; }
     function recordFrame(now) { if (recording.frames.length < 3000) recording.frames.push({ rt: now, d: capture(), chant: showGroups.chant }); }
     function stopRecording() { if (recording && recording.frames.length > 10) lastRec = recording; recording = null; }
-    function replay() {
+    // replay(): the whole raid at full speed · replay({ slow: true }): the key moment again at half speed
+    function replay(opt = {}) {
       if (!lastRec || raiding || replaying) return Promise.resolve(false);
       tags.forEach((t) => t.el.remove()); tags.length = 0;
-      return new Promise((res) => { replaying = { rec: lastRec, t0: performance.now(), live: capture(), done: res, subject: lastRec.subject, fi: 0, ti: 0 }; });
+      const fr = lastRec.frames, base = fr[0].rt, key = opt.slow && lastRec.key ? lastRec.key : null;
+      const from = key ? Math.max(base, key - 1500) : base, to = key ? key + 1900 : Infinity;
+      let fi = 0; while (fi < fr.length - 1 && fr[fi + 1].rt <= from) fi++;
+      let ti = 0; while (ti < lastRec.tags.length && lastRec.tags[ti].rt < from - 400) ti++;
+      return new Promise((res) => { replaying = { rec: lastRec, t0: performance.now(), live: capture(), done: res, subject: lastRec.subject, fi, ti, from, to, speed: key ? 0.5 : 1 }; });
     }
     function playReplay(now, time) {
-      const R = replaying, fr = R.rec.frames, el = now - R.t0, base = fr[0].rt;
-      while (R.fi < fr.length - 1 && fr[R.fi + 1].rt - base <= el) R.fi++;
+      const R = replaying, fr = R.rec.frames, at = R.from + (now - R.t0) * R.speed;
+      while (R.fi < fr.length - 1 && fr[R.fi + 1].rt <= at) R.fi++;
       restore(fr[R.fi].d);
       ALLP().forEach((p) => { applyPose(p, time); p.m.emissive.setRGB(p.flash * 0.9, p.flash * 0.2, 0); });
       showGroups.chant = fr[R.fi].chant; chantLabel.follow = R.subject;
-      while (R.ti < R.rec.tags.length && R.rec.tags[R.ti].rt - base <= el) { const tg = R.rec.tags[R.ti++]; showMove(tg.name, P(tg.team, tg.n)); }
-      if (R.fi >= fr.length - 1) endReplay();
+      while (R.ti < R.rec.tags.length && R.rec.tags[R.ti].rt <= at) { const tg = R.rec.tags[R.ti++]; showMove(tg.name, P(tg.team, tg.n)); }
+      if (R.fi >= fr.length - 1 || at > R.to) endReplay();
     }
     function endReplay() {
       const R = replaying; if (!R) return;
@@ -1046,6 +1247,9 @@
         <div data-clock style="${pill}opacity:0;border-left:3px solid #e0733f;font:700 11px/1 'JetBrains Mono',monospace;letter-spacing:.1em;">
           <span data-lab style="white-space:nowrap">RAID</span><b data-time style="font:900 22px/1 'Big Shoulders Display',sans-serif;font-variant-numeric:tabular-nums;min-width:2.6em;text-align:center">0:30</b><span data-who style="opacity:.75;white-space:nowrap"></span></div>
       </div>
+      <div data-card style="position:absolute;right:16px;bottom:52px;display:flex;align-items:center;gap:10px;opacity:0;transition:opacity .3s, transform .3s;transform:translateY(8px)">
+        <i data-cardc style="width:36px;height:50px;border-radius:5px;display:block;transform:rotate(-8deg);box-shadow:0 8px 20px rgba(0,0,0,.35),inset 0 0 0 2px rgba(255,255,255,.35)"></i>
+        <span data-cardt style="font:800 15px/1.15 'Big Shoulders Display',sans-serif;letter-spacing:.06em;color:#fff;background:rgba(18,13,10,.88);padding:7px 11px;border-radius:7px;max-width:220px"></span></div>
       <div data-banner style="position:absolute;bottom:52px;transform:translateX(-50%);opacity:0;white-space:nowrap;color:#fff;font:900 clamp(20px,3vw,30px)/1 'Big Shoulders Display',sans-serif;letter-spacing:.06em;padding:9px 22px;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);box-shadow:0 10px 30px rgba(0,0,0,.3)"></div>`;
     const Hq = (k) => hud.querySelector(`[data-${k}]`);
     const hudRow = Hq("row"), clockEl = Hq("clock"), scoreEl = Hq("score"), bannerEl = Hq("banner");
@@ -1063,13 +1267,21 @@
         { opacity: 0, transform: "translateX(-50%) translateY(-8px) scale(1)" }
       ], { duration: 2600, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both" });
     }
+    const CARD_COL = { green: "#2e9e4f", yellow: "#f2c014", red: "#d2302c" };
+    let cardTimer = 0;
+    function cardHud(c, text, ms = 3600) {
+      const w = Hq("card"); clearTimeout(cardTimer);
+      if (!c) { w.style.opacity = 0; w.style.transform = "translateY(8px)"; return; }
+      Hq("cardc").style.background = CARD_COL[c]; Hq("cardt").textContent = text; w.style.opacity = 1; w.style.transform = "none";
+      if (ms) cardTimer = setTimeout(() => cardHud(null), ms);
+    }
     const teamName = { A: "TEAM A", B: "TEAM B" };
     function setScore(a, b) { scoreOn = a != null; if (scoreOn) { Hq("sa").textContent = a; Hq("sb").textContent = b; } }
     function setNames(na, nb, ca, cb) { Hq("na").textContent = na; Hq("nb").textContent = nb; teamName.A = na; teamName.B = nb; if (ca) Hq("na").style.color = ca; if (cb) Hq("nb").style.color = cb; }
     function updateHud() {
       hudRow.style.left = hudX + "px"; bannerEl.style.left = hudX + "px";
       const live = raid && raid.raider && raid.start != null;
-      if (replaying) { Hq("lab").textContent = "REPLAY"; Hq("time").textContent = "▶"; Hq("who").textContent = ""; }
+      if (replaying) { Hq("lab").textContent = replaying.speed < 1 ? "SLOW-MO REPLAY" : "REPLAY"; Hq("time").textContent = "▶"; Hq("who").textContent = replaying.speed < 1 ? "½×" : ""; }
       else if (live) {
         const left = Math.max(0, 30 - (simNow - raid.start) / 1000);
         Hq("lab").textContent = "RAID"; Hq("time").textContent = "0:" + String(Math.ceil(left)).padStart(2, "0");
@@ -1082,7 +1294,7 @@
     // theme updates
     function retheme() {
       col = C();
-      matMat.color.copy(lin(col.mat)); lobbyMat.color.copy(lin(col.clay)); groundMat.color.copy(lin(col.ground));
+      groundMat.color.copy(lin(col.ground));
       goldM.color.copy(lin(col.gold)); inkM.color.copy(lin(col.ink));
       players.A.forEach((p) => p.m.color.copy(lin(col.indigo))); players.B.forEach((p) => p.m.color.copy(lin(col.saffron)));
       applyKits();
@@ -1303,7 +1515,7 @@
       setSlow,
       setChant: (on, p) => { showGroups.chant = on; if (p) chantLabel.follow = p; },
       setFollow: (p, side) => { followP = p; followS = side || 1; },
-      scene, setKit, setNames, camera, replay, hasReplay: () => !!lastRec, setAngle: (m) => { angle = m; angleT = performance.now(); }, banner, setScore, get lastResult() { return lastResult; }
+      scene, setKit, setNames, camera, replay, hasReplay: () => !!lastRec, playScene, cardHud, setAngle: (m) => { angle = m; angleT = performance.now(); }, banner, setScore, get lastResult() { return lastResult; }
     };
   }
 

@@ -131,6 +131,15 @@ window.KB = {
         { c: "red", name: "Red Card", what: "Disqualification or removal from the match." }
       ],
       more: `<p>Referee cards are as used in Pro Kabaddi. The exact disciplinary consequences can vary with each competition's rulebook.</p>`
+    },
+    {
+      id: "moves", n: 9, kicker: "Watch it in slow motion", title: "Moves, Cards & Fouls",
+      points: [
+        "Pick any raid move, tackle, card or foul and it is acted out on the court.",
+        "It plays at match speed, slows down at the key moment, then replays that moment at half speed.",
+        "Fouls end with the referee's whistle, his signal and the penalty; cards show what happens to the player."
+      ],
+      more: `<p>Penalties shown follow the general kabaddi rules (AKFI/IKF). Cards are as used in Pro Kabaddi: green is a warning, yellow a two-minute suspension and red removal from the match. The exact consequences can vary with each competition's rulebook.</p>`
     }
   ],
 
