@@ -498,15 +498,15 @@
       const g = new THREE.Group(); g.position.set(x, y, z); scene.add(g);
       const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, y, 8), frameMat); mast.position.set(x, y / 2, z); scene.add(mast);
       const aim = new THREE.Vector3(x * 0.25, 0, z * 0.15); g.lookAt(aim);     // the bank's +z faces the court
-      const fr = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.9, 0.16), frameMat); g.add(fr);
-      for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) { const l = new THREE.Mesh(lampGeo, lampMat); l.position.set(-0.6 + c * 0.4, 0.2 - r * 0.4, 0.085); g.add(l); }
-      const glow = new THREE.Sprite(glowMat); glow.scale.set(3.2, 3.2, 1); glow.position.set(0, 0, 0.3); g.add(glow);
+      const fr = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.3, 0.16), frameMat); g.add(fr);
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) { const l = new THREE.Mesh(lampGeo, lampMat); l.position.set(-0.8 + c * 0.4, 0.4 - r * 0.4, 0.085); g.add(l); }
+      const glow = new THREE.Sprite(glowMat); glow.scale.set(4.2, 4.2, 1); glow.position.set(0, 0, 0.3); g.add(glow);
       const beam = new THREE.Mesh(beamGeo, beamMat); beam.scale.set(1, 1, g.position.distanceTo(aim) * 0.9); beam.position.z = 0.1; g.add(beam);
       const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.9), frameMat); arm.position.set(0, 0, -0.5); g.add(arm);
       floods.push({ glow, ph: Math.random() * 6 });
     }
-    [-13.5, -6.75, 0, 6.75, 13.5].forEach((x) => floodBank(x, 6.9, FAR_W + 0.5));
-    [-4.5, 4.5].forEach((z) => { floodBank(-END_W + 0.5, 5.9, z - 0.75); floodBank(END_W - 0.5, 5.9, z - 0.75); });
+    // one tall mast at each corner of the arena, in the gap between the stands
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => floodBank(sx * 16.2, sz < 0 ? 5.4 : 5.0, sz < 0 ? -14.6 : 12.4));
     // the floodlights actually light the mat: two broad spots from the long sides
     [-1, 1].forEach((sd) => { const sp = new THREE.SpotLight(0xfff4e2, 0.35, 60, 0.75, 0.6, 1); sp.position.set(0, 9, sd * 14); sp.target.position.set(0, 0, 0); scene.add(sp); scene.add(sp.target); });
 
@@ -564,7 +564,7 @@
       }
       [crowdBody, crowdHead, crowdArmL, crowdArmR].forEach((m) => { m.instanceMatrix.needsUpdate = true; });
       boards.forEach((t) => { t.offset.x = (t.offset.x + dt * 0.035) % 1; });
-      floods.forEach((f) => { const k = 3.1 + Math.sin(time * 0.7 + f.ph) * 0.08; f.glow.scale.set(k, k, 1); });
+      floods.forEach((f) => { const k = 4.1 + Math.sin(time * 0.7 + f.ph) * 0.1; f.glow.scale.set(k, k, 1); });
     }
 
     // ---------- staff: coaches, substitutes, officials ----------
