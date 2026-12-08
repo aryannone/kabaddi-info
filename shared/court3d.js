@@ -430,10 +430,13 @@
     const FOP_X = 12.2, FOP_Z = 9.6, BENCH_Z = -10.9, BOARD_FAR = -12.1, BOARD_NEAR = 10.6, BOARD_END = 12.85;
     const apronMat = std("#2c2f38", { roughness: 0.9 });
     const apron = new THREE.Mesh(new THREE.BoxGeometry(FOP_X * 2, 0.04, FOP_Z * 2), apronMat); apron.position.y = 0.02; apron.receiveShadow = true; scene.add(apron);
-    const benchMat = std("#2a2420", { roughness: 0.6 }), tableMat = std("#3b322b", { roughness: 0.5 }), tableTop = std("#e9e2d6", { roughness: 0.4 });
+    const benchMat = std("#2a2420", { roughness: 0.6 }), tableMat = std("#18203a", { roughness: 0.5 }), tableTop = std("#0f1424", { roughness: 0.35, metalness: 0.2 });
     [[-1, "A"], [1, "B"]].forEach(([sx]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.45, 0.55), benchMat); b.position.set(sx * 4.45, 0.225, BENCH_Z - 0.15); b.castShadow = b.receiveShadow = true; scene.add(b); });
     const table = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.74, 0.8), tableMat); table.position.set(0, 0.37, BENCH_Z + 0.05); table.castShadow = table.receiveShadow = true; scene.add(table);
     const tTop = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.04, 0.9), tableTop); tTop.position.set(0, 0.76, BENCH_Z + 0.05); scene.add(tTop);
+    // a lit LED panel on the table's court-facing side (painted once the LED texture exists, below)
+    const tableFront = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 0.52), new THREE.MeshBasicMaterial({ color: 0x2457c5, toneMapped: false }));
+    tableFront.position.set(0, 0.4, BENCH_Z + 0.46); scene.add(tableFront);
     const tableChairs = std("#1d1916"); [-0.6, 0.6].forEach((x) => { const c = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.45, 0.5), tableChairs); c.position.set(x, 0.225, BENCH_Z - 0.6); scene.add(c); });
 
     // LED advertising boards with scrolling text
@@ -453,6 +456,7 @@
       const m = new THREE.Mesh(new THREE.BoxGeometry(len, 0.62, 0.08), [benchMat, benchMat, benchMat, benchMat, new THREE.MeshBasicMaterial({ map: t, toneMapped: false }), benchMat]);
       m.position.set(x, 0.31, z); m.rotation.y = ry; scene.add(m); boards.push(t);
     }
+    { const t = ledTex.clone(); t.needsUpdate = true; t.repeat.set(2.5 / 9, 1); tableFront.material = new THREE.MeshBasicMaterial({ map: t, toneMapped: false }); boards.push(t); }
     board(FOP_X * 2 + 1.4, 0, BOARD_FAR, 0); board(FOP_X * 2 + 1.4, 0, BOARD_NEAR, Math.PI);
     board(FOP_Z * 2 + 2.6, -BOARD_END, -0.75, Math.PI / 2); board(FOP_Z * 2 + 2.6, BOARD_END, -0.75, -Math.PI / 2);
 
@@ -474,10 +478,50 @@
         }
       }
     }
-    stand(6, 30, { x: 0, z: -12.75 }, { x: 0, z: -1 }, { x: 1, z: 0 }, 0);              // far side, behind the benches
-    stand(4, 30, { x: 0, z: 11.25 }, { x: 0, z: 1 }, { x: 1, z: 0 }, Math.PI);           // near side (lower, so the camera sees over it)
+    stand(6, 36.6, { x: 0, z: -12.75 }, { x: 0, z: -1 }, { x: 1, z: 0 }, 0);              // far side, behind the benches
+    stand(4, 36.6, { x: 0, z: 11.25 }, { x: 0, z: 1 }, { x: 1, z: 0 }, Math.PI);           // near side (lower, so the camera sees over it)
     stand(5, 22, { x: -13.6, z: -0.75 }, { x: -1, z: 0 }, { x: 0, z: 1 }, Math.PI / 2);   // Team A end
     stand(5, 22, { x: 13.6, z: -0.75 }, { x: 1, z: 0 }, { x: 0, z: 1 }, -Math.PI / 2);    // Team B end
+
+    // ---------- closed bowl: dark concourse, railings, back walls and floodlights ----------
+    const concourse = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), std("#1b1e25", { roughness: 0.95 }));
+    concourse.rotation.x = -Math.PI / 2; concourse.position.set(0, 0.004, -1.6); concourse.receiveShadow = true; scene.add(concourse);
+    ground.visible = false;
+    const railMat = std("#a9b0bb", { roughness: 0.35, metalness: 0.7 });
+    const rail = (x, z, lx, lz) => {
+      const top = new THREE.Mesh(new THREE.BoxGeometry(lx, 0.05, lz), railMat); top.position.set(x, 1.02, z); scene.add(top);
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(lx, 0.5, lz), new THREE.MeshStandardMaterial({ color: 0x9fb4d0, transparent: true, opacity: 0.18, roughness: 0.1, depthWrite: false }));
+      glass.position.set(x, 0.75, z); scene.add(glass);
+    };
+    rail(0, -12.72, 36.6, 0.04); rail(0, 11.22, 36.6, 0.04); rail(-13.57, -0.75, 0.04, 22); rail(13.57, -0.75, 0.04, 22);
+    const wallMat = std("#14161c", { roughness: 0.9 });
+    const wall = (x, z, lx, lz, h) => { const w = new THREE.Mesh(new THREE.BoxGeometry(lx, h, lz), wallMat); w.position.set(x, h / 2, z); scene.add(w); return w; };
+    const FAR_W = -12.75 - 6 * 0.86 - 0.2, NEAR_W = 11.25 + 4 * 0.86 + 0.2, END_W = 13.6 + 5 * 0.86 + 0.2;
+    wall(0, FAR_W, 37.4, 0.4, 14); wall(0, NEAR_W, 37.4, 0.4, 2.6);
+    wall(-END_W, -0.75, 0.4, 33.4, 12); wall(END_W, -0.75, 0.4, 33.4, 12);
+    // floodlight banks on the walls, each aimed at the court: a dark frame, a grid of lamps, a soft glow and a faint beam
+    const glowC = document.createElement("canvas"); glowC.width = glowC.height = 64;
+    { const g = glowC.getContext("2d"), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.25, "rgba(255,246,225,.55)"); r.addColorStop(1, "rgba(255,240,210,0)"); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }
+    const glowMat = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(glowC), color: 0xfff3dc, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+    const frameMat = std("#202329", { roughness: 0.6, metalness: 0.4 }), lampMat = new THREE.MeshBasicMaterial({ color: 0xfffaf0, toneMapped: false });
+    const beamMat = new THREE.MeshBasicMaterial({ color: 0xfff2d6, transparent: true, opacity: lowSpec ? 0.025 : 0.035, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false });
+    const lampGeo = new THREE.CircleGeometry(0.15, 14), beamGeo = new THREE.ConeGeometry(2.6, 1, 20, 1, true);
+    beamGeo.translate(0, -0.5, 0); beamGeo.rotateX(-Math.PI / 2);                 // tip at the lamp, opening along +z
+    const floods = [];
+    function floodBank(x, y, z) {
+      const g = new THREE.Group(); g.position.set(x, y, z); scene.add(g);
+      const aim = new THREE.Vector3(x * 0.25, 0, z * 0.15); g.lookAt(aim);     // the bank's +z faces the court
+      const fr = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.9, 0.16), frameMat); g.add(fr);
+      for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) { const l = new THREE.Mesh(lampGeo, lampMat); l.position.set(-0.6 + c * 0.4, 0.2 - r * 0.4, 0.085); g.add(l); }
+      const glow = new THREE.Sprite(glowMat); glow.scale.set(3.2, 3.2, 1); glow.position.set(0, 0, 0.3); g.add(glow);
+      const beam = new THREE.Mesh(beamGeo, beamMat); beam.scale.set(1, 1, g.position.distanceTo(aim) * 0.9); beam.position.z = 0.1; g.add(beam);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.9), frameMat); arm.position.set(0, 0, -0.5); g.add(arm);
+      floods.push({ glow, ph: Math.random() * 6 });
+    }
+    [-13.5, -6.75, 0, 6.75, 13.5].forEach((x) => floodBank(x, 6.9, FAR_W + 0.5));
+    [-4.5, 4.5].forEach((z) => { floodBank(-END_W + 0.5, 5.9, z - 0.75); floodBank(END_W - 0.5, 5.9, z - 0.75); });
+    // the floodlights actually light the mat: two broad spots from the long sides
+    [-1, 1].forEach((sd) => { const sp = new THREE.SpotLight(0xfff4e2, 0.35, 60, 0.75, 0.6, 1); sp.position.set(0, 9, sd * 14); sp.target.position.set(0, 0, 0); scene.add(sp); scene.add(sp.target); });
 
     // the crowd: instanced bodies, heads and arms so hundreds of fans stay cheap to draw
     const NS = seats.length;
@@ -533,6 +577,7 @@
       }
       [crowdBody, crowdHead, crowdArmL, crowdArmR].forEach((m) => { m.instanceMatrix.needsUpdate = true; });
       boards.forEach((t) => { t.offset.x = (t.offset.x + dt * 0.035) % 1; });
+      floods.forEach((f) => { const k = 3.1 + Math.sin(time * 0.7 + f.ph) * 0.08; f.glow.scale.set(k, k, 1); });
     }
 
     // ---------- staff: coaches, substitutes, officials ----------
