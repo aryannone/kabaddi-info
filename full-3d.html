@@ -126,7 +126,7 @@
   .insp.on .insp-hint { display: inline; }
   .insp-tools [data-zoom] { display: none; width: 2.4rem; justify-content: center; font-size: 1.1rem; }
   .insp.on .insp-tools [data-zoom] { display: inline-flex; }
-  /* chapter 4 library */
+  /* chapter 3 library */
   .lib { gap: 1.2rem; }
   .lib-tabs { display: grid; grid-template-columns: 1fr 1fr; border-radius: 14px; }
   .lib-tabs button { border-radius: 10px; }
@@ -212,7 +212,7 @@
   const C = court || { setView() {}, sync() {}, playRaid: async () => {}, raiderTo() {}, chant() {}, setAutoRotate() {}, highlight() {}, setLabels() {}, inspect() {}, focusZone() {}, zoomBy() {}, resetUser() {}, inspecting: false, busy: false, replay: async () => {}, hasReplay: () => false, setAngle() {}, banner() {}, setScore() {} };
 
 
-  /* chapter 4: every move, tackle, card and foul, played at match speed with slow motion at the key moment and a half-speed replay */
+  /* chapter 3: every move, tackle, card and foul, played at match speed with slow motion at the key moment and a half-speed replay */
   const LIB = {
     raid: { label: "Raid moves", items: [
       { k: "hand", name: "Hand touch", o: { touches: 1, attack: "hand", escape: "run" }, why: "The raider closes to arm's length and tags a defender with his hand, then turns for home before the chain can close.", rule: "1 point for each defender touched, provided he gets back across the mid-line." },
@@ -250,39 +250,6 @@
   /* each chapter: view preset, what happens when you arrive, and its card content */
   let simState = null, current = null, courtLeave = () => {};
   const chapters = {
-    roles: { view: "raid", build: (card, s) => {
-      card.insertAdjacentHTML("beforeend", `<div class="widget"><div class="widget-title"><span>Play a raid on the court</span></div>
-        <div class="raid-row"><button class="btn primary sm" data-r='{}'>Random raid</button><button class="btn sm" data-r='{"touches":1,"tackled":false,"bonus":false}'>1 touch, safe return</button><button class="btn sm" data-r='{"touches":2,"bonus":true,"tackled":false}'>2 touches + bonus</button><button class="btn sm" data-r='{"touches":0,"tackled":false,"bonus":false}'>Empty raid</button><button class="btn sm" data-r='{"touches":1,"tackled":true,"bonus":false}'>Raider gets tackled</button></div>
-        <p class="verdict" data-rv style="font-weight:400">Every raid is different: a random raider, route, targets and moves. Every named move, tackle, card and foul is in chapter 4.</p>
-        <div class="raid-row"><button class="btn sm" data-replay disabled>▶ Replay</button>
-          <div class="seg angle-seg" role="group" aria-label="Camera angle"><button type="button" data-a="broadcast" aria-pressed="true">Broadcast</button><button type="button" data-a="raider" aria-pressed="false">Raider cam</button><button type="button" data-a="overhead" aria-pressed="false">Overhead</button></div></div></div>
-` + W.more(s));
-      const v = card.querySelector("[data-rv]");
-      const NAMES = { toe: "a toe touch", hand: "a hand touch", scorpion: "a scorpion kick", run: "sprinted home", dubki: "escaped with a dubki", lion: "escaped with a lion jump", frog: "escaped with a frog jump",
-        ankle: "an ankle hold", thigh: "a thigh hold", waist: "a waist-hold lift", dash: "a dash into the lobby", back: "a back hold", block: "a block and double thigh hold" };
-      const replayBtn = card.querySelector("[data-replay]");
-      const describe = (r) => {
-        const who = `Raider #${r.raiderN}`, touched = r.touches ? `tagged ${r.touches} defender${r.touches > 1 ? "s" : ""} with ${NAMES[r.used.attack] || "a touch"}` : "made no touch";
-        if (r.tackled) return `${who} ${touched} but was stopped by ${NAMES[r.used.tackle]}: ${r.superTackle ? "a Super Tackle, 2 points" : "1 point"} to the defence.`;
-        if (!r.points) return `${who} crossed the baulk line and returned: an empty raid, no points.`;
-        return `${who} ${touched}${r.bonus ? " and crossed the bonus line" : ""}, then ${NAMES[r.used.escape]}: ${r.points} point${r.points > 1 ? "s" : ""}${r.points >= 3 ? ", a Super Raid" : ""}.`;
-      };
-      const run = async (o, out) => {
-        C.sync({ A: [], B: [] }); replayBtn.disabled = true;
-        out.textContent = "Raid in progress…";
-        const res = await C.playRaid({ team: "A", random: true, ...o });
-        if (!res) return;
-        out.textContent = describe(res);
-        await new Promise((r) => setTimeout(r, 400));
-        if (res.tackled) C.sync({ A: [res.raiderN], B: [] }); else C.sync({ A: [], B: res.victims.map((p) => p.n) });
-        replayBtn.disabled = !C.hasReplay();
-      };
-      card.querySelectorAll("[data-r]").forEach((b) => b.addEventListener("click", () => { if (!C.busy) run(JSON.parse(b.dataset.r), v); }));
-      replayBtn.addEventListener("click", async () => { if (C.busy) return; replayBtn.disabled = true; await C.replay(); replayBtn.disabled = false; });
-      card.querySelectorAll("[data-a]").forEach((b) => b.addEventListener("click", () => {
-        card.querySelectorAll("[data-a]").forEach((x) => x.setAttribute("aria-pressed", x === b)); C.setAngle(b.dataset.a);
-      }));
-    } },
     court: { view: "court", labels: true, build: (card, s) => {
       const ZS = ["mid", "baulk", "bonus", "end", "lobby", "block", "half"];
       card.insertAdjacentHTML("beforeend", `<div class="widget insp">

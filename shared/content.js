@@ -24,13 +24,7 @@ window.KB = {
       <p><b>Sitting block:</b> 8 m × 1 m (men), placed at least 2 m behind the end line. Players who are out wait here.</p>`
     },
     {
-      id: "roles", n: 2, kicker: "Gameplay", title: "Raiders vs. Defenders",
-      more: `<p><b>The Raider (offense).</b> They cross the mid-line, touch one or more defenders with any part of the body, clothing or shoes, and return safely within the 30-second raid clock. Each defender tagged earns 1 point and goes out to the sitting block. For every point scored, the raiding team revives one of its own players, in the order they were put out (IKF, 2017).</p>
-      <p><b>Baulk Line requirement.</b> A raider who touches nobody must still put at least one foot on the ground beyond the opponent's Baulk Line, with no part of the body touching the ground between the mid-line and the Baulk Line. Otherwise the raider is declared out.</p>
-      <p><b>The Defenders (defense).</b> They work in coordinated chains, typically two-player corners and covers, using ankle holds, thigh holds, waist tackles and blocks. Holding the raider until the cant breaks or the 30 seconds run out earns 1 point and 1 revival.</p>`
-    },
-    {
-      id: "scoring", n: 3, kicker: "Point system", title: "How Points Are Scored",
+      id: "scoring", n: 2, kicker: "Point system", title: "How Points Are Scored",
       points: [
         "Touch point: 1 per defender put out (raider must return safely).",
         "Bonus point: 1 for crossing the Bonus Line, active only with 6 or more defenders on court. No revival.",
@@ -55,7 +49,7 @@ window.KB = {
       <p>Super Tackle, Super Raid and Do-or-Die Raid are explained according to Pro Kabaddi rules.</p>`
     },
     {
-      id: "moves", n: 4, kicker: "Watch it in slow motion", title: "Moves, Cards & Fouls",
+      id: "moves", n: 3, kicker: "Watch it in slow motion", title: "Moves, Cards & Fouls",
       more: `<p>Penalties shown follow the general kabaddi rules (AKFI/IKF). Cards are as used in Pro Kabaddi: green is a warning, yellow a two-minute suspension and red removal from the match. The exact consequences can vary with each competition's rulebook.</p>`
     }
   ],
