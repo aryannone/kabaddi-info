@@ -758,11 +758,12 @@
       inspecting = on; opts.wheelZoom = on; opts.lockTouch = on; el.style.touchAction = on ? "none" : "";
       players.A.concat(players.B).forEach((p) => { p.g.visible = !on; if (p.blob) p.blob.visible = !on; });
       user.theta = 0; user.phi = 0; user.zoom = 1;
-      if (!on) { pinned = null; highlight(null); }
+      if (!on) { pinned = null; highlight(null); setZoneCard(null); }
     }
     function focusZone(z) {
       if (!VIEWS["z_" + z]) return;
       pinned = z; highlight(z); user.theta = 0; user.phi = 0; user.zoom = 1; setView("z_" + z);
+      zcPan.tx = 0; zcPan.ty = 0; zcPan.tz = 1; zcSlot = -1;
     }
     function zoomBy(f) { user.zoom = Math.max(0.35, Math.min(1.6, user.zoom * f)); }
 
@@ -774,7 +775,7 @@
       return ray.ray.intersectPlane(plane, hitP) ? zoneAt(hitP.x, hitP.z) : null;
     }
     let hoverZone = null, pinned = null;
-    function hover(e) { if (!opts.clickZones) return; const z = pick(e); if (z !== hoverZone) { hoverZone = z; el.style.cursor = z ? "pointer" : "grab"; highlight(z || pinned); } }
+    function hover(e) { if (!opts.clickZones) return; const z = pick(e); if (z !== hoverZone) { hoverZone = z; el.style.cursor = z ? "pointer" : "grab"; if (!(inspecting && pinned)) highlight(z || pinned); } }   // while a zone is open, the highlight stays on it
     function click(e) { if (!opts.clickZones) return; const z = pick(e); if (inspecting && z) focusZone(z); else { pinned = z; highlight(z); } opts.onZone && opts.onZone(z); }
 
     // ---------- choreography helpers ----------
@@ -1326,6 +1327,115 @@
     const Hq = (k) => hud.querySelector(`[data-${k}]`);
     const hudRow = Hq("row"), clockEl = Hq("clock"), scoreEl = Hq("score"), bannerEl = Hq("banner");
     let hudX = 0, scoreOn = false;
+    // ---------- inspect: the zone's explanation sits on the court, never over the highlighted shape ----------
+    const zc = document.createElement("div"), zcSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    Object.assign(zcSvg.style, { position: "absolute", inset: "0", width: "100%", height: "100%", pointerEvents: "none", overflow: "visible", opacity: "0", transition: "opacity .3s" });
+    zcSvg.innerHTML = `<line stroke="#ffe100" stroke-width="1.5" stroke-dasharray="3 4" stroke-linecap="round" opacity=".9"/><circle r="4.5" fill="#ffe100" stroke="rgba(18,13,10,.85)" stroke-width="2"/>`;
+    const zcLine = zcSvg.querySelector("line"), zcDot = zcSvg.querySelector("circle");
+    zc.className = "kb-zonecard";
+    Object.assign(zc.style, { position: "absolute", left: "0", top: "0", opacity: "0", pointerEvents: "none", boxSizing: "border-box",
+      background: "rgba(18,13,10,.86)", color: "#fff", borderRadius: "10px", borderLeft: "3px solid #ffe100", boxShadow: "0 12px 34px rgba(0,0,0,.32)",
+      backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)", display: "grid", gap: "5px", transition: "opacity .3s, transform .45s cubic-bezier(.2,.8,.2,1)" });
+    hud.appendChild(zcSvg); hud.appendChild(zc);
+    let zcDt = 0.016, zcHtml = null, zcW = 0, zcH = 0, zcSlot = -1, zcShown = false;
+    const zcPan = { x: 0, y: 0, tx: 0, ty: 0, zoom: 1, tz: 1 };
+    let stageW = 1, stageH = 1;
+    function zcStyle() {
+      const small = stageW < 560;
+      Object.assign(zc.style, { maxWidth: (small ? Math.min(250, stageW * 0.62) : 300) + "px", padding: small ? "9px 11px" : "13px 16px" });
+      zc.querySelectorAll(".zc-n").forEach((e) => { e.style.font = `900 ${small ? 17 : 22}px/1 'Big Shoulders Display',sans-serif`; e.style.letterSpacing = ".05em"; e.style.textTransform = "uppercase"; });
+      zc.querySelectorAll(".zc-s").forEach((e) => { e.style.font = `600 ${small ? 9.5 : 11}px/1.35 'JetBrains Mono',monospace`; e.style.color = "#ffe56a"; e.style.letterSpacing = ".02em"; });
+      zc.querySelectorAll(".zc-t").forEach((e) => { e.style.font = `400 ${small ? 11.5 : 13.5}px/1.5 Inter,system-ui,sans-serif`; e.style.color = "rgba(255,255,255,.88)"; });
+      zcW = zc.offsetWidth; zcH = zc.offsetHeight;
+    }
+    function setZoneCard(html) {
+      zcHtml = html || null; zcShown = false; zcSlot = -1;
+      zc.style.opacity = "0"; zcSvg.style.opacity = "0";
+      zcPan.tx = 0; zcPan.ty = 0; zcPan.tz = 1;
+      if (zcHtml) { zc.innerHTML = zcHtml; zcStyle(); }
+    }
+    // 2D helpers: convex hull + separating-axis test against the card's rectangle
+    function hull(pts) {
+      pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+      const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+      const lo = [], up = [];
+      for (const p of pts) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+      for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+      return lo.slice(0, -1).concat(up.slice(0, -1));
+    }
+    function hits(poly, r) {
+      const rp = [[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.h], [r.x, r.y + r.h]];
+      const axes = [[1, 0], [0, 1]];
+      for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length]; axes.push([a[1] - b[1], b[0] - a[0]]); }
+      for (const [ax, ay] of axes) {
+        let p0 = Infinity, p1 = -Infinity, q0 = Infinity, q1 = -Infinity;
+        for (const p of poly) { const d = p[0] * ax + p[1] * ay; p0 = Math.min(p0, d); p1 = Math.max(p1, d); }
+        for (const p of rp) { const d = p[0] * ax + p[1] * ay; q0 = Math.min(q0, d); q1 = Math.max(q1, d); }
+        if (p1 < q0 || q1 < p0) return false;
+      }
+      return true;
+    }
+    const zcV = new THREE.Vector3(), zcBox = new THREE.Box3();
+    function zonePolys() {
+      const polys = [];
+      hlGroup.children.forEach((m) => {
+        if (!m.isMesh) return;
+        if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+        zcBox.copy(m.geometry.boundingBox); const pts = [];
+        for (let i = 0; i < 8; i++) {
+          zcV.set(i & 1 ? zcBox.max.x : zcBox.min.x, i & 2 ? zcBox.max.y : zcBox.min.y, i & 4 ? zcBox.max.z : zcBox.min.z).add(m.position).project(camera);
+          if (zcV.z > 1) continue;
+          pts.push([(zcV.x + 1) / 2 * stageW, (1 - zcV.y) / 2 * stageH]);
+        }
+        if (pts.length >= 3) polys.push(hull(pts));
+      });
+      return polys;
+    }
+    function zcSlots() {
+      const m = stageW < 560 ? 10 : 16, top = m, bot = stageH - zcH - (stageW < 560 ? 42 : m), lft = m, rgt = stageW - zcW - m;
+      const cx = (stageW - zcW) / 2, cy = (stageH - zcH) / 2;
+      return [[rgt, top], [lft, top], [rgt, bot], [lft, bot], [cx, top], [cx, bot], [lft, cy], [rgt, cy]];
+    }
+    function updateZoneCard() {
+      const on = zcHtml && hlGroup.children.length && !flight;
+      if (!on) {
+        if (zcShown) { zc.style.opacity = "0"; zcSvg.style.opacity = "0"; zcShown = false; }
+        if (!zcHtml) { zcPan.tx = 0; zcPan.ty = 0; zcPan.tz = 1; }
+        return;
+      }
+      const polys = zonePolys(), PAD = 12, slots = zcSlots();
+      const clear = (s) => { const r = { x: s[0] - PAD, y: s[1] - PAD, w: zcW + 2 * PAD, h: zcH + 2 * PAD }; return !polys.some((p) => hits(p, r)); };
+      if (zcSlot < 0 || !clear(slots[zcSlot])) {
+        const free = slots.findIndex(clear);
+        if (free >= 0) zcSlot = free;
+        else {
+          // nowhere is clear yet: keep the card in the first corner and slide the court away from it
+          if (zcSlot < 0) zcSlot = 0;
+          const s = slots[zcSlot], dy = Math.sign(stageH / 2 - (s[1] + zcH / 2)) || 1, dx = zcPan.ty * dy >= stageH * 0.22 ? Math.sign(stageW / 2 - (s[0] + zcW / 2)) * 0.6 : 0, d = Math.hypot(dx, dy);   // slide straight down/up first, sideways only if that is not enough
+          if (Math.abs(zcPan.tz - zcPan.zoom) > 0.01 || Math.abs(zcPan.tx - zcPan.x) > 3 || Math.abs(zcPan.ty - zcPan.y) > 3) { zc.style.opacity = "0"; zcSvg.style.opacity = "0"; zcShown = false; return; }   // let the camera catch up before stepping again
+          const lim = { x: stageW * 0.2, y: stageH * 0.3 }, st = Math.min(stageW, stageH) * 0.03;
+          zcPan.tx = Math.max(-lim.x, Math.min(lim.x, zcPan.tx + dx / d * st)); zcPan.ty = Math.max(-lim.y, Math.min(lim.y, zcPan.ty + dy / d * st));
+          if (Math.abs(zcPan.ty) >= stageH * 0.15) zcPan.tz = Math.min(1.6, zcPan.tz * 1.025);   // and pull back a little so the court shrinks away from the corner
+          zc.style.opacity = "0"; zcSvg.style.opacity = "0"; zcShown = false;   // hidden until it no longer covers the shape
+          return;
+        }
+      }
+      const s = slots[zcSlot];
+      zc.style.transform = `translate(${Math.round(s[0])}px, ${Math.round(s[1])}px)`;
+      if (!zcShown) { zc.style.opacity = "1"; zcSvg.style.opacity = "1"; zcShown = true; }
+      // leader: from the card's nearest edge to the nearest point of the highlighted shape
+      const cx = s[0] + zcW / 2, cy = s[1] + zcH / 2; let best = null, bd = Infinity;
+      polys.forEach((p) => p.forEach((a, i) => {
+        const b = p[(i + 1) % p.length], ex = b[0] - a[0], ey = b[1] - a[1], L = ex * ex + ey * ey || 1;
+        const t = Math.max(0, Math.min(1, ((cx - a[0]) * ex + (cy - a[1]) * ey) / L)), qx = a[0] + t * ex, qy = a[1] + t * ey, dd = Math.hypot(qx - cx, qy - cy);
+        if (dd < bd && qx > -20 && qy > -20 && qx < stageW + 20 && qy < stageH + 20) { bd = dd; best = [qx, qy]; }
+      }));
+      if (best) {
+        const ex = Math.max(s[0], Math.min(s[0] + zcW, best[0])), ey = Math.max(s[1], Math.min(s[1] + zcH, best[1]));
+        zcLine.setAttribute("x1", ex); zcLine.setAttribute("y1", ey); zcLine.setAttribute("x2", best[0]); zcLine.setAttribute("y2", best[1]);
+        zcDot.setAttribute("cx", best[0]); zcDot.setAttribute("cy", best[1]); zcSvg.style.display = "";
+      } else zcSvg.style.display = "none";
+    }
     const TONES = { clay: "#c8551f", indigo: "#2f3e7a", gold: "#a8790c", dark: "#2a201a" };
     function banner(text, tone = "clay") {
       if (replaying) return;
@@ -1389,6 +1499,7 @@
     function resize() {
       const w = container.clientWidth, hgt = container.clientHeight;
       renderer.setSize(w, hgt, false); renderer.domElement.style.width = w + "px"; renderer.domElement.style.height = hgt + "px";
+      stageW = w; stageH = hgt; if (zcHtml) { zcStyle(); zcSlot = -1; }
       camera.aspect = w / Math.max(1, hgt);
       camera.fov = camera.aspect < 0.8 ? 58 : camera.aspect < 1.2 ? 46 : 38;
       const sh = opts.shift ? opts.shift(w, hgt) : null;
@@ -1429,7 +1540,7 @@
       track.lerp(trackGoal, Math.min(1, dt * 2.2));
       cam.target.copy(camBase).add(track);
       if (autoRotate && !drag) spin += dt * 0.08;
-      const th = cam.theta + user.theta + spin, ph = Math.max(0.04, Math.min(1.45, cam.phi + user.phi)), r = cam.r * user.zoom * (camera.aspect < 0.8 ? 1.05 : camera.aspect < 1.3 ? 0.86 : camera.aspect < 1.6 ? 0.95 : 1);
+      const th = cam.theta + user.theta + spin, ph = Math.max(0.04, Math.min(1.45, cam.phi + user.phi)), r = cam.r * user.zoom * zcPan.zoom * (camera.aspect < 0.8 ? 1.05 : camera.aspect < 1.3 ? 0.86 : camera.aspect < 1.6 ? 0.95 : 1);
       camera.position.set(cam.target.x + r * Math.sin(ph) * Math.sin(th), cam.target.y + r * Math.cos(ph), cam.target.z + r * Math.sin(ph) * Math.cos(th));
       // camera angles: broadcast (the chapter's view), raider cam (behind his shoulder), overhead
       tmp2.copy(camera.position); tmp3.copy(cam.target);
@@ -1573,14 +1684,18 @@
         const tx = Math.max(90, Math.min(w - 150, (tmp.x * 0.5 + 0.5) * w)), ty = Math.max(78, (-tmp.y * 0.5 + 0.5) * hgt - age * 14); // stay clear of the header and edges
         tg.el.style.transform = `translate(-50%,-50%) translate(${tx}px, ${ty}px)`;
       }
+      { const kp = Math.min(1, dt * 8); zcPan.x += (zcPan.tx - zcPan.x) * kp; zcPan.y += (zcPan.ty - zcPan.y) * kp; zcPan.zoom += (zcPan.tz - zcPan.zoom) * kp;
+        if (Math.abs(zcPan.x) > 0.3 || Math.abs(zcPan.y) > 0.3) { camera.setViewOffset(stageW, stageH, -zcPan.x, -zcPan.y, stageW, stageH); camera.updateProjectionMatrix(); zcPan.off = true; }
+        else if (zcPan.off) { camera.clearViewOffset(); camera.updateProjectionMatrix(); zcPan.off = false; } }
       renderer.render(scene, camera);
+      zcDt = dt; updateZoneCard();
     }
     requestAnimationFrame(frame);
     setView(opts.view || "hero");
 
     return {
       setView, highlight: (z) => { pinned = z; highlight(z); }, sync, playRaid, raiderTo, chant,
-      setAutoRotate: (v) => { autoRotate = v; }, resetUser: () => { user.theta = 0; user.phi = 0; user.zoom = 1; }, inspect, focusZone, zoomBy, get inspecting() { return inspecting; },
+      setAutoRotate: (v) => { autoRotate = v; }, resetUser: () => { user.theta = 0; user.phi = 0; user.zoom = 1; }, inspect, focusZone, zoomBy, setZoneCard: (h) => setZoneCard(h), get inspecting() { return inspecting; },
       setLabels: (on) => { showGroups.court = on; },
       get busy() { return raiding || !!replaying; }, outLists: () => outLists, players,
       onTick: (f) => { tickHooks.push(f); return () => { const i = tickHooks.indexOf(f); if (i >= 0) tickHooks.splice(i, 1); }; },
