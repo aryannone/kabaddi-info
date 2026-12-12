@@ -6,9 +6,9 @@
                   dodge:  Perfect = matching special + touch the diver · Early/Late = sidestep · miss = tackled.
    Your defence   tackle: Perfect = tackled · Early = he dodges and touches your diver · Late = he escapes home ·
                           miss = he escapes and touches your diver.
-   Limits per raid: hand touch ×3, toe touch ×2, scorpion kick ×1 (needs 60 josh). Breath: 9 s in the opponent's half. */
+   Limits per raid: hand touch ×3, toe touch ×2, scorpion kick ×1 (needs 60 josh). Breath: the 30 s raid clock, as in PKL. */
 (function () {
-  const BAULK = 3.75, BONUS = 4.75, BREATH_MS = 9000;
+  const BAULK = 3.75, BONUS = 4.75, BREATH_MS = 30000;
   const DIFF = {
     easy:   { len: 2, dur: 2.1, zones: [0.30, 0.56, 0.78] },   // grey | yellow | green | orange (boundaries as fractions)
     medium: { len: 3, dur: 1.8, zones: [0.34, 0.60, 0.74] },

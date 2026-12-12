@@ -63,12 +63,6 @@
   .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
   .card-head h2 { font-size: 1.55rem; }
   .tag-red { font: 700 .64rem var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: #fff; background: var(--danger); padding: .2rem .5rem; border-radius: 5px; }
-  .gauge { display: grid; gap: .25rem; }
-  .gauge .row { display: flex; justify-content: space-between; font: 600 .64rem var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-  .track { position: relative; height: 10px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
-  .track i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; transform-origin: left; border-radius: 99px; }
-  .breath i { background: var(--ok); } .breath.low i { background: var(--danger); }
-  .josh i { background: linear-gradient(90deg, #e39b1b, var(--clay)); }
   .ticks { position: relative; height: 14px; font: 600 .56rem var(--f-mono); color: var(--muted); }
   .ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
   .ticks span.on { color: var(--clay); font-weight: 700; }
@@ -132,13 +126,44 @@
   .arrows [data-d=up] { grid-area: u; } .arrows [data-d=left] { grid-area: l; } .arrows [data-d=right] { grid-area: r; } .arrows [data-d=down] { grid-area: d; }
   @media (pointer: coarse) { body.playing .arrows.on { display: grid; } .qte, .qch { left: calc(50% - 100px); width: min(460px, calc(100% - 250px)); } }
 
+
+  /* lists of rows (setup "how to play" + rules sheet), same look as the main site */
+  .grp { display: grid; gap: .55rem; min-width: 0; }
+  .rlist { display: grid; gap: .3rem; }
+  .rrow { display: flex; align-items: center; gap: .75rem; min-width: 0; text-align: left; padding: .6rem .8rem; min-height: 44px; border-radius: 10px;
+    background: var(--surface-2); border: 1px solid transparent; color: var(--ink); font: inherit; }
+  .rrow > div { flex: 1; min-width: 0; display: grid; gap: .2rem; }
+  .rrow b { font-size: .92rem; font-weight: 600; line-height: 1.25; }
+  .rrow small { font-size: .8rem; line-height: 1.45; color: var(--muted); }
+  .rrow.link { cursor: pointer; } .rrow.link:hover { border-color: var(--line); }
+  .rrow.link b { flex: 1; } .rrow .go { color: var(--clay); font-weight: 700; }
+  .steps .rrow { align-items: flex-start; }
+  .num { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 700 .7rem var(--f-mono); background: var(--clay); color: #fff; margin-top: 1px; }
+  kbd { font: 700 .72rem var(--f-mono); background: var(--surface); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: .05rem .35rem; color: var(--ink); white-space: nowrap; }
+  kbd.big { flex: none; min-width: 44px; text-align: center; padding: .3rem .45rem; font-size: .8rem; }
+  .pts { flex: none; font: 800 .95rem/1 var(--f-display); padding: .3rem .5rem; border-radius: 7px; background: var(--surface); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .pts.ok { color: #5bd18b; border-color: color-mix(in srgb, #5bd18b 40%, transparent); } .pts.hot { color: #f0a83a; border-color: color-mix(in srgb, #f0a83a 40%, transparent); }
+  .tk { flex: none; min-width: 52px; text-align: center; font: 700 .6rem var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding: .3rem .35rem; border-radius: 6px; background: var(--surface); }
+  /* a still picture of the timing meter */
+  .mdemo { position: relative; display: grid; grid-template-columns: 22fr 22fr 18fr 22fr; height: 18px; border-radius: 99px; overflow: hidden; margin-top: .35rem; max-width: 300px; }
+  .mdemo span { display: grid; place-items: center; font: 700 .56rem/1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: rgba(0,0,0,.72); }
+  .mdemo .z0 { background: #4a423b; } .mdemo .z1 { background: #e3b23c; } .mdemo .z2 { background: #2ecc71; } .mdemo .z3 { background: #e0733f; }
+  .mdemo i { position: absolute; top: 0; bottom: 0; left: 55%; width: 3px; background: #fff; box-shadow: 0 0 6px rgba(255,255,255,.9); }
+  /* rules sheet */
+  .tabs3 { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .pane { display: grid; gap: 1.1rem; } .pane[hidden] { display: none; }
+  .ocs { display: grid; gap: .3rem; }
+  .oc { display: grid; gap: .4rem; padding: .65rem .8rem; border-radius: 10px; background: var(--surface-2); }
+  .oc > b { font-size: .92rem; font-weight: 600; }
+  .oc-r { display: grid; grid-template-columns: auto 1fr; gap: .25rem .7rem; font-size: .8rem; color: var(--muted); align-items: baseline; }
+  .oc-r .t2, .oc-r .t1, .oc-r .t0 { font: 700 .6rem var(--f-mono); letter-spacing: .1em; text-transform: uppercase; }
+  .oc-r .t2 { color: #2ecc71; } .oc-r .t1 { color: #e3b23c; } .oc-r .t0 { color: #ff7a6b; }
   /* rules dialog */
   .modal { position: fixed; inset: 0; z-index: 50; background: rgba(20, 14, 10, .55); display: grid; place-items: center; padding: 16px; }
   .modal[hidden] { display: none; }
-  .sheet { background: var(--bg); color: var(--ink); width: min(780px, 100%); max-height: calc(100dvh - 32px); overflow: auto; border-radius: 16px; padding: 1.2rem 1.3rem 1.5rem; display: grid; gap: .9rem; box-shadow: 0 30px 80px rgba(0,0,0,.35); }
+  .sheet { background: var(--bg); color: var(--ink); width: min(620px, 100%); border: 1px solid var(--line); max-height: calc(100dvh - 32px); overflow: auto; border-radius: 16px; padding: 1.2rem 1.3rem 1.5rem; display: grid; gap: .9rem; box-shadow: 0 30px 80px rgba(0,0,0,.35); }
   .sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
   .sheet h2 { font-size: 1.9rem; }
-  .sheet ol, .sheet ul { margin: 0; padding-left: 1.2rem; display: grid; gap: .35rem; }
   .sheet table { font-size: .85rem; }
 
   .rotate { position: fixed; inset: 0; z-index: 60; background: var(--bg); display: none; place-items: center; text-align: center; padding: 24px; }
@@ -153,21 +178,40 @@
     body.playing .mini { display: flex; position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); z-index: 7; gap: .6rem; align-items: center;
       background: rgba(18,13,10,.82); color: #fff; border-radius: 10px; padding: .35rem .7rem; font: 700 .72rem var(--f-mono); }
     body.playing .mini b { font: 900 1.3rem/1 var(--f-display); }
-    body.playing .mini .bars { display: grid; gap: 3px; width: 90px; }
-    body.playing .mini .bars span { height: 5px; border-radius: 9px; background: rgba(255,255,255,.2); overflow: hidden; display: block; }
-    body.playing .mini .bars span i { display: block; height: 100%; transform-origin: left; }
     body.playing .qte, body.playing .qch { left: calc(12px + env(safe-area-inset-left, 0px)); transform: none; bottom: calc(10px + env(safe-area-inset-bottom, 0px));
       width: min(400px, calc(100% - 270px)); padding: 8px 12px 8px; gap: 6px; background: rgba(18, 13, 10, .72); }
     body.playing .qte-title, body.playing .qch-title { font-size: .85rem; }
     body.playing .qte-arrows span { width: 36px; height: 36px; font-size: 1.15rem; border-radius: 9px; }
     body.playing .qte-meter { height: 13px; }
     body.playing .qte-result { font-size: 1rem; min-height: 1rem; }
-    body.playing .mini-btns { display: flex; position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); gap: .4rem; z-index: 7; }
+    body.playing .mini-btns { top: calc(8px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); }
+    body.playing .mini-btns .back-btn { display: inline-flex; }
+    body.playing .vmeters { top: calc(48px + env(safe-area-inset-top, 0px)); padding: 8px 8px 6px; }
+    body.playing .vm { width: 38px; } body.playing .vm-t { height: clamp(70px, 26vh, 140px); }
   }
   .mini-btns { display: none; }
+  body.playing .mini-btns { display: flex; position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); right: calc(12px + env(safe-area-inset-right, 0px)); gap: .4rem; z-index: 7; }
+  .mini-btns .icon-btn { background: rgba(18,13,10,.82); border-color: rgba(255,255,255,.16); color: #fff; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .mini-btns .back-btn { display: none; }
+  .brand-back { font: 700 1rem/1 var(--f-body); color: var(--muted); margin-right: .15rem; transition: transform .15s; }
+  .brand:hover .brand-back { transform: translateX(-3px); color: var(--ink); }
+  /* breath + josh: two vertical bars on the right edge of the mat */
+  .vmeters { display: none; position: absolute; right: calc(14px + env(safe-area-inset-right, 0px)); top: calc(112px + env(safe-area-inset-top, 0px)); z-index: 7; gap: 10px; padding: 10px 10px 8px; border-radius: 14px;
+    background: rgba(18,13,10,.78); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  body.playing .vmeters { display: flex; }
+  .vm { display: grid; justify-items: center; gap: 6px; width: 46px; }
+  .vm[hidden] { display: none; }
+  .vm-l { font: 700 .58rem var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.7); }
+  .vm-t { position: relative; width: 14px; height: clamp(80px, 24vh, 220px); border-radius: 99px; background: rgba(255,255,255,.14); overflow: hidden; }
+  .vm-t i { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; transform-origin: bottom; border-radius: 99px; transition: transform .15s linear; }
+  .vm-breath .vm-t i { background: linear-gradient(0deg, #2e9e6a, #5bd18b); } .vm-breath.low .vm-t i { background: #e0533f; }
+  .vm-breath.low .vm-v { color: #ff7a6b; }
+  .vm-josh .vm-t i { background: linear-gradient(0deg, var(--clay), #f0a83a); }
+  .vm-mark { position: absolute; left: 0; right: 0; height: 2px; background: #fff; opacity: .8; }
+  .vmeters.ready .vm-josh .vm-l { color: #f0a83a; }
+  .vm-v { font: 800 1rem/1 var(--f-display); color: #fff; font-variant-numeric: tabular-nums; }
   .back-btn { display: inline-flex; align-items: center; text-decoration: none; }
-  @media (max-width: 440px) { .bar .brand small { display: none; } .bar { gap: .45rem !important; } .bar .icon-btn { padding: 0 .6rem; } }
-  @media (max-width: 359px) { .panel .bar .brand { display: none; } }
+
   /* phones in portrait during a match: ask to rotate */
   @media (pointer: coarse) and (orientation: portrait) and (max-width: 600px) { body.playing .rotate { display: grid; } }
   /* narrow screens that are not playing: stack the panel under a short arena band */
@@ -177,37 +221,49 @@
     .panel { top: 0; width: 100%; }
     .bar { position: fixed; top: 0; left: 0; right: 0; z-index: 20; background: var(--bg); }
     .scroll { position: fixed; top: calc(56px + var(--band)); bottom: 0; left: 0; right: 0; }
+    body.playing .vmeters { top: 50px; padding: 6px 7px 5px; gap: 6px; } body.playing .vm { width: 34px; gap: 4px; } body.playing .vm-t { height: max(44px, calc(var(--band) - 120px)); }
   }
+  /* touch screens: the arrow pad sits bottom-right, so the meters only use the space above it */
+  #stage { container-type: size; }
+  @media (pointer: coarse) { body.playing .vm-t { height: clamp(40px, calc(100cqh - 330px), 200px); } }
 </style>
 </head>
 <body>
 <div id="stage" role="img" aria-label="3D kabaddi arena">
   <div class="callout" id="callout"></div>
   <div class="mini" id="mini" aria-hidden="true"></div>
-  <div class="mini-btns"><a class="icon-btn back-btn" href="/" data-back aria-label="Leave the match and go back to the home page">← Back</a><button class="icon-btn" type="button" data-cam>Camera</button><button class="icon-btn" type="button" data-open-rules>Rules</button></div>
+  <div class="mini-btns"><a class="icon-btn back-btn" href="/" data-back aria-label="Leave the match and go back to the home page">← Back</a><button class="icon-btn" type="button" data-cam title="Switch camera (C)">Camera: behind</button><button class="icon-btn round" type="button" data-open-rules aria-label="Rules and how to play" title="Rules &amp; how to play">?</button></div>
+  <div class="vmeters" id="vmeters" aria-label="Breath and josh">
+    <div class="vm vm-breath" id="breathBox" title="Breath: the 30-second raid clock. Run out in the opponent's half and you are out."><span class="vm-l">Breath</span><div class="vm-t" id="breath"><i></i></div><span class="vm-v" id="breathTxt">30 s</span></div>
+    <div class="vm vm-josh" title="Josh: fills with good timing. The scorpion kick needs 60."><span class="vm-l">Josh</span><div class="vm-t" id="josh"><i></i><b class="vm-mark" style="bottom:60%"></b></div><span class="vm-v" id="joshTxt">0</span></div>
+  </div>
   <div class="arrows" id="arrows" aria-label="Arrow buttons"><button type="button" data-d="up" aria-label="Up">↑</button><button type="button" data-d="left" aria-label="Left">←</button><button type="button" data-d="right" aria-label="Right">→</button><button type="button" data-d="down" aria-label="Down">↓</button></div>
 </div>
 
 <aside class="panel">
   <header class="bar">
-    <a class="icon-btn back-btn" href="/" data-back aria-label="Back to the home page">← Back</a>
-    <a class="brand" href="/">Kabaddi <small>कबड्डी</small></a>
-    <span class="sp"></span>
-    <button class="icon-btn" type="button" data-cam title="Switch camera (C)">Camera: behind</button>
-    <button class="icon-btn" type="button" data-open-rules>Rules</button>
+    <a class="brand" href="/" data-back aria-label="Back to the home page"><span class="brand-back" aria-hidden="true">←</span>Kabaddi <small>कबड्डी</small></a>
   </header>
   <div class="scroll" id="scroll">
     <section class="screen" id="setup">
       <span class="eyebrow">Match day · vs computer</span>
       <h1>Play a match</h1>
-      <p class="lede">Five raids each. The raiders run on their own. You win touches, dodges and tackles by tapping arrow sequences in time: the last arrow has to land in the coloured part of the meter.</p>
+      <p class="lede">Five raids each against the computer. Win touches, dodges and tackles by tapping arrows in time.</p>
       <div style="display:grid;gap:.4rem"><span class="opt-label">Your jersey</span><div class="kit-row" id="kits" role="group" aria-label="Jersey colour"></div><div class="vs-kits" id="vsKits"></div></div>
       <div style="display:grid;gap:.4rem"><span class="opt-label">Computer</span>
         <div class="seg wrap" id="diff" role="group" aria-label="Difficulty"><button type="button" data-v="easy" aria-pressed="false">Easy</button><button type="button" data-v="medium" aria-pressed="true">Medium</button><button type="button" data-v="hard" aria-pressed="false">Hard</button></div>
         <p class="hint" id="diffHint"></p></div>
-      <div class="go-row"><button class="btn primary big-btn" id="startBtn" type="button">Start match</button><button class="btn" type="button" data-open-rules>Rules &amp; how to play</button></div>
-      <div class="card"><span class="opt-label">How it works</span>
-        <div class="keys"><kbd>↑ ← → ↓</kbd><span>Arrow keys (or W A S D). On a phone, the arrow pad.</span><kbd>Meter</kbd><span>Tap the arrows in order. The <b>last</b> one is timed: <b style="color:#b9891c">yellow</b> Early, <b style="color:#2e7d4f">green</b> Perfect, <b style="color:#c4612e">orange</b> Late. Grey or too slow is a miss.</span><kbd>Choices</kbd><span>↑ Hand · → Toe · ← Scorpion · ↓ Go home</span><kbd>C</kbd><span>Switch camera</span></div></div>
+      <div class="go-row"><button class="btn primary big-btn" id="startBtn" type="button">Start match</button></div>
+      <div class="grp">
+        <span class="opt-label">How to play</span>
+        <div class="rlist steps">
+          <div class="rrow"><span class="num">1</span><div><b>Your raider runs by himself</b><small>Five raids each, you raid first. At every key moment the game slows down.</small></div></div>
+          <div class="rrow"><span class="num">2</span><div><b>Tap the arrows in order</b><small><kbd>↑</kbd> <kbd>←</kbd> <kbd>→</kbd> <kbd>↓</kbd> keys, W A S D, or the on-screen pad on a phone.</small></div></div>
+          <div class="rrow"><span class="num">3</span><div><b>Time the last arrow</b><small>Land it while the marker is in the green.</small><div class="mdemo" aria-hidden="true"><span class="z0"></span><span class="z1">Early</span><span class="z2">Perfect</span><span class="z3">Late</span><i></i></div></div></div>
+          <div class="rrow"><span class="num">4</span><div><b>Defend</b><small>When the computer's raider comes close, tap the tackle sequence.</small></div></div>
+        </div>
+        <button class="rrow link" type="button" data-open-rules><b>Moves, timing &amp; scoring rules</b><span class="go" aria-hidden="true">→</span></button>
+      </div>
     </section>
 
     <section class="screen" id="match" hidden>
@@ -218,8 +274,6 @@
       </div>
       <div class="card" id="raidCard">
         <div class="card-head"><h2 id="raidTitle">Your raid</h2><span id="raidTag"></span></div>
-        <div class="gauge" id="breathBox"><div class="row"><span>Breath</span><span id="breathTxt">9.0 s</span></div><div class="track breath" id="breath"><i></i></div></div>
-        <div class="gauge"><div class="row"><span>Josh · scorpion kick at 60</span><span id="joshTxt">0</span></div><div class="track josh" id="josh"><i></i></div></div>
         <div class="touches" id="touches"></div>
         <div class="status" id="status">Get ready…</div>
       </div>
@@ -234,36 +288,62 @@
 
 <div class="modal" id="rules" hidden role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
   <div class="sheet">
-    <div class="sheet-head"><h2 id="rulesTitle">Rules &amp; how to play</h2><button class="icon-btn" type="button" data-close-rules>Close</button></div>
-    <div class="seg" role="group" aria-label="Section"><button type="button" data-tab="how" aria-pressed="true">How to play</button><button type="button" data-tab="moves" aria-pressed="false">Timing &amp; moves</button><button type="button" data-tab="rules" aria-pressed="false">Match rules</button></div>
-    <div data-pane="how" style="display:grid;gap:.6rem"><ol>
-      <li>Each side has <b>5 raids</b>; you raid first. A tie goes to one <b>Golden Raid</b> each.</li>
-      <li>The players run on their own. At each key moment the action slows down and an <b>arrow sequence</b> appears with a timing meter.</li>
-      <li>Tap the arrows in order (arrow keys, W A S D, or the arrow pad on a phone). The <b>last arrow</b> is timed by where the white marker is: <b>yellow = Early</b>, <b>green = Perfect</b>, <b>orange = Late</b>. Grey (too early), a wrong arrow or running out of time is a <b>miss</b>.</li>
-      <li><b>Your raid:</b> start the chant at the mid-line, choose the bonus or your touches, then after each touch choose <b>↑ Hand · → Toe · ← Scorpion · ↓ Go home</b>. More touches means more risk and less breath (9 s).</li>
-      <li><b>Your defence:</b> when the computer's raider is near, tap the tackle sequence on your defender.</li>
-    </ol></div>
-    <div data-pane="moves" hidden style="display:grid;gap:.6rem">
-      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Moment</th><th>Perfect</th><th>Early / Late</th><th>Miss</th></tr></thead><tbody>
-        <tr><td>Start the chant</td><td colspan="2">Chant starts, raid on</td><td>Technical point to the defence, raid again</td></tr>
-        <tr><td>Your touch</td><td>Touch lands, he is stunned</td><td>Touch lands, he dives at you</td><td>No touch, he dives at you</td></tr>
-        <tr><td>Bonus</td><td colspan="2">+1 bonus</td><td>No bonus, a defender dives at you</td></tr>
-        <tr><td>Dodge a dive</td><td>Special move + touch on the diver</td><td>Sidestep</td><td>Tackled</td></tr>
-        <tr><td>Your tackle</td><td>Raider tackled</td><td>Early: he dodges and touches your diver · Late: he escapes home</td><td>He escapes and touches your diver</td></tr>
-      </tbody></table></div>
-      <ul><li>Per raid: <b>hand touch ×3</b>, <b>toe touch ×2</b> (longer sequence), <b>scorpion kick ×1</b> (longest sequence, costs 60 josh).</li>
-        <li><b>Josh</b> fills with good timing: Perfect touch +20, other touch +10, bonus +10, special dodge +25.</li>
-        <li>The special on a Perfect dodge matches the tackle: <b>lion jump</b> over an ankle hold, <b>frog jump</b> over a thigh hold, <b>dubki</b> under a block, waist hold or dash.</li>
-        <li>Who tackles decides the tackle: corners go for the ankle, covers the thigh, the ins wrap the waist, the centre blocks, and near a side line the inside man dashes you out.</li></ul>
+    <div class="sheet-head"><h2 id="rulesTitle">How to play</h2><button class="icon-btn round" type="button" data-close-rules aria-label="Close">✕</button></div>
+    <div class="seg tabs3" role="group" aria-label="Section"><button type="button" data-tab="how" aria-pressed="true">Basics</button><button type="button" data-tab="moves" aria-pressed="false">Moves &amp; timing</button><button type="button" data-tab="rules" aria-pressed="false">Scoring</button></div>
+    <div class="pane" data-pane="how">
+      <div class="grp"><span class="opt-label">A match</span><div class="rlist steps">
+        <div class="rrow"><span class="num">1</span><div><b>Five raids each</b><small>You raid first, then you defend, turn about. A tie goes to one Golden Raid each.</small></div></div>
+        <div class="rrow"><span class="num">2</span><div><b>The players run on their own</b><small>At each key moment the action slows down and an arrow sequence appears with a timing meter.</small></div></div>
+        <div class="rrow"><span class="num">3</span><div><b>Tap the arrows in order</b><small>The last arrow is timed by where the white marker is.</small><div class="mdemo" aria-hidden="true"><span class="z0"></span><span class="z1">Early</span><span class="z2">Perfect</span><span class="z3">Late</span><i></i></div></div></div>
+        <div class="rrow"><span class="num">4</span><div><b>Raid: touch, then get home</b><small>Start the chant at the mid-line, go for the bonus or your touches, and get back over the mid-line before your breath runs out.</small></div></div>
+        <div class="rrow"><span class="num">5</span><div><b>Defend: tackle</b><small>When the computer's raider is near, tap the tackle sequence on your defender.</small></div></div>
+      </div></div>
+      <div class="grp"><span class="opt-label">Controls</span><div class="rlist">
+        <div class="rrow"><kbd class="big">↑ ← → ↓</kbd><div><b>Arrows</b><small>Arrow keys or W A S D. On a phone, the arrow pad.</small></div></div>
+        <div class="rrow"><kbd class="big">C</kbd><div><b>Camera</b><small>Switch between behind the raider and the TV view.</small></div></div>
+        <div class="rrow"><kbd class="big">?</kbd><div><b>Rules</b><small>Open this sheet any time during a match.</small></div></div>
+      </div></div>
     </div>
-    <div data-pane="rules" hidden style="display:grid;gap:.6rem"><ul>
-      <li><b>Touch point</b>: 1 per defender touched, if you get home. Your team brings back one out player per point (first out, first in).</li>
-      <li><b>Bonus</b>: 6+ defenders on the mat: +1, brings nobody back.</li>
-      <li><b>Tackle</b>: 1 point to the defence; with 3 or fewer defenders it is a <b>Super Tackle</b> (+2).</li>
-      <li><b>Super Raid</b>: 3+ points in one raid. <b>Do-or-die</b>: after two empty raids, the next raid must score or the raider is out.</li>
-      <li><b>All-Out</b>: all 7 of a team out: +2 to the other side and all 7 return.</li>
-      <li><b>Breath</b>: 9 s in the opponent's half; run out and you are out. An empty raid must cross the baulk line (the raider does this himself).</li>
-    </ul></div>
+    <div class="pane" data-pane="moves" hidden>
+      <div class="grp"><span class="opt-label">After each touch, choose</span><div class="rlist">
+        <div class="rrow"><kbd class="big">↑</kbd><div><b>Hand touch</b><small>Short sequence.</small></div><span class="pts ">×3</span></div>
+        <div class="rrow"><kbd class="big">→</kbd><div><b>Toe touch</b><small>Longer reach, one extra arrow.</small></div><span class="pts ">×2</span></div>
+        <div class="rrow"><kbd class="big">←</kbd><div><b>Scorpion kick</b><small>Longest sequence. Costs 60 josh.</small></div><span class="pts ">×1</span></div>
+        <div class="rrow"><kbd class="big">↓</kbd><div><b>Go home</b><small>Bank your points.</small></div></div>
+      </div></div>
+      <div class="grp"><span class="opt-label">What your timing does</span><div class="ocs">
+        <div class="oc"><b>Start the chant</b><div class="oc-r"><span class="t2">Perfect</span><span>Raid starts</span><span class="t1">Early · Late</span><span>Raid starts</span><span class="t0">Miss</span><span>Technical point to the defence, raid again</span></div></div>
+        <div class="oc"><b>Your touch</b><div class="oc-r"><span class="t2">Perfect</span><span>Touch lands, he is stunned</span><span class="t1">Early · Late</span><span>Touch lands, he dives at you</span><span class="t0">Miss</span><span>No touch, he dives at you</span></div></div>
+        <div class="oc"><b>Bonus</b><div class="oc-r"><span class="t2">Perfect</span><span>+1 bonus</span><span class="t1">Early · Late</span><span>+1 bonus</span><span class="t0">Miss</span><span>No bonus, a defender dives at you</span></div></div>
+        <div class="oc"><b>Dodge a dive</b><div class="oc-r"><span class="t2">Perfect</span><span>Special move + touch on the diver</span><span class="t1">Early · Late</span><span>Sidestep</span><span class="t0">Miss</span><span>Tackled</span></div></div>
+        <div class="oc"><b>Your tackle</b><div class="oc-r"><span class="t2">Perfect</span><span>Raider tackled</span><span class="t1">Early · Late</span><span>Early: he dodges and touches your diver. Late: he escapes home</span><span class="t0">Miss</span><span>He escapes and touches your diver</span></div></div>
+      </div></div>
+      <div class="grp"><span class="opt-label">Josh</span><div class="rlist">
+        <div class="rrow"><span class="pts ok">+20</span><div><b>Perfect touch</b><small>Other touches +10, bonus +10, special dodge +25.</small></div></div>
+        <div class="rrow"><span class="pts hot">60</span><div><b>Scorpion kick unlocked</b><small>The white mark on the josh bar.</small></div></div>
+      </div></div>
+      <div class="grp"><span class="opt-label">Specials on a Perfect dodge</span><div class="rlist">
+        <div class="rrow"><span class="tk">Ankle</span><div><b>Lion jump</b><small>Over an ankle hold.</small></div></div>
+        <div class="rrow"><span class="tk">Thigh</span><div><b>Frog jump</b><small>Over a thigh hold.</small></div></div>
+        <div class="rrow"><span class="tk">Block</span><div><b>Dubki</b><small>Under a block, waist hold or dash.</small></div></div>
+      </div>
+      <p class="hint">Who tackles decides the tackle: corners go for the ankle, covers the thigh, the ins wrap the waist, the centre blocks, and near a side line the inside man dashes you out.</p></div>
+    </div>
+    <div class="pane" data-pane="rules" hidden>
+      <div class="grp"><span class="opt-label">Points</span><div class="rlist">
+        <div class="rrow"><div><b>Touch point</b><small>Per defender touched, if you get home. Your team brings back one out player per point (first out, first in).</small></div><span class="pts ok">+1</span></div>
+        <div class="rrow"><div><b>Bonus</b><small>With 6 or more defenders on the mat. Brings nobody back.</small></div><span class="pts ok">+1</span></div>
+        <div class="rrow"><div><b>Tackle</b><small>To the defence when the raider is stopped.</small></div><span class="pts ">+1</span></div>
+        <div class="rrow"><div><b>Super Tackle</b><small>A tackle with 3 or fewer defenders on the mat.</small></div><span class="pts ">+2</span></div>
+        <div class="rrow"><div><b>Super Raid</b><small>3 or more points in one raid.</small></div><span class="pts hot">3+</span></div>
+        <div class="rrow"><div><b>All-Out</b><small>All 7 of a team are out. All 7 come back.</small></div><span class="pts hot">+2</span></div>
+      </div></div>
+      <div class="grp"><span class="opt-label">Limits</span><div class="rlist">
+        <div class="rrow"><div><b>Breath</b><small>The raid clock. Get home within 30 s or you are out.</small></div><span class="pts ">30 s</span></div>
+        <div class="rrow"><div><b>Empty raid</b><small>No points: the raider must still cross the baulk line (he does this himself).</small></div></div>
+        <div class="rrow"><div><b>Do-or-die</b><small>After two empty raids, the next raid must score or the raider is out.</small></div></div>
+      </div></div>
+    </div>
   </div>
 </div>
 
@@ -324,16 +404,15 @@
   function mini() {
     const { M, R, josh, breath } = last; if (!M) return;
     const nr = R ? Math.min(M.done[R.team] + 1, M.raidsEach) : M.done.A;
-    $("#mini").innerHTML = `<span>${R && !R.user ? "DEFEND" : "RAID"} ${nr}/${M.raidsEach}</span>
-      <span class="bars"><span><i style="background:${breath < 0.3 ? "#e0533f" : "#5bd18b"};transform:scaleX(${breath})"></i></span><span><i style="background:#f0a83a;transform:scaleX(${josh / 100})"></i></span></span>`;
+    $("#mini").innerHTML = `<span>${R && !R.user ? "DEFEND" : "RAID"} ${nr}/${M.raidsEach}</span><b>${M.A.score} – ${M.B.score}</b>`;
   }
   function meters(R, josh, breath) {
     last.R = R; last.josh = josh; last.breath = breath == null ? 1 : breath;
     const user = R && R.user;
     $("#breathBox").hidden = !user;
     const b = last.breath;
-    $("#breath i").style.transform = `scaleX(${b})`; $("#breath").classList.toggle("low", b < 0.3); $("#breathTxt").textContent = `${(b * S.BREATH_MS / 1000).toFixed(1)} s`;
-    $("#josh i").style.transform = `scaleX(${josh / 100})`; $("#joshTxt").textContent = Math.round(josh);
+    $("#breath i").style.transform = `scaleY(${b})`; $("#breathBox").classList.toggle("low", b < 0.3); $("#breathTxt").textContent = `${Math.ceil(b * S.BREATH_MS / 1000)} s`;
+    $("#josh i").style.transform = `scaleY(${josh / 100})`; $("#joshTxt").textContent = Math.round(josh); $("#vmeters").classList.toggle("ready", josh >= 60);
     if (user) {
       const L = S.LIMITS, dots = (k) => `<span class="dots">${Array.from({ length: L[k] }, (_, i) => `<i class="${i < R.counts[k] ? "used" : ""}"></i>`).join("")}</span>`;
       $("#touches").innerHTML = `<span>Hand ${dots("hand")}</span><span>Toe ${dots("toe")}</span><span>Scorpion ${dots("scorpion")}</span><span>Touched <b>${R.touched.size}</b>${R.bonus ? " + <b>bonus</b>" : ""}</span>`;
@@ -392,11 +471,13 @@
   // back to the home page; mid-match, check first so a stray tap does not throw the game away
   $$("[data-back]").forEach((a) => a.addEventListener("click", (e) => { if (document.body.classList.contains("playing") && !confirm("Leave the match? The score will be lost.")) e.preventDefault(); }));
   $$("[data-cam]").forEach((b) => b.addEventListener("click", toggleCam));
-  function toggleCam() { cam = cam === "chase" ? "broadcast" : "chase"; game && game.setCamera(cam); $$("[data-cam]").forEach((b) => (b.textContent = b.closest(".mini-btns") ? "Camera" : `Camera: ${cam === "chase" ? "behind" : "TV"}`)); }
+  function toggleCam() { cam = cam === "chase" ? "broadcast" : "chase"; game && game.setCamera(cam); $$("[data-cam]").forEach((b) => (b.textContent = `Camera: ${cam === "chase" ? "behind" : "TV"}`)); }
 
   /* ---------- arrows: keyboard and on-screen pad ---------- */
   const KEY = { ArrowUp: "up", KeyW: "up", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowDown: "down", KeyS: "down" };
   addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !rules.hidden) { rules.hidden = true; return; }
+    if (e.key === "?" && rules.hidden) { rules.hidden = false; return; }
     if (!game || $("#match").hidden || !rules.hidden) return;
     if (KEY[e.code]) { e.preventDefault(); if (!e.repeat) game.press(KEY[e.code]); }
     if (e.code === "KeyC" && !e.repeat) toggleCam();
