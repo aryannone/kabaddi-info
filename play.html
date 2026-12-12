@@ -9,7 +9,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Play kabaddi: control the raider, hold your breath, touch and escape; then time your tackles. Five raids each.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Tiro+Devanagari+Hindi&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@600;700&display=swap">
 <link rel="stylesheet" href="shared/base.css">
 <style>
   /* Layout: on desktop the game panel is a solid left column (--col) and the arena fills the rest; they never overlap.
@@ -170,7 +170,7 @@
   /* narrow screens that are not playing: stack the panel under a short arena band */
   @media (max-width: 900px) and (orientation: portrait) {
     :root { --col: 100vw; --band: 40svh; }
-    #stage { left: 0; top: 56px; bottom: auto; height: var(--band); border-left: 0; border-bottom: 1px solid var(--line); }
+    #stage { left: 0; top: 56px; bottom: auto; height: var(--band); border-left: 0; border-bottom: 1px solid var(--line); z-index: 6; }   /* above the panel's solid background */
     .panel { top: 0; width: 100%; }
     .bar { position: fixed; top: 0; left: 0; right: 0; z-index: 20; background: var(--bg); }
     .scroll { position: fixed; top: calc(56px + var(--band)); bottom: 0; left: 0; right: 0; }

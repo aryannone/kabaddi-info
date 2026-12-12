@@ -156,7 +156,7 @@
     const shortsMat = std("#1d1a18", { roughness: 0.8 }), shoeMat = std("#f1efe9", { roughness: 0.55 }), soleMat = std("#c0392b"), hairMat = std("#17110c", { roughness: 0.95 });
     const skinMats = ["#8d5a3b", "#a86b48", "#7a4a30", "#b97a55", "#94603f", "#6f4329"].map((c) => std(c, { roughness: 0.62 }));
     const numCanvases = [];
-    function drawNum(c, n) { const x = c.getContext("2d"); x.clearRect(0, 0, 128, 128); x.fillStyle = "#fff"; x.font = "800 96px 'Big Shoulders Display', 'Arial Narrow', sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(String(n), 64, 70); }
+    function drawNum(c, n) { const x = c.getContext("2d"); x.clearRect(0, 0, 128, 128); x.fillStyle = "#fff"; x.font = "800 96px 'Barlow Condensed', 'Arial Narrow', sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(String(n), 64, 70); }
     function numTex(n) { const c = document.createElement("canvas"); c.width = c.height = 128; drawNum(c, n); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; numCanvases.push([c, n, t]); return t; }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => numCanvases.forEach(([c, n, t]) => { drawNum(c, n); t.needsUpdate = true; }));
     const POSES_READY = { crouch: 0.5, lean: 0.45, armF: 0.75, elbow: 0.7, spread: 0.3, sit: 0, pitch: 0, roll: 0, drop: 0, kick: 0, hike: 0, straddle: 0, tuck: 0 };
@@ -456,7 +456,7 @@
     (function paintLed() {
       const x = ledCanvas.getContext("2d"); x.fillStyle = "#120d0a"; x.fillRect(0, 0, 2048, 64);
       const words = ["KABADDI", "ONE BREATH", "RAID", "TACKLE", "SUPER RAID", "ALL OUT", "DO OR DIE", "BONUS"];
-      x.font = "900 38px 'Big Shoulders Display', 'Arial Narrow', sans-serif"; x.textBaseline = "middle";
+      x.font = "900 38px 'Barlow Condensed', 'Arial Narrow', sans-serif"; x.textBaseline = "middle";
       let px = 20, i = 0;
       while (px < 2048) { const w = words[i % words.length]; x.fillStyle = i % 2 ? "#f0a83a" : "#ffffff"; x.fillText(w, px, 34); px += x.measureText(w).width + 26; x.fillStyle = "#e0733f"; x.fillText("●", px, 33); px += 46; i++; }
     })();
@@ -673,7 +673,7 @@
     function addLabel(text, pos, cls = "", group = "court") {
       const el = document.createElement("div");
       el.className = "k3-label " + cls; el.textContent = text;
-      Object.assign(el.style, { position: "absolute", left: 0, top: 0, transform: "translate(-50%,-50%)", whiteSpace: "nowrap", font: "600 11px/1.2 'JetBrains Mono', monospace", padding: "3px 7px", borderRadius: "4px", background: "rgba(20,16,12,.78)", color: "#fff", transition: "opacity .3s", opacity: 0 });
+      Object.assign(el.style, { position: "absolute", left: 0, top: 0, transform: "translate(-50%,-50%)", whiteSpace: "nowrap", font: "600 11px/1.2 'Barlow Semi Condensed', sans-serif", padding: "3px 7px", borderRadius: "4px", background: "rgba(20,16,12,.78)", color: "#fff", transition: "opacity .3s", opacity: 0 });
       labelLayer.appendChild(el);
       const L = { el, pos: new THREE.Vector3(pos[0], pos[1], pos[2]), group, follow: null };
       labels.push(L); return L;
@@ -797,7 +797,7 @@
       tags.forEach((t) => t.el.remove()); tags.length = 0;
       const el = document.createElement("div"); el.textContent = name;
       Object.assign(el.style, { position: "absolute", left: 0, top: 0, whiteSpace: "nowrap", pointerEvents: "none", willChange: "transform, opacity",
-        font: "900 19px/1 'Big Shoulders Display', 'Arial Narrow', sans-serif", letterSpacing: ".14em", color: "#1c140f",
+        font: "900 19px/1 'Barlow Condensed', 'Arial Narrow', sans-serif", letterSpacing: ".14em", color: "#1c140f",
         textShadow: "0 0 2px #fff, 0 0 6px #fff, 0 0 14px rgba(255,255,255,.9)" });
       labelLayer.appendChild(el); tags.push({ el, p, born: performance.now() });
       if (recording && !replaying) recording.tags.push({ rt: performance.now(), name, team: p.team, n: p.n });
@@ -1318,15 +1318,15 @@
     container.appendChild(hud);
     const pill = "display:flex;align-items:center;gap:8px;background:rgba(18,13,10,.88);color:#fff;border-radius:7px;padding:5px 11px;box-shadow:0 6px 20px rgba(0,0,0,.25);transition:opacity .35s, transform .35s;";
     hud.innerHTML = `<div data-row style="position:absolute;top:calc(env(safe-area-inset-top,0px) + 66px);display:flex;gap:8px;transform:translateX(-50%);">
-        <div data-score style="${pill}opacity:0;font:700 12px/1 'JetBrains Mono',monospace;letter-spacing:.08em;">
-          <span data-na style="color:#9fb0ff">A</span><b data-sa style="font:900 22px/1 'Big Shoulders Display',sans-serif;font-variant-numeric:tabular-nums">0</b><span style="opacity:.5">–</span><b data-sb style="font:900 22px/1 'Big Shoulders Display',sans-serif;font-variant-numeric:tabular-nums">0</b><span data-nb style="color:#f3b552">B</span></div>
-        <div data-clock style="${pill}opacity:0;border-left:3px solid #e0733f;font:700 11px/1 'JetBrains Mono',monospace;letter-spacing:.1em;">
-          <span data-lab style="white-space:nowrap">RAID</span><b data-time style="font:900 22px/1 'Big Shoulders Display',sans-serif;font-variant-numeric:tabular-nums;min-width:2.6em;text-align:center">0:30</b><span data-who style="opacity:.75;white-space:nowrap"></span></div>
+        <div data-score style="${pill}opacity:0;font:700 12px/1 'Barlow Semi Condensed',sans-serif;letter-spacing:.08em;">
+          <span data-na style="color:#9fb0ff">A</span><b data-sa style="font:900 22px/1 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums">0</b><span style="opacity:.5">–</span><b data-sb style="font:900 22px/1 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums">0</b><span data-nb style="color:#f3b552">B</span></div>
+        <div data-clock style="${pill}opacity:0;border-left:3px solid #e0733f;font:700 11px/1 'Barlow Semi Condensed',sans-serif;letter-spacing:.1em;">
+          <span data-lab style="white-space:nowrap">RAID</span><b data-time style="font:900 22px/1 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums;min-width:2.6em;text-align:center">0:30</b><span data-who style="opacity:.75;white-space:nowrap"></span></div>
       </div>
       <div data-card style="position:absolute;right:16px;bottom:52px;display:flex;align-items:center;gap:10px;opacity:0;transition:opacity .3s, transform .3s;transform:translateY(8px)">
         <i data-cardc style="width:36px;height:50px;border-radius:5px;display:block;transform:rotate(-8deg);box-shadow:0 8px 20px rgba(0,0,0,.35),inset 0 0 0 2px rgba(255,255,255,.35)"></i>
-        <span data-cardt style="font:800 15px/1.15 'Big Shoulders Display',sans-serif;letter-spacing:.06em;color:#fff;background:rgba(18,13,10,.88);padding:7px 11px;border-radius:7px;max-width:220px"></span></div>
-      <div data-banner style="position:absolute;bottom:52px;transform:translateX(-50%);opacity:0;white-space:nowrap;color:#fff;font:900 clamp(20px,3vw,30px)/1 'Big Shoulders Display',sans-serif;letter-spacing:.06em;padding:9px 22px;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);box-shadow:0 10px 30px rgba(0,0,0,.3)"></div>`;
+        <span data-cardt style="font:800 15px/1.15 'Barlow Condensed',sans-serif;letter-spacing:.06em;color:#fff;background:rgba(18,13,10,.88);padding:7px 11px;border-radius:7px;max-width:220px"></span></div>
+      <div data-banner style="position:absolute;bottom:52px;transform:translateX(-50%);opacity:0;white-space:nowrap;color:#fff;font:900 clamp(20px,3vw,30px)/1 'Barlow Condensed',sans-serif;letter-spacing:.06em;padding:9px 22px;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);box-shadow:0 10px 30px rgba(0,0,0,.3)"></div>`;
     const Hq = (k) => hud.querySelector(`[data-${k}]`);
     const hudRow = Hq("row"), clockEl = Hq("clock"), scoreEl = Hq("score"), bannerEl = Hq("banner");
     let hudX = 0, scoreOn = false;
@@ -1346,10 +1346,10 @@
     function zcStyle() {
       const small = stageW < 560;
       Object.assign(zc.style, { width: small ? (stageW - 20) + "px" : "", maxWidth: (small ? stageW - 20 : 300) + "px", padding: small ? "9px 11px" : "13px 16px" });
-      zc.querySelectorAll(".zc-n").forEach((e) => { e.style.font = `900 ${small ? 17 : 22}px/1 'Big Shoulders Display',sans-serif`; e.style.letterSpacing = ".05em"; e.style.textTransform = "uppercase"; });
-      zc.querySelectorAll(".zc-s").forEach((e) => { e.style.font = `600 ${small ? 9.5 : 11}px/1.35 'JetBrains Mono',monospace`; e.style.color = "#ffe56a"; e.style.letterSpacing = ".02em";
+      zc.querySelectorAll(".zc-n").forEach((e) => { e.style.font = `900 ${small ? 17 : 22}px/1 'Barlow Condensed',sans-serif`; e.style.letterSpacing = ".05em"; e.style.textTransform = "uppercase"; });
+      zc.querySelectorAll(".zc-s").forEach((e) => { e.style.font = `600 ${small ? 9.5 : 11}px/1.35 'Barlow Semi Condensed',sans-serif`; e.style.color = "#ffe56a"; e.style.letterSpacing = ".02em";
         e.querySelectorAll("b").forEach((t) => Object.assign(t.style, { display: "inline-block", minWidth: "4.6em", color: "rgba(255,255,255,.62)", fontWeight: "700", textTransform: "uppercase", letterSpacing: ".08em" })); });
-      zc.querySelectorAll(".zc-t").forEach((e) => { e.style.font = `400 ${small ? 11.5 : 13.5}px/1.5 Inter,system-ui,sans-serif`; e.style.color = "rgba(255,255,255,.88)"; });
+      zc.querySelectorAll(".zc-t").forEach((e) => { e.style.font = `400 ${small ? 11.5 : 13.5}px/1.5 Barlow,system-ui,sans-serif`; e.style.color = "rgba(255,255,255,.88)"; });
       zcW = zc.offsetWidth; zcH = zc.offsetHeight;
     }
     function setZoneCard(html) {
@@ -1660,7 +1660,7 @@
           const el = document.createElement("div");
           el.textContent = "KABADDI";
           Object.assign(el.style, { position: "absolute", left: 0, top: 0, whiteSpace: "nowrap", pointerEvents: "none", willChange: "transform, opacity",
-            font: "800 19px/1 'Big Shoulders Display', 'Arial Narrow', sans-serif", letterSpacing: ".1em", color: col.clay,
+            font: "800 19px/1 'Barlow Condensed', 'Arial Narrow', sans-serif", letterSpacing: ".1em", color: col.clay,
             textShadow: "0 0 3px rgba(255,255,255,.95), 0 0 8px rgba(255,255,255,.7), 0 1px 0 rgba(255,255,255,.9)" });
           labelLayer.appendChild(el);
           wordSide = -wordSide;

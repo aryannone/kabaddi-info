@@ -9,7 +9,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Scroll through kabaddi on a live 3D court: raids, the cant, scoring, revival, All-Outs and fouls.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Tiro+Devanagari+Hindi&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@600;700&display=swap">
 <link rel="stylesheet" href="shared/base.css">
 <style>
   /* Full-3D layout: the court is a fixed stage; chapter cards scroll over its left side and drive the camera. */
@@ -34,12 +34,11 @@
   .rail a.on { background: var(--clay); color: #fff; border-color: var(--clay); }
 
   .story { position: relative; z-index: 5; width: var(--col); background: var(--bg); pointer-events: none; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-  .chap { min-height: 120vh; display: flex; align-items: center; padding-block: 16vh; }
+  .chap { display: flex; align-items: center; padding-block: 4vh; }
   .card { pointer-events: auto; width: calc(var(--col) - 88px); margin-left: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: clamp(1.5rem, 3.2vw, 2.4rem); display: grid; gap: 1.8rem; box-shadow: var(--shadow); }
   .card.wide { width: calc(var(--col) - 88px); }
   .card h2 { font-size: clamp(2rem, 4.4vw, 3rem); }
   .card .widget { background: var(--bg); }
-  .zone-info { min-height: 3.2em; font-size: .92rem; padding: .6rem .8rem; border-radius: 8px; background: var(--clay-soft); }
 
   .hero { min-height: 100vh; display: flex; align-items: flex-end; padding-block: 90px 9vh; }
   .hero-inner { pointer-events: auto; display: grid; gap: 1.5rem; width: calc(var(--col) - 88px); margin-left: 16px; }
@@ -59,8 +58,8 @@
   .angle-seg { margin-top: .2rem; }
   .hero .deva { font: clamp(2rem, 4vw, 3rem)/1 var(--f-deva); color: var(--clay); }
   .hero .lede { font-size: 1.15rem; line-height: 1.65; max-width: 42ch; }
-  .stats { display: flex; gap: 1.4rem; flex-wrap: wrap; }
-  .stats div { display: grid; } .stats b { font: 800 1.7rem/1 var(--f-display); } .stats span { font-size: .78rem; color: var(--muted); max-width: 14ch; }
+  .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem 1.4rem; }
+  .stats div { display: grid; } .stats b { font: 800 1.7rem/1 var(--f-display); white-space: nowrap; } .stats span { font-size: .78rem; color: var(--muted); }
   .live { gap: .7rem; padding: .9rem; animation-delay: 1.5s !important; }
   .dot-live { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #d23b2a; margin-right: 7px; vertical-align: 1px; animation: blink 1.4s infinite; }
   @keyframes blink { 50% { opacity: .25; } }
@@ -82,7 +81,7 @@
   .play-cta { justify-self: start; text-decoration: none; }
   .scroll-cue { font: 600 .72rem var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 
-  .end { min-height: auto; padding-block: 12vh 6vh; }
+  .end { min-height: auto; padding-block: 4vh 6vh; }
   ol.refs { display: grid; gap: .35rem; padding-left: 1.2rem; font-size: .84rem; color: var(--muted); margin: 0; }
   .fact { border-left: 4px solid var(--saffron); padding: .6rem .9rem; background: var(--bg); border-radius: 0 8px 8px 0; font-size: .92rem; }
 
@@ -103,7 +102,7 @@
     .hero-inner { margin-left: 0; }
     .hero h1 { font-size: clamp(3.6rem, 17vw, 6.5rem); }
     .hero .lede { background: none; }
-    .chap { min-height: 85vh; min-height: 85svh; align-items: flex-start; padding-block: 1.2rem 2rem; scroll-margin-top: calc(56px + 44svh); }
+    .chap { align-items: flex-start; padding-block: .5rem 1rem; scroll-margin-top: calc(56px + 44svh); }
     .chap.end { min-height: auto; }
     .card, .card.wide { width: 100%; max-width: 680px; margin-inline: auto; }
     .hero-inner { width: auto; margin-left: 0; }
@@ -120,7 +119,7 @@
   .card .raid-row { gap: .7rem; }
   .card .more { margin-top: .2rem; }
   .angle-seg { display: grid; grid-template-columns: repeat(3, auto); border-radius: 14px; }
-  .angle-seg button { border-radius: 10px; }
+  .angle-seg button { border-radius: 10px; white-space: nowrap; padding-inline: .5rem; }
   /* chapter 2: inspect court */
   .insp-head { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; }
   .insp-hint { font-size: .8rem; display: none; }
@@ -134,7 +133,7 @@
   .lib-items .btn { display: inline-flex; align-items: center; gap: .4rem; }
   .chip-card { width: 11px; height: 15px; border-radius: 2px; display: inline-block; transform: rotate(-8deg); box-shadow: 0 1px 2px rgba(0,0,0,.3); }
   .card-green .chip-card { background: #2e9e4f; } .card-yellow .chip-card { background: #f2c014; } .card-red .chip-card { background: #d2302c; }
-  .lib-info { display: grid; gap: .8rem; min-height: 6.5em; }
+  .lib-info { display: grid; gap: .8rem; }
   .lib-info p { margin: 0; }
   .lib-rule { display: flex; gap: .6rem; align-items: baseline; font-size: .92rem; }
   .lib-rule span { flex: none; font: 700 .64rem var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--bg); background: var(--ink); border-radius: 4px; padding: .2rem .4rem; }
@@ -414,6 +413,8 @@
   }
   watch();
   split.addEventListener ? split.addEventListener("change", watch) : split.addListener(watch);
+  // the last section is short and may never reach the trigger line: activate it once the page is scrolled to the bottom
+  addEventListener("scroll", () => { if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) activate("end"); }, { passive: true });
 
   /* ---------------- live match in the intro: Pro Kabaddi rules, realistic odds ----------------
      Outcome odds follow PKL team stats (roughly 40–49% of raids successful, 30–38% empty, the rest tackled):

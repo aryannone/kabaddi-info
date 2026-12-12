@@ -303,7 +303,7 @@
       const zone = (key, inner) => `<g class="z" data-z="${key}" tabindex="0" role="button" aria-label="${KB.zones[key][0]}">${inner}</g>`;
       const line = (x1, y1, x2, y2, col = "#fff", w = 3) => `<line x1="${X(x1)}" y1="${Y(y1)}" x2="${X(x2)}" y2="${Y(y2)}" stroke="${col}" stroke-width="${w}"/>`;
       const hit = (x1, y1, x2, y2) => `<line x1="${X(x1)}" y1="${Y(y1)}" x2="${X(x2)}" y2="${Y(y2)}" stroke="transparent" stroke-width="18"/>`;
-      const dim = (x1, x2, y, txt) => `<g font-family="JetBrains Mono, monospace" font-size="11" fill="var(--muted)"><line x1="${X(x1)}" y1="${Y(y)}" x2="${X(x2)}" y2="${Y(y)}" stroke="var(--muted)" stroke-width="1" marker-start="url(#ar)" marker-end="url(#ar)"/><text x="${(X(x1) + X(x2)) / 2}" y="${Y(y) - 5}" text-anchor="middle">${txt}</text></g>`;
+      const dim = (x1, x2, y, txt) => `<g font-family="Barlow Semi Condensed, sans-serif" font-size="11" fill="var(--muted)"><line x1="${X(x1)}" y1="${Y(y)}" x2="${X(x2)}" y2="${Y(y)}" stroke="var(--muted)" stroke-width="1" marker-start="url(#ar)" marker-end="url(#ar)"/><text x="${(X(x1) + X(x2)) / 2}" y="${Y(y) - 5}" text-anchor="middle">${txt}</text></g>`;
       let svg = `<svg class="court-svg" viewBox="0 0 ${Wpx} ${Hpx}" style="min-width:560px" role="img" aria-label="Kabaddi court diagram">
         <defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>`;
       // halves
@@ -321,8 +321,8 @@
       // dims
       const dy = c.W / 2 + 0.45;
       svg += dim(0, c.baulk, dy, `${c.baulk.toFixed(2)} m`) + dim(c.baulk, bo, dy, `${c.bonus.toFixed(2)}`) + dim(bo, half, dy, `${c.end.toFixed(2)} m`);
-      svg += `<text x="${X(-c.baulk / 2)}" y="${Y(0) + 7}" text-anchor="middle" font-family="Big Shoulders Display, sans-serif" font-weight="800" font-size="22" fill="rgba(255,255,255,.75)">TEAM A</text><text x="${X(c.baulk / 2)}" y="${Y(0) + 7}" text-anchor="middle" font-family="Big Shoulders Display, sans-serif" font-weight="800" font-size="22" fill="rgba(255,255,255,.75)">TEAM B</text>`;
-      svg += `<text x="${X(0)}" y="${pad - 10}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="var(--muted)">${c.L} m × ${c.W} m incl. 1 m lobbies</text></svg>`;
+      svg += `<text x="${X(-c.baulk / 2)}" y="${Y(0) + 7}" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="22" fill="rgba(255,255,255,.75)">TEAM A</text><text x="${X(c.baulk / 2)}" y="${Y(0) + 7}" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="22" fill="rgba(255,255,255,.75)">TEAM B</text>`;
+      svg += `<text x="${X(0)}" y="${pad - 10}" text-anchor="middle" font-family="Barlow Semi Condensed, sans-serif" font-size="11" fill="var(--muted)">${c.L} m × ${c.W} m incl. 1 m lobbies</text></svg>`;
       $("[data-svg]", root).innerHTML = svg;
       root.querySelectorAll(".z").forEach((g) => {
         const show = () => { const [n, d] = KB.zones[g.dataset.z]; $("[data-info]", root).innerHTML = `<b>${n}.</b> ${d}`; hooks.onZone && hooks.onZone(g.dataset.z); };
