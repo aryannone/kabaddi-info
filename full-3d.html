@@ -48,10 +48,10 @@
 
   .story { position: relative; z-index: 5; width: var(--col); background: var(--bg); pointer-events: none; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
   .chap { display: flex; align-items: center; padding-block: 4vh; }
-  .card { pointer-events: auto; width: calc(var(--col) - 88px); margin-left: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: clamp(1.5rem, 3.2vw, 2.4rem); display: grid; gap: 1.8rem; box-shadow: var(--shadow); }
+  .card { pointer-events: auto; width: calc(var(--col) - 88px); margin-left: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: clamp(1.25rem, 2.2vw, 1.9rem); display: grid; gap: 1.5rem; box-shadow: var(--shadow); align-content: start; }
   .card.wide { width: calc(var(--col) - 88px); }
-  .card h2 { font-size: clamp(2rem, 4.4vw, 3rem); }
-  .card .widget { background: var(--bg); }
+  .card h2 { font-size: clamp(1.65rem, 2.3vw, 2.15rem); line-height: .95; }
+  .card .sec-head { display: grid; gap: .45rem; }
 
   .hero { min-height: 100vh; display: flex; align-items: flex-end; padding-block: 90px 9vh; }
   .hero-inner { pointer-events: auto; display: grid; gap: 1.5rem; width: calc(var(--col) - 88px); margin-left: 16px; }
@@ -130,43 +130,66 @@
       border: 1px solid var(--line); border-radius: 999px; padding: .3rem .7rem; max-width: calc(100% - 24px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
     .stage-cap b { color: var(--clay); }
   }
-  /* breathing room inside the cards */
-  .card p { line-height: 1.65; }
-  .card .widget { padding: clamp(1.1rem, 2.4vw, 1.6rem); gap: 1.1rem; }
-  .card .raid-row { gap: .7rem; }
-  .card .more { margin-top: .2rem; }
-  .angle-seg { display: grid; grid-template-columns: repeat(3, auto); border-radius: 14px; }
-  .angle-seg button { border-radius: 10px; white-space: nowrap; padding-inline: .5rem; }
+  /* ---- information panel: one flat card per chapter, groups split by small labels and one spacing rhythm ---- */
+  .card p { line-height: 1.65; margin: 0; }
+  .card .widget { background: none; border: 0; padding: 0; border-radius: 0; gap: 1rem; }
+  .card .widget-title { color: var(--muted); }
+  .grp { display: grid; gap: .65rem; min-width: 0; }
+  .grp-label { font: 700 .68rem var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  /* two-column lists of rows (zones, moves): icon, name, and a short detail */
+  .rlist { display: grid; gap: .3rem; }
+  .rrow { display: flex; align-items: center; gap: .7rem; min-width: 0; text-align: left; cursor: pointer; padding: .5rem .75rem; min-height: 42px; border-radius: 10px;
+    background: var(--surface-2); border: 1px solid transparent; color: var(--ink); font: inherit; transition: background .15s, border-color .15s; }
+  .rrow:hover { border-color: var(--line); background: color-mix(in srgb, var(--surface-2) 70%, var(--ink) 6%); }
+  .rrow b { flex: 1; min-width: 0; font-size: .9rem; font-weight: 600; line-height: 1.25; }
+  .rrow small { flex: none; font-size: .74rem; color: var(--muted); white-space: nowrap; }
+  .rrow.on { border-color: var(--clay); background: color-mix(in srgb, var(--clay) 16%, var(--surface-2)); box-shadow: inset 3px 0 0 var(--clay); }
+  .rrow[disabled] { opacity: .45; cursor: default; } .rrow.on[disabled] { opacity: 1; }
+  .rrow .zi { width: 32px; height: 18px; flex: none; color: var(--ink); }
+  .play-ic { width: 0; height: 0; flex: none; border-left: 7px solid var(--clay); border-top: 4.5px solid transparent; border-bottom: 4.5px solid transparent; margin: 0 3px 0 2px; }
   /* chapter 1: inspect court */
   .insp-head { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; }
   .insp-hint { font-size: .8rem; display: none; }
   .insp.on .insp-hint { display: inline; }
-  .insp-tools [data-zoom] { display: none; width: 2.4rem; justify-content: center; font-size: 1.1rem; }
-  .insp.on .insp-tools [data-zoom] { display: inline-flex; }
   /* chapter 3 library */
-  .lib { gap: 1.2rem; }
   .lib-tabs { display: grid; grid-template-columns: 1fr 1fr; border-radius: 14px; }
   .lib-tabs button { border-radius: 10px; }
-  .lib-items .btn { display: inline-flex; align-items: center; gap: .4rem; }
-  .chip-card { width: 11px; height: 15px; border-radius: 2px; display: inline-block; transform: rotate(-8deg); box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+  .chip-card { width: 11px; height: 15px; border-radius: 2px; display: inline-block; flex: none; transform: rotate(-8deg); box-shadow: 0 1px 2px rgba(0,0,0,.3); margin: 0 4px; }
   .card-green .chip-card { background: #2e9e4f; } .card-yellow .chip-card { background: #f2c014; } .card-red .chip-card { background: #d2302c; }
   .card-none .chip-card { background: none; border: 1.5px dashed var(--muted); box-shadow: none; }
-  .chip-card.big { width: 22px; height: 30px; border-radius: 3px; flex: none; }
-  .lib-verdict { display: flex; align-items: center; gap: .8rem; padding: .7rem .9rem; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); }
-  .lib-verdict div { display: grid; gap: .1rem; } .lib-verdict b { font: 800 1.05rem/1.1 var(--f-display); letter-spacing: .05em; text-transform: uppercase; } .lib-verdict span { font-size: .85rem; color: var(--muted); }
-  .card-green.lib-verdict { border-color: #2e9e4f; } .card-yellow.lib-verdict { border-color: #f2c014; } .card-red.lib-verdict { border-color: #d2302c; }
-  .lib-then { display: grid; gap: .45rem; font-size: .92rem; }
-  .lib-then ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .3rem; } .lib-then li::marker { color: var(--clay); }
-  .lib-tag { justify-self: start; font: 700 .64rem var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--bg); background: var(--ink); border-radius: 4px; padding: .2rem .4rem; }
-  .lib-info { display: grid; gap: .8rem; }
-  .lib-info p { margin: 0; }
-  .lib-rule { display: flex; gap: .6rem; align-items: baseline; font-size: .92rem; }
-  .lib-rule span { flex: none; font: 700 .64rem var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--bg); background: var(--ink); border-radius: 4px; padding: .2rem .4rem; }
-  .lib-state { font-size: .72rem; color: var(--muted); letter-spacing: .04em; }
+  .chip-card.big { width: 20px; height: 28px; border-radius: 3px; margin: 0; }
+  .now { display: flex; align-items: center; justify-content: space-between; gap: .8rem; min-height: 36px; }
+  .lib-state { font: 600 .74rem var(--f-mono); letter-spacing: .04em; color: var(--muted); }
+  .now-btns { display: flex; gap: .4rem; flex: none; }
+  .ibtn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; font: 700 .9rem/1 var(--f-body); display: grid; place-items: center; }
+  .ibtn:hover { border-color: var(--muted); } .ibtn[disabled] { opacity: .35; cursor: default; }
+  /* the move's explanation (on the court card on wide screens, under the list on phones) */
+  .mv-card { display: grid; gap: .6rem; padding: .9rem 1rem; border-radius: 12px; background: var(--surface-2); border-left: 3px solid #ffe100; }
+  .mv-card .zc-n { font: 900 1.25rem/1 var(--f-display); letter-spacing: .05em; text-transform: uppercase; }
+  .mv-card .zc-t { font-size: .9rem; line-height: 1.55; color: var(--muted); }
+  .mv-verdict { display: flex; align-items: center; gap: .7rem; padding: .5rem .7rem; border-radius: 8px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); }
+  .mv-verdict div { display: grid; gap: .05rem; } .mv-verdict b { font: 800 .95rem/1.1 var(--f-display); letter-spacing: .06em; text-transform: uppercase; } .mv-verdict span { font-size: .78rem; opacity: .75; }
+  .card-green.mv-verdict { border-color: #2e9e4f; } .card-yellow.mv-verdict { border-color: #f2c014; } .card-red.mv-verdict { border-color: #d2302c; }
+  .mv-then { margin: 0; padding-left: 1.05rem; display: grid; gap: .25rem; font-size: .84rem; line-height: 1.45; } .mv-then li::marker { color: #ffe100; }
+  .mv-rule { display: grid; gap: .15rem; font-size: .84rem; line-height: 1.45; } .mv-rule b { font: 700 .64rem var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: #ffe56a; }
+  .kb-zonecard .mv-verdict, .kb-zonecard .mv-then, .kb-zonecard .mv-rule { font-family: var(--f-body); }
+  .kb-zonecard .mv-then, .kb-zonecard .mv-rule { color: rgba(255,255,255,.88); }
+  /* camera controls floating on the court */
+  .stage-ctl { position: absolute; left: 16px; bottom: 16px; z-index: 5; display: flex; gap: .5rem; flex-wrap: wrap; pointer-events: auto; }
+  .stage-ctl[hidden] { display: none; }
+  .stage-ctl .seg { background: rgba(18,13,10,.82); border-color: rgba(255,255,255,.14); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .stage-ctl .seg button { color: rgba(255,255,255,.72); }
+  .stage-ctl .seg button[aria-pressed="true"] { background: #f2ece4; color: #15120f; }
+  .stage-ctl [data-zoom] { width: 2.1rem; font-size: 1rem; padding-inline: 0; }
+  @media (max-width: 900px), (max-width: 1100px) and (orientation: portrait) {
+    .stage-ctl { left: auto; right: 10px; bottom: 10px; gap: .35rem; justify-content: flex-end; max-width: 62%; }
+    .stage-ctl .seg button { padding: .28rem .6rem; font-size: .74rem; }
+    #stage:has(.stage-ctl:not([hidden])) .stage-cap { display: none; }   /* the panel right below already names the chapter */
+  }
 </style>
 </head>
 <body>
-<div id="stage" aria-label="3D kabaddi court" role="img"><div class="stage-fx" aria-hidden="true"></div><div class="stage-cap" id="stageCap" aria-live="polite"></div></div>
+<div id="stage" aria-label="3D kabaddi court" role="img"><div class="stage-fx" aria-hidden="true"></div><div class="stage-cap" id="stageCap" aria-live="polite"></div><div class="stage-ctl" id="stageCtl" hidden></div></div>
 
 <header class="bar">
   <a class="brand" href="#hero">Kabaddi <small>कबड्डी</small></a>
@@ -216,6 +239,7 @@
     minBtn.setAttribute("aria-pressed", on); minBtn.setAttribute("aria-label", on ? "Show the information panel" : "Hide the information panel");
     minBtn.querySelector("b").textContent = on ? "Show info" : "Hide info";
     if (on && current === "court") courtInspect(true);
+    moveInfo();   // phones: the move's explanation moves onto the court while the panel is hidden
   });
   $("#stats").innerHTML = KB.hero.stats.map((s) => `<div><b>${s.v}</b><span>${s.l}</span></div>`).join("");
 
@@ -290,38 +314,66 @@
     ] }
   };
 
+  // a tiny court diagram for each zone, with that line or area picked out in the highlight yellow
+  function zoneIcon(z) {
+    const Y = "#ffe100", base = `<rect x="7" y="2" width="26" height="18" rx="1" fill="none" stroke="currentColor" stroke-opacity=".45"/>
+      <path d="M7 3.8h26M7 18.2h26M12.5 3.8v14.4M27.5 3.8v14.4M10.5 3.8v14.4M29.5 3.8v14.4M20 2v18" stroke="currentColor" stroke-opacity=".3" stroke-width=".8"/>
+      <rect x="1.5" y="5" width="2" height="12" fill="currentColor" fill-opacity=".3"/><rect x="36.5" y="5" width="2" height="12" fill="currentColor" fill-opacity=".3"/>`;
+    const hl = { mid: `<path d="M20 2v18" stroke="${Y}" stroke-width="2.2"/>`, baulk: `<path d="M12.5 3.8v14.4M27.5 3.8v14.4" stroke="${Y}" stroke-width="2"/>`,
+      bonus: `<path d="M10.5 3.8v14.4M29.5 3.8v14.4" stroke="${Y}" stroke-width="2"/>`, end: `<path d="M7 2v18M33 2v18" stroke="${Y}" stroke-width="2.2"/>`,
+      lobby: `<rect x="7" y="2" width="26" height="1.8" fill="${Y}"/><rect x="7" y="18.2" width="26" height="1.8" fill="${Y}"/>`,
+      block: `<rect x="1.5" y="5" width="2" height="12" fill="${Y}"/><rect x="36.5" y="5" width="2" height="12" fill="${Y}"/>`,
+      half: `<rect x="20" y="3.8" width="13" height="14.4" fill="${Y}" fill-opacity=".55"/>` }[z] || "";
+    return `<svg class="zi" viewBox="0 0 40 22" aria-hidden="true">${base}${hl}</svg>`;
+  }
+
+  // camera controls float on the court itself (they steer the view, not the information)
+  const ctl = $("#stageCtl"); let cvNow = "court";
+  function renderCtl(id) {
+    const ins = C.inspecting;
+    ctl.innerHTML = id === "court" ? `<div class="seg" role="group" aria-label="Court view"><button type="button" data-cv="court" aria-pressed="${cvNow === "court"}">Angled</button><button type="button" data-cv="top" aria-pressed="${cvNow === "top"}">Top-down</button></div>${ins ? `<div class="seg" role="group" aria-label="Zoom"><button type="button" data-zoom="1.25" aria-label="Zoom out">−</button><button type="button" data-zoom="0.8" aria-label="Zoom in">+</button></div>` : ""}`
+      : id === "moves" ? `<div class="seg" role="group" aria-label="Camera angle"><button type="button" data-a="broadcast" aria-pressed="true">Broadcast</button><button type="button" data-a="raider" aria-pressed="false">Raider cam</button><button type="button" data-a="overhead" aria-pressed="false">Overhead</button></div>` : "";
+    ctl.hidden = !ctl.innerHTML;
+  }
+  ctl.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.cv) { cvNow = b.dataset.cv; ctl.querySelectorAll("[data-cv]").forEach((x) => x.setAttribute("aria-pressed", x === b)); courtView(b.dataset.cv); }
+    else if (b.dataset.zoom) C.zoomBy(+b.dataset.zoom);
+    else if (b.dataset.a) { ctl.querySelectorAll("[data-a]").forEach((x) => x.setAttribute("aria-pressed", x === b)); C.setAngle(b.dataset.a); }
+  });
+
   /* each chapter: view preset, what happens when you arrive, and its card content */
-  let simState = null, current = null, courtLeave = () => {}, courtInspect = () => {};
+  let simState = null, current = null, courtLeave = () => {}, courtInspect = () => {}, courtView = () => {}, moveInfo = () => {};
   const chapters = {
     court: { view: "court", labels: true, build: (card, s) => {
       const ZS = ["mid", "baulk", "bonus", "end", "lobby", "block", "half"];
-      card.insertAdjacentHTML("beforeend", `<div class="widget insp">
-        <div class="insp-head"><button class="btn primary" type="button" data-insp aria-pressed="false">Inspect court</button>
-          <span class="insp-hint muted">Tap any line or zone on the court · drag to rotate · scroll or pinch to zoom</span></div>
-        <div class="raid-row insp-zones">${ZS.map((z) => `<button class="btn sm" type="button" data-z="${z}">${KB.zones[z][0]}</button>`).join("")}</div>
-        <div class="raid-row insp-tools"><button class="btn sm" type="button" data-zoom="1.25" aria-label="Zoom out">−</button><button class="btn sm" type="button" data-zoom="0.8" aria-label="Zoom in">+</button>
-          <div class="seg" role="group" aria-label="Whole court"><button type="button" data-cv="court" aria-pressed="true">Angled</button><button type="button" data-cv="top" aria-pressed="false">Top-down</button></div></div>
-      </div>` + W.more(s, "Dimensions for women & sub-juniors"));
+      const ZSHORT = { mid: "centre", baulk: "3.75 m", bonus: "4.75 m", end: "6.5 m", lobby: "1 m wide", block: "8 × 1 m", half: "6.5 × 8 m" };
+      card.insertAdjacentHTML("beforeend", `<div class="grp insp">
+          <div class="insp-head"><button class="btn primary" type="button" data-insp aria-pressed="false">Inspect court</button>
+            <span class="insp-hint muted">Pick a line below or tap it on the court</span></div>
+        </div>
+        <div class="grp"><span class="grp-label">Lines &amp; zones</span>
+          <div class="rlist">${ZS.map((z) => `<button class="rrow" type="button" data-z="${z}">${zoneIcon(z)}<b>${KB.zones[z][0]}</b><small>${ZSHORT[z]}</small></button>`).join("")}</div>
+        </div>` + W.more(s, "Dimensions for women &amp; sub-juniors"));
       card.querySelector(".more .body").insertAdjacentHTML("beforeend", `<div class="tbl-wrap"><table class="tbl mono"><thead><tr><th></th><th>Men</th><th>Women</th><th>Sub-jr</th></tr></thead><tbody>
         <tr><td>Total</td><td>13×10</td><td>12×8</td><td>11×8</td></tr><tr><td>Mid→Baulk</td><td>3.75</td><td>3.00</td><td>3.00</td></tr><tr><td>Baulk→Bonus</td><td>1.00</td><td>1.00</td><td>1.00</td></tr><tr><td>Bonus→End</td><td>1.75</td><td>2.00</td><td>1.50</td></tr><tr><td>Block</td><td>8×1</td><td>6×1</td><td>6×1</td></tr></tbody></table></div>`);
       const W0 = card.querySelector(".insp"), inspBtn = card.querySelector("[data-insp]");
-      const mark = (z) => card.querySelectorAll("[data-z]").forEach((x) => x.classList.toggle("primary", x.dataset.z === z));
+      const mark = (z) => card.querySelectorAll("[data-z]").forEach((x) => { x.classList.toggle("on", x.dataset.z === z); x.setAttribute("aria-pressed", x.dataset.z === z); });
       const setInspect = (on) => {
         if (on === C.inspecting) return;
         C.sync({ A: [], B: [] }, true); C.inspect(on); W0.classList.toggle("on", on); inspBtn.setAttribute("aria-pressed", on);
         inspBtn.textContent = on ? "Exit inspect" : "Inspect court";
-        if (!on) { C.setView("court"); mark(null); }
-        showZone(null);
+        if (!on) { C.setView("court"); cvNow = "court"; mark(null); }
+        showZone(null); renderCtl(current);
       };
       inspBtn.addEventListener("click", () => setInspect(!C.inspecting));
       card.querySelectorAll("[data-z]").forEach((b) => b.addEventListener("click", () => { setInspect(true); C.focusZone(b.dataset.z); mark(b.dataset.z); showZone(b.dataset.z); }));
-      card.querySelectorAll("[data-zoom]").forEach((b) => b.addEventListener("click", () => C.zoomBy(+b.dataset.zoom)));
-      card.querySelectorAll("[data-cv]").forEach((b) => b.addEventListener("click", () => { card.querySelectorAll("[data-cv]").forEach((x) => x.setAttribute("aria-pressed", x === b)); C.highlight(null); mark(null); C.resetUser(); C.setView(b.dataset.cv); showZone(null); }));
+      courtView = (v) => { C.highlight(null); mark(null); C.resetUser(); C.setView(v); showZone(null); };
       if (court) court.__markZone = mark;
       courtInspect = setInspect;
       courtLeave = () => { if (C.inspecting) { C.inspect(false); W0.classList.remove("on"); inspBtn.textContent = "Inspect court"; inspBtn.setAttribute("aria-pressed", "false"); mark(null); showZone(null); } };
     }, enter: () => { C.sync({ A: [], B: [] }); if (root.classList.contains("min")) courtInspect(true); },   // info hidden: the court is explored straight on the 3D view
-    leave: () => { courtLeave(); C.highlight(null); showZone(null); } },
+    leave: () => { courtLeave(); C.highlight(null); showZone(null); cvNow = "court"; } },
     scoring: { view: "wide", build: (card, s) => {
       card.classList.add("wide");
       card.insertAdjacentHTML("beforeend", `<p>Play a match. Every raid you enter is acted out on the court, and the sitting blocks fill up and empty by the real rules.</p>`);
@@ -347,34 +399,46 @@
     moves: { view: "raid", build: (card, s) => {
       card.classList.add("wide");
       const tabs = Object.keys(LIB);
-      card.insertAdjacentHTML("beforeend", `<div class="widget lib">
-        <div class="seg lib-tabs" role="tablist" aria-label="Library">${tabs.map((t, i) => `<button type="button" role="tab" data-t="${t}" aria-pressed="${!i}">${LIB[t].label}</button>`).join("")}</div>
-        <div class="raid-row lib-items"></div>
-        <div class="lib-info" aria-live="polite"><p class="muted">Pick one to watch it on the court.</p></div>
-        <div class="raid-row"><button class="btn sm" data-again disabled>▶ Watch again</button><button class="btn sm" data-slow disabled>Slow-mo replay</button>
-          <div class="seg angle-seg" role="group" aria-label="Camera angle"><button type="button" data-a="broadcast" aria-pressed="true">Broadcast</button><button type="button" data-a="raider" aria-pressed="false">Raider cam</button><button type="button" data-a="overhead" aria-pressed="false">Overhead</button></div></div>
-      </div>` + W.more(s, "About the penalties"));
-      const itemsEl = card.querySelector(".lib-items"), info = card.querySelector(".lib-info"), again = card.querySelector("[data-again]"), slowBtn = card.querySelector("[data-slow]");
+      card.insertAdjacentHTML("beforeend", `<div class="grp lib">
+          <div class="seg lib-tabs" role="tablist" aria-label="Library">${tabs.map((t, i) => `<button type="button" role="tab" data-t="${t}" aria-pressed="${!i}">${LIB[t].label}</button>`).join("")}</div>
+          <div class="rlist lib-items"></div>
+          <div class="now"><span class="lib-state" aria-live="polite">Pick one to watch it on the court.</span>
+            <span class="now-btns"><button class="ibtn" type="button" data-again disabled title="Watch again" aria-label="Watch again">↻</button><button class="ibtn" type="button" data-slow disabled title="Slow-motion replay" aria-label="Slow-motion replay">½×</button></span></div>
+          <div class="lib-info" aria-live="polite"></div>
+        </div>` + W.more(s, "About the penalties"));
+      const itemsEl = card.querySelector(".lib-items"), info = card.querySelector(".lib-info"), again = card.querySelector("[data-again]"), slowBtn = card.querySelector("[data-slow]"), stEl = card.querySelector(".lib-state");
       let tab = tabs[0], last = null, busy = false;
       const cardOf = (m) => tab === "cards" ? m.k : m.card;
-      const drawItems = () => { itemsEl.innerHTML = LIB[tab].items.map((m) => `<button class="btn sm${cardOf(m) ? " card-" + cardOf(m) : ""}" data-k="${m.k}">${cardOf(m) ? `<i class="chip-card"></i>` : ""}${m.name}</button>`).join(""); };
       const CARD_TXT = { green: ["Green card", "Official warning"], yellow: ["Yellow card", "2-minute suspension"], red: ["Red card", "Out of the match"], none: ["No card", "Rule breach, not misconduct"] };
+      const drawItems = () => {
+        itemsEl.innerHTML = LIB[tab].items.map((m) => { const c = cardOf(m);
+          return `<button class="rrow${c ? " card-" + c : ""}" type="button" data-k="${m.k}" aria-pressed="false">${c ? `<i class="chip-card"></i>` : `<i class="play-ic" aria-hidden="true"></i>`}<b>${m.name}</b>${c ? `<small>${CARD_TXT[c][tab === "cards" ? 1 : 0]}</small>` : ""}</button>`; }).join("");
+      };
+      // the explanation: on the court beside the action on wide screens, under the list on phones (the court strip is too short there)
+      const moveHtml = (m) => { const c = cardOf(m), then = m.then || [m.rule];
+        return `<span class="zc-n">${m.name}</span><span class="zc-t">${m.why}</span>` + (c
+          ? `<div class="mv-verdict card-${c}"><i class="chip-card big"></i><div><b>${CARD_TXT[c][0]}</b><span>${CARD_TXT[c][1]}</span></div></div><ul class="mv-then">${then.map((t) => `<li>${t}</li>`).join("")}</ul>`
+          : `<div class="mv-rule"><b>Rule</b><span>${m.rule}</span></div>`); };
+      const showInfo = (m) => {
+        if (!m) { info.innerHTML = ""; if (court) court.setZoneCard(null); return; }
+        if (split.matches && !root.classList.contains("min")) { info.innerHTML = `<div class="mv-card">${moveHtml(m)}</div>`; if (court) court.setZoneCard(null); }
+        else { info.innerHTML = ""; if (court) court.setZoneCard(moveHtml(m)); }
+      };
+      moveInfo = () => showInfo(current === "moves" ? last : null);
       const setBusy = (b) => { busy = b; again.disabled = b || !last; slowBtn.disabled = b || !C.hasReplay(); itemsEl.querySelectorAll("button").forEach((x) => (x.disabled = b)); };
       async function play(m) {
         if (busy || C.busy) return; setBusy(true); last = m;
-        itemsEl.querySelectorAll("[data-k]").forEach((x) => x.classList.toggle("primary", x.dataset.k === m.k));
-        info.innerHTML = `<p><b>${m.name}.</b> ${m.why}</p>` + (m.card ? `<div class="lib-verdict card-${m.card}"><i class="chip-card big"></i><div><b>${CARD_TXT[m.card][0]}</b><span>${CARD_TXT[m.card][1]}</span></div></div>
-          <div class="lib-then"><span class="lib-tag">Consequences</span><ul>${m.then.map((t) => `<li>${t}</li>`).join("")}</ul></div>` : `<p class="lib-rule"><span>Rule</span>${m.rule}</p>`) + `<p class="lib-state mono">Playing at match speed…</p>`;
-        const st = () => info.querySelector(".lib-state");
+        itemsEl.querySelectorAll("[data-k]").forEach((x) => { x.classList.toggle("on", x.dataset.k === m.k); x.setAttribute("aria-pressed", x.dataset.k === m.k); });
+        showInfo(m); stEl.textContent = "Playing at match speed…";
         C.sync({ A: [], B: [] });
         await new Promise((r) => setTimeout(r, 700));
         const res = m.scene ? await C.playScene(m.scene[0], m.scene[1] || null, m.scene[2] || "") : await C.playRaid({ team: "A", bonus: false, tackled: false, focus: true, ...m.o });
         if (!res || current !== "moves") { setBusy(false); return; }
         await new Promise((r) => setTimeout(r, 700));
         if (current !== "moves") { setBusy(false); return; }
-        st() && (st().textContent = "Slow-motion replay of the key moment…");
+        stEl.textContent = "Slow-motion replay of the key moment…";
         await C.replay({ slow: true });
-        st() && (st().textContent = "Done. Watch again, or pick another.");
+        stEl.textContent = `${m.name}: done. Watch again, or pick another.`;
         setBusy(false);
       }
       card.querySelectorAll("[data-t]").forEach((b) => b.addEventListener("click", () => {
@@ -382,10 +446,10 @@
       }));
       itemsEl.addEventListener("click", (e) => { const b = e.target.closest("[data-k]"); if (!b) return; play(LIB[tab].items.find((x) => x.k === b.dataset.k)); });
       again.addEventListener("click", () => last && play(last));
-      slowBtn.addEventListener("click", async () => { if (busy) return; setBusy(true); await C.replay({ slow: true }); setBusy(false); });
-      card.querySelectorAll("[data-a]").forEach((b) => b.addEventListener("click", () => { card.querySelectorAll(".lib [data-a]").forEach((x) => x.setAttribute("aria-pressed", x === b)); C.setAngle(b.dataset.a); }));
+      slowBtn.addEventListener("click", async () => { if (busy) return; setBusy(true); stEl.textContent = "Slow-motion replay of the key moment…"; await C.replay({ slow: true }); stEl.textContent = `${last ? last.name + ": done" : "Done"}. Watch again, or pick another.`; setBusy(false); });
+      split.addEventListener ? split.addEventListener("change", () => moveInfo()) : null;
       drawItems();
-    }, leave: () => { C.sync({ A: [], B: [] }); C.setAngle("broadcast"); } },
+    }, enter: () => { C.sync({ A: [], B: [] }); moveInfo(); }, leave: () => { C.sync({ A: [], B: [] }); C.setAngle("broadcast"); if (court) court.setZoneCard(null); } },
   };
 
   const story = $("#story");
@@ -416,6 +480,7 @@
     if (id === "hero") heroEnter();
     else if (ch && ch.enter) ch.enter(); else if (!["scoring"].includes(id)) C.sync({ A: [], B: [] });
     rail.forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#" + id));
+    renderCtl(id);
     const d = KB.sections.find((x) => x.id === id);
     $("#stageCap").innerHTML = d ? `<b>${String(d.n).padStart(2, "0")}</b> ${d.title}` : id === "hero" ? "<b>◆</b> Drag sideways to rotate" : "<b>✓</b> Sources";
   }

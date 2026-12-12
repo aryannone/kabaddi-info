@@ -35,11 +35,12 @@ button { font: inherit; color: inherit; }
 .points { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
 .points li { position: relative; padding-left: 1.4rem; }
 .points li::before { content: ""; position: absolute; left: 0; top: .62em; width: .6rem; height: .6rem; border-radius: 50%; border: 2px solid var(--clay); }
-details.more { border-top: 1px solid var(--line); padding-top: .6rem; }
-details.more summary { cursor: pointer; font: 600 .8rem var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--clay); list-style: none; }
+details.more { border-top: 1px solid var(--line); }
+details.more summary { cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .8rem 0 .2rem; font: 600 .78rem var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink); list-style: none; }
 details.more summary::-webkit-details-marker { display: none; }
-details.more summary::before { content: "+ "; }
-details.more[open] summary::before { content: "− "; }
+details.more summary::after { content: ""; width: 8px; height: 8px; flex: none; border-right: 2px solid var(--clay); border-bottom: 2px solid var(--clay); transform: rotate(45deg) translateY(-3px); transition: transform .25s; }
+details.more[open] summary::after { transform: rotate(-135deg) translateY(-1px); }
+details.more summary:hover { color: var(--clay); }
 details.more .body { display: grid; gap: .7rem; padding-top: .7rem; color: var(--muted); font-size: .95rem; }
 
 .btn { cursor: pointer; border: 1.5px solid var(--ink); background: transparent; padding: .55rem .95rem; border-radius: 999px; font-weight: 600; font-size: .9rem; transition: background .15s, color .15s, transform .1s; touch-action: manipulation; }
