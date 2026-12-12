@@ -1,40 +1,17 @@
-/* Layout: earthy mat-and-chalk palette on a light, clean ground.
+/* Layout: earthy mat-and-chalk palette on a dark ground.
    Clay = the traditional earth court; indigo = Team A; saffron = Team B / highlights. */
 :root {
-  --bg: #F8F5F0;
-  --surface: #FFFFFF;
-  --surface-2: #F0EAE1;
-  --ink: #231E19;
-  --muted: #6D6358;
-  --line: #E2D9CC;
-  --clay: #B0502A;        /* accent: earth court */
-  --clay-soft: #F3E1D6;
-  --indigo: #2F3E7A;      /* Team A */
-  --saffron: #D88A14;     /* Team B */
-  --gold: #B98A10;
-  --ok: #2E7D4F;
-  --bad: #B3261E;
-  --mat: #C98B5E;
-  --shadow: 0 1px 2px rgba(60,40,20,.06), 0 8px 28px rgba(60,40,20,.08);
+  /* dark only: the site has a single, dark theme */
+  --bg: #15120F; --surface: #1F1A16; --surface-2: #2A231D; --ink: #F2ECE4; --muted: #A99D8F;
+  --line: #3A3129; --clay: #E07A4C; --clay-soft: #3A2419; --indigo: #93A4EC; --saffron: #F0A83A;
+  --gold: #E2B848; --ok: #6CC08E; --bad: #F2867E; --mat: #8E5C3C;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 28px rgba(0,0,0,.35);
   --f-display: "Big Shoulders Display", "Oswald", "Arial Narrow", sans-serif;
   --f-body: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
   --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --f-deva: "Tiro Devanagari Hindi", "Noto Serif Devanagari", serif;
   --r: 10px;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #15120F; --surface: #1F1A16; --surface-2: #2A231D; --ink: #F2ECE4; --muted: #A99D8F;
-    --line: #3A3129; --clay: #E07A4C; --clay-soft: #3A2419; --indigo: #93A4EC; --saffron: #F0A83A;
-    --gold: #E2B848; --ok: #6CC08E; --bad: #F2867E; --mat: #8E5C3C;
-    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 28px rgba(0,0,0,.35); color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #15120F; --surface: #1F1A16; --surface-2: #2A231D; --ink: #F2ECE4; --muted: #A99D8F;
-  --line: #3A3129; --clay: #E07A4C; --clay-soft: #3A2419; --indigo: #93A4EC; --saffron: #F0A83A;
-  --gold: #E2B848; --ok: #6CC08E; --bad: #F2867E; --mat: #8E5C3C;
-  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 28px rgba(0,0,0,.35); color-scheme: dark;
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }

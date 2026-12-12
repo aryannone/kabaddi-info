@@ -1,7 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#15120F">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kabaddi in 3D</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -26,7 +28,6 @@
   .brand { font: 900 1.3rem/1 var(--f-display); letter-spacing: .06em; text-transform: uppercase; color: var(--ink); text-decoration: none; display: flex; gap: .5rem; align-items: baseline; }
   .brand small { font: 400 1rem var(--f-deva); color: var(--clay); text-transform: none; }
   .bar .sp { flex: 1; }
-  .theme-btn { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; width: 34px; height: 34px; cursor: pointer; }
 
   .rail { position: fixed; left: calc(var(--col) - 44px); top: 50%; transform: translateY(-50%); z-index: 15; display: grid; gap: 6px; }
   .rail a { width: 30px; height: 22px; display: grid; place-items: center; font: 700 .62rem var(--f-mono); color: var(--muted); text-decoration: none; border-radius: 5px; background: color-mix(in srgb, var(--surface) 80%, transparent); border: 1px solid var(--line); }
@@ -147,7 +148,6 @@
   <a class="brand" href="#hero">Kabaddi <small>कबड्डी</small></a>
   <span class="sp"></span>
   <a class="play-link" href="play">Play a match</a>
-  <button class="theme-btn" id="themeBtn" type="button" aria-label="Toggle light or dark theme">◐</button>
 </header>
 <nav class="rail" id="rail" aria-label="Chapters"></nav>
 
@@ -181,12 +181,6 @@
 (function () {
   const KB = window.KB, W = window.KBW, $ = (s, r = document) => r.querySelector(s);
   const root = document.documentElement;
-  try { const t = localStorage.getItem("kb-theme"); if (t) root.dataset.theme = t; } catch (e) {}
-  $("#themeBtn").addEventListener("click", () => {
-    const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-    root.dataset.theme = dark ? "light" : "dark";
-    try { localStorage.setItem("kb-theme", root.dataset.theme); } catch (e) {}
-  });
 
   $("#heroTitle").textContent = KB.hero.title;
   $("#heroDeva").textContent = KB.hero.deva; $("#heroLede").textContent = KB.hero.lede;
