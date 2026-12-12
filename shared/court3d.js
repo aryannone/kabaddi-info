@@ -84,6 +84,7 @@
 
     // lines
     const white = new THREE.MeshBasicMaterial({ color: 0xffffff }), goldM = new THREE.MeshBasicMaterial({ color: lin(col.gold) }), inkM = new THREE.MeshBasicMaterial({ color: lin(col.ink) });
+    const blackLine = new THREE.MeshBasicMaterial({ color: 0x0b0b0d });
     const lineMeshes = [];
     const lineBox = (x, z, lx, lz, m = white) => { const b = new THREE.Mesh(new THREE.BoxGeometry(lx, 0.012, lz), m); b.position.set(x, 0.106, z); b.userData.ax = lx > lz ? "x" : "z"; if (opts.intro) b.scale[b.userData.ax] = 0.001; lineMeshes.push(b); scene.add(b); return b; };
     [-1, 1].forEach((s) => {
@@ -91,7 +92,7 @@
       lineBox(0, s * WIDTH / 2, 2 * HALF, 0.06);    // outer side lines
       lineBox(0, s * INNER / 2, 2 * HALF, 0.05);    // lobby lines
       lineBox(s * BAULK, 0, 0.05, INNER);           // baulk
-      lineBox(s * BONUS, 0, 0.05, INNER);           // bonus
+      lineBox(s * BONUS, 0, 0.05, INNER, blackLine);   // bonus: black, so it stands apart from the white baulk line
     });
     lineBox(0, 0, 0.09, WIDTH);                     // mid-line
 
@@ -763,7 +764,7 @@
     }
     function focusZone(z, side = 1) {
       if (!VIEWS["z_" + z]) return;
-      hlSide = side; if (z === "half") VIEWS.z_half.target[0] = 3.25 * side;
+      hlSide = side; pinSide = side; if (z === "half") VIEWS.z_half.target[0] = 3.25 * side;
       pinned = z; highlight(z); user.theta = 0; user.phi = 0; user.zoom = 1; setView("z_" + z);
       zcPan.tx = 0; zcPan.ty = 0; zcPan.tz = 1; zcSlot = -1;
     }
@@ -777,8 +778,17 @@
       if (!ray.ray.intersectPlane(plane, hitP)) return null;
       const z = zoneAt(hitP.x, hitP.z); if (z === "half") pickSide = hitP.x < 0 ? -1 : 1; return z;
     }
-    let hoverZone = null, pinned = null, pickSide = 1;
-    function hover(e) { if (!opts.clickZones) return; const z = pick(e); if (z !== hoverZone) { hoverZone = z; el.style.cursor = z ? "pointer" : "grab"; if (!(inspecting && pinned)) { if (z === "half") hlSide = pickSide; highlight(z || pinned); } } }   // while a zone is open, the highlight stays on it
+    let hoverZone = null, pinned = null, pickSide = 1, pinSide = 1;
+    function hover(e) {
+      if (!opts.clickZones) return; const z = pick(e);
+      if (z !== hoverZone) {
+        hoverZone = z; el.style.cursor = z ? "pointer" : "grab";
+        hlSide = z === "half" ? pickSide : pinSide;
+        highlight(z || pinned);
+        if (inspecting && opts.onHover) opts.onHover(z || pinned);   // inspecting: the card follows the cursor's zone, then returns to the opened one
+      }
+    }
+    el.addEventListener("pointerleave", () => { if (hoverZone) { hoverZone = null; hlSide = pinSide; highlight(pinned); if (inspecting && opts.onHover) opts.onHover(pinned); } });
     function click(e) { if (!opts.clickZones) return; const z = pick(e); if (inspecting && z) focusZone(z, z === "half" ? pickSide : 1); else { if (z === "half") hlSide = pickSide; pinned = z; highlight(z); } opts.onZone && opts.onZone(z); }
 
     // ---------- choreography helpers ----------
@@ -1353,10 +1363,10 @@
       zcW = zc.offsetWidth; zcH = zc.offsetHeight;
     }
     function setZoneCard(html) {
-      zcHtml = html || null; zcShown = false; zcSlot = -1;
-      zc.style.opacity = "0"; zcSvg.style.opacity = "0";
-      zcPan.tx = 0; zcPan.ty = 0; zcPan.tz = 1;
-      if (zcHtml) { zc.innerHTML = zcHtml; zcStyle(); }
+      html = html || null; if (html === zcHtml) return;
+      zcHtml = html; zcSlot = -1;
+      if (!zcHtml) { zcShown = false; zc.style.opacity = "0"; zcSvg.style.opacity = "0"; return; }
+      zc.innerHTML = zcHtml; zcStyle();
     }
     // 2D helpers: convex hull + separating-axis test against the card's rectangle
     function hull(pts) {
@@ -1402,7 +1412,7 @@
       return [[rgt, top], [lft, top], [rgt, bot], [lft, bot], [cx, top], [cx, bot], [lft, cy], [rgt, cy]];
     }
     function updateZoneCard() {
-      const on = zcHtml && hlGroup.children.length && !flight;
+      const on = zcHtml && !flight;
       if (!on) {
         if (zcShown) { zc.style.opacity = "0"; zcSvg.style.opacity = "0"; zcShown = false; }
         if (!zcHtml) { zcPan.tx = 0; zcPan.ty = 0; zcPan.tz = 1; }

@@ -165,6 +165,9 @@
     body.playing .mini-btns { display: flex; position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); gap: .4rem; z-index: 7; }
   }
   .mini-btns { display: none; }
+  .back-btn { display: inline-flex; align-items: center; text-decoration: none; }
+  @media (max-width: 440px) { .bar .brand small { display: none; } .bar { gap: .45rem !important; } .bar .icon-btn { padding: 0 .6rem; } }
+  @media (max-width: 359px) { .panel .bar .brand { display: none; } }
   /* phones in portrait during a match: ask to rotate */
   @media (pointer: coarse) and (orientation: portrait) and (max-width: 600px) { body.playing .rotate { display: grid; } }
   /* narrow screens that are not playing: stack the panel under a short arena band */
@@ -181,12 +184,13 @@
 <div id="stage" role="img" aria-label="3D kabaddi arena">
   <div class="callout" id="callout"></div>
   <div class="mini" id="mini" aria-hidden="true"></div>
-  <div class="mini-btns"><button class="icon-btn" type="button" data-cam>Camera</button><button class="icon-btn" type="button" data-open-rules>Rules</button></div>
+  <div class="mini-btns"><a class="icon-btn back-btn" href="/" data-back aria-label="Leave the match and go back to the home page">← Back</a><button class="icon-btn" type="button" data-cam>Camera</button><button class="icon-btn" type="button" data-open-rules>Rules</button></div>
   <div class="arrows" id="arrows" aria-label="Arrow buttons"><button type="button" data-d="up" aria-label="Up">↑</button><button type="button" data-d="left" aria-label="Left">←</button><button type="button" data-d="right" aria-label="Right">→</button><button type="button" data-d="down" aria-label="Down">↓</button></div>
 </div>
 
 <aside class="panel">
   <header class="bar">
+    <a class="icon-btn back-btn" href="/" data-back aria-label="Back to the home page">← Back</a>
     <a class="brand" href="/">Kabaddi <small>कबड्डी</small></a>
     <span class="sp"></span>
     <button class="icon-btn" type="button" data-cam title="Switch camera (C)">Camera: behind</button>
@@ -385,6 +389,8 @@
 
   /* camera */
   let cam = "chase";
+  // back to the home page; mid-match, check first so a stray tap does not throw the game away
+  $$("[data-back]").forEach((a) => a.addEventListener("click", (e) => { if (document.body.classList.contains("playing") && !confirm("Leave the match? The score will be lost.")) e.preventDefault(); }));
   $$("[data-cam]").forEach((b) => b.addEventListener("click", toggleCam));
   function toggleCam() { cam = cam === "chase" ? "broadcast" : "chase"; game && game.setCamera(cam); $$("[data-cam]").forEach((b) => (b.textContent = b.closest(".mini-btns") ? "Camera" : `Camera: ${cam === "chase" ? "behind" : "TV"}`)); }
 

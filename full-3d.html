@@ -215,6 +215,7 @@
     const on = !root.classList.contains("min"); root.classList.toggle("min", on);
     minBtn.setAttribute("aria-pressed", on); minBtn.setAttribute("aria-label", on ? "Show the information panel" : "Hide the information panel");
     minBtn.querySelector("b").textContent = on ? "Show info" : "Hide info";
+    if (on && current === "court") courtInspect(true);
   });
   $("#stats").innerHTML = KB.hero.stats.map((s) => `<div><b>${s.v}</b><span>${s.l}</span></div>`).join("");
 
@@ -232,11 +233,13 @@
   };
   // the zone's explanation is drawn on the court itself (next to the highlight, never over it)
   const zoneHtml = (z) => z && KB.zones[z] ? `<span class="zc-n">${KB.zones[z][0]}</span>${ZONE_SIZE[z] ? `<span class="zc-s"><b>Men</b> ${ZONE_SIZE[z][0]}</span><span class="zc-s"><b>Women</b> ${ZONE_SIZE[z][1]}</span>` : ""}<span class="zc-t">${KB.zones[z][1]}</span>` : null;
-  const showZone = (z) => { if (court && court.setZoneCard) court.setZoneCard(zoneHtml(z)); };
+  const HINT = () => `<span class="zc-n">Inspect the court</span><span class="zc-t">${matchMedia("(hover: hover)").matches ? "Hover over any line or zone to see what it is, click it to zoom in. Drag to rotate, scroll to zoom." : "Tap any line or zone to see what it is and zoom in. Drag to rotate, pinch to zoom."}</span>`;
+  const showZone = (z) => { if (court && court.setZoneCard) court.setZoneCard(z ? zoneHtml(z) : court.inspecting ? HINT() : null); };
   if (window.THREE) {
     court = KB3D.create($("#stage"), {
       view: "hero", autoRotate: true, clickZones: true, intro: !matchMedia("(prefers-reduced-motion: reduce)").matches,
       shift: () => [0, 0],   // the stage is its own area, so the court is centred in it
+      onHover: (z) => showZone(z),
       onZone: (z) => { if (court && court.inspecting) showZone(z); if (court && court.__markZone) court.__markZone(z); }
     });
   } else {
@@ -288,7 +291,7 @@
   };
 
   /* each chapter: view preset, what happens when you arrive, and its card content */
-  let simState = null, current = null, courtLeave = () => {};
+  let simState = null, current = null, courtLeave = () => {}, courtInspect = () => {};
   const chapters = {
     court: { view: "court", labels: true, build: (card, s) => {
       const ZS = ["mid", "baulk", "bonus", "end", "lobby", "block", "half"];
@@ -315,8 +318,10 @@
       card.querySelectorAll("[data-zoom]").forEach((b) => b.addEventListener("click", () => C.zoomBy(+b.dataset.zoom)));
       card.querySelectorAll("[data-cv]").forEach((b) => b.addEventListener("click", () => { card.querySelectorAll("[data-cv]").forEach((x) => x.setAttribute("aria-pressed", x === b)); C.highlight(null); mark(null); C.resetUser(); C.setView(b.dataset.cv); showZone(null); }));
       if (court) court.__markZone = mark;
+      courtInspect = setInspect;
       courtLeave = () => { if (C.inspecting) { C.inspect(false); W0.classList.remove("on"); inspBtn.textContent = "Inspect court"; inspBtn.setAttribute("aria-pressed", "false"); mark(null); showZone(null); } };
-    }, leave: () => { courtLeave(); C.highlight(null); showZone(null); } },
+    }, enter: () => { C.sync({ A: [], B: [] }); if (root.classList.contains("min")) courtInspect(true); },   // info hidden: the court is explored straight on the 3D view
+    leave: () => { courtLeave(); C.highlight(null); showZone(null); } },
     scoring: { view: "wide", build: (card, s) => {
       card.classList.add("wide");
       card.insertAdjacentHTML("beforeend", `<p>Play a match. Every raid you enter is acted out on the court, and the sitting blocks fill up and empty by the real rules.</p>`);
