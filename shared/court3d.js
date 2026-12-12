@@ -100,24 +100,35 @@
     [-1, 1].forEach((s) => { const b = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.45, INNER), blockMat); b.position.set(s * (BLOCK_X + 0.05), 0.225, 0); b.receiveShadow = true; b.castShadow = true; b.receiveShadow = true; scene.add(b); });
 
     // zone highlight overlay
-    const hlMat = new THREE.MeshBasicMaterial({ color: 0xffe100, transparent: true, opacity: 0.8, depthWrite: false, toneMapped: false });   // bright yellow: stands out on the blue mat and the red-orange lobbies
+    // bright yellow, always see-through: a translucent fill in the zone's own shape plus a crisp outline round it
+    const hlMat = new THREE.MeshBasicMaterial({ color: 0xffe100, transparent: true, opacity: 0.42, depthWrite: false, toneMapped: false });
+    const hlLine = hlMat.clone();                          // thin lines get a stronger (still see-through) fill
+    const hlEdge = new THREE.LineBasicMaterial({ color: 0xfff27a, transparent: true, opacity: 0.8, depthWrite: false, toneMapped: false });
     const hlGroup = new THREE.Group(); scene.add(hlGroup);
     const zoneRects = {
-      mid: [[-0.17, -5, 0.17, 5]],
-      baulk: [[-BAULK - .15, -4, -BAULK + .15, 4], [BAULK - .15, -4, BAULK + .15, 4]],
-      bonus: [[-BONUS - .15, -4, -BONUS + .15, 4], [BONUS - .15, -4, BONUS + .15, 4]],
-      end: [[-HALF - .15, -5, -HALF + .15, 5], [HALF - .15, -5, HALF + .15, 5]],
+      mid: [[-0.15, -5, 0.15, 5]],
+      baulk: [[-BAULK - .14, -4, -BAULK + .14, 4], [BAULK - .14, -4, BAULK + .14, 4]],
+      bonus: [[-BONUS - .14, -4, -BONUS + .14, 4], [BONUS - .14, -4, BONUS + .14, 4]],
+      end: [[-HALF - .14, -5, -HALF + .14, 5], [HALF - .14, -5, HALF + .14, 5]],
       lobby: [[-HALF, -5, HALF, -4], [-HALF, 4, HALF, 5]],
       block: [[-BLOCK_X - .5, -4, -BLOCK_X + .5, 4], [BLOCK_X - .5, -4, BLOCK_X + .5, 4]],
       half: [[-HALF, -4, 0, 4], [0, -4, HALF, 4]]
     };
     function highlight(zone) {
-      while (hlGroup.children.length) hlGroup.remove(hlGroup.children[0]);
+      while (hlGroup.children.length) { const c = hlGroup.children[0]; hlGroup.remove(c); c.geometry.dispose(); }
       if (!zone) return;
-      zoneRects[zone].forEach(([x0, z0, x1, z1]) => {
-        const p = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), hlMat);
-        p.rotation.x = -Math.PI / 2; p.position.set((x0 + x1) / 2, zone === "block" ? 0.47 : 0.125, (z0 + z1) / 2); hlGroup.add(p);
-      });
+      const isLine = ["mid", "baulk", "bonus", "end"].includes(zone);
+      const add = (geo, x, y, z) => {
+        const m = new THREE.Mesh(geo, isLine ? hlLine : hlMat); m.position.set(x, y, z); m.renderOrder = 2; hlGroup.add(m);
+        const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), hlEdge); e.position.copy(m.position); e.renderOrder = 3; hlGroup.add(e);
+      };
+      if (zone === "block") {
+        // a glowing shell the shape of each sitting block, a little larger than the block itself
+        [-1, 1].forEach((sd) => add(new THREE.BoxGeometry(0.55 + 0.08, 0.45 + 0.06, INNER + 0.08), sd * (BLOCK_X + 0.05), 0.225 + 0.03, 0));
+        return;
+      }
+      // flat zones and lines: a thin slab tracing the exact rectangle of the line or area
+      zoneRects[zone].forEach(([x0, z0, x1, z1]) => add(new THREE.BoxGeometry(x1 - x0, 0.02, z1 - z0), (x0 + x1) / 2, 0.122, (z0 + z1) / 2));
     }
 
     // players: jointed humanoids (jersey with number, shorts, skin, shoes), animated procedurally
@@ -1392,7 +1403,7 @@
     new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(container);
     const tmp = new THREE.Vector3();
     function frame(now) {
-      if (hlGroup.children.length) hlMat.opacity = 0.84 + 0.16 * Math.sin(now * 0.006);
+      if (hlGroup.children.length) { const w = Math.sin(now * 0.005); hlMat.opacity = 0.36 + 0.12 * w; hlLine.opacity = 0.6 + 0.12 * w; hlEdge.opacity = 0.7 + 0.15 * w; }   // gentle pulse, never opaque
       requestAnimationFrame(frame);
       const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = Math.max(last, now);   // never step backwards: the first frame timestamp can predate start-up
       if (!visible) return;
