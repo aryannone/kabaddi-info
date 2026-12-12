@@ -100,13 +100,13 @@
     [-1, 1].forEach((s) => { const b = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.45, INNER), blockMat); b.position.set(s * (BLOCK_X + 0.05), 0.225, 0); b.receiveShadow = true; b.castShadow = true; b.receiveShadow = true; scene.add(b); });
 
     // zone highlight overlay
-    const hlMat = new THREE.MeshBasicMaterial({ color: 0xffd36b, transparent: true, opacity: 0.45, depthWrite: false });
+    const hlMat = new THREE.MeshBasicMaterial({ color: 0xffe100, transparent: true, opacity: 0.8, depthWrite: false, toneMapped: false });   // bright yellow: stands out on the blue mat and the red-orange lobbies
     const hlGroup = new THREE.Group(); scene.add(hlGroup);
     const zoneRects = {
-      mid: [[-0.15, -5, 0.15, 5]],
-      baulk: [[-BAULK - .12, -4, -BAULK + .12, 4], [BAULK - .12, -4, BAULK + .12, 4]],
-      bonus: [[-BONUS - .12, -4, -BONUS + .12, 4], [BONUS - .12, -4, BONUS + .12, 4]],
-      end: [[-HALF - .12, -5, -HALF + .12, 5], [HALF - .12, -5, HALF + .12, 5]],
+      mid: [[-0.17, -5, 0.17, 5]],
+      baulk: [[-BAULK - .15, -4, -BAULK + .15, 4], [BAULK - .15, -4, BAULK + .15, 4]],
+      bonus: [[-BONUS - .15, -4, -BONUS + .15, 4], [BONUS - .15, -4, BONUS + .15, 4]],
+      end: [[-HALF - .15, -5, -HALF + .15, 5], [HALF - .15, -5, HALF + .15, 5]],
       lobby: [[-HALF, -5, HALF, -4], [-HALF, 4, HALF, 5]],
       block: [[-BLOCK_X - .5, -4, -BLOCK_X + .5, 4], [BLOCK_X - .5, -4, BLOCK_X + .5, 4]],
       half: [[-HALF, -4, 0, 4], [0, -4, HALF, 4]]
@@ -116,7 +116,7 @@
       if (!zone) return;
       zoneRects[zone].forEach(([x0, z0, x1, z1]) => {
         const p = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), hlMat);
-        p.rotation.x = -Math.PI / 2; p.position.set((x0 + x1) / 2, 0.125, (z0 + z1) / 2); hlGroup.add(p);
+        p.rotation.x = -Math.PI / 2; p.position.set((x0 + x1) / 2, zone === "block" ? 0.47 : 0.125, (z0 + z1) / 2); hlGroup.add(p);
       });
     }
 
@@ -688,7 +688,15 @@
       follow:  { r: 17, theta: 0.0, phi: 0.78, target: [1.5, 0, 0] },
       block:   { r: 15, theta: 0.0, phi: 0.8, target: [-6.8, 0, 0] },
       blockB:  { r: 15, theta: 0.0, phi: 0.8, target: [6.8, 0, 0] },
-      low:     { r: 24, theta: 0.6, phi: 1.15, target: [0, 0.5, 0] }
+      low:     { r: 24, theta: 0.6, phi: 1.15, target: [0, 0.5, 0] },
+      // inspect-court close-ups, one per line or zone
+      z_mid:   { r: 17, theta: 0.5, phi: 0.7, target: [0, 0, 0] },
+      z_baulk: { r: 16, theta: -0.45, phi: 0.66, target: [3.75, 0, 0] },
+      z_bonus: { r: 16, theta: -0.4, phi: 0.68, target: [4.75, 0, 0] },
+      z_end:   { r: 16, theta: -0.8, phi: 0.7, target: [6.3, 0, 0] },
+      z_lobby: { r: 18, theta: 0.12, phi: 0.75, target: [0, 0, 3.6] },
+      z_block: { r: 13.5, theta: -0.75, phi: 0.78, target: [8.6, 0, 0] },
+      z_half:  { r: 20, theta: 0.05, phi: 0.6, target: [3.25, 0, 0] }
     };
     const cam = { r: 25, theta: -0.55, phi: 0.95, target: new THREE.Vector3() };
     let goal = { ...VIEWS.hero, target: new THREE.Vector3(...VIEWS.hero.target) };
@@ -708,7 +716,7 @@
         flight = { from, to, t0: performance.now(), dur: 1500, lift };
       }
       viewName = name; goal = to;
-      showGroups.court = name === "court"; showGroups.block = name === "block" || name === "blockB";
+      showGroups.court = name === "court" || name === "top"; showGroups.block = name === "block" || name === "blockB";
     }
 
     // drag to rotate
@@ -724,7 +732,28 @@
       } else hover(e);
     });
     el.addEventListener("pointerup", (e) => { if (drag && drag.moved < 6) click(e); drag = null; });
-    el.addEventListener("wheel", (e) => { if (!opts.wheelZoom) return; e.preventDefault(); user.zoom = Math.max(0.55, Math.min(1.5, user.zoom * (1 + e.deltaY * 0.001))); }, { passive: false });
+    el.addEventListener("wheel", (e) => { if (!opts.wheelZoom) return; e.preventDefault(); user.zoom = Math.max(0.35, Math.min(1.6, user.zoom * (1 + e.deltaY * 0.001))); }, { passive: false });
+    // inspect mode: free look (drag in both directions, wheel and pinch zoom), players step off the court so the lines are clear
+    let inspecting = false;
+    const pinch = new Map(); let pinchD = 0;
+    el.addEventListener("pointerdown", (e) => { if (inspecting && e.pointerType === "touch") pinch.set(e.pointerId, { x: e.clientX, y: e.clientY }); });
+    el.addEventListener("pointermove", (e) => {
+      if (!inspecting || !pinch.has(e.pointerId)) return; pinch.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinch.size === 2) { const [a, b] = [...pinch.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinchD) user.zoom = Math.max(0.35, Math.min(1.6, user.zoom * pinchD / d)); pinchD = d; if (drag) drag.moved = 99; }
+    });
+    const endPinch = (e) => { pinch.delete(e.pointerId); pinchD = 0; };
+    el.addEventListener("pointerup", endPinch); el.addEventListener("pointercancel", endPinch);
+    function inspect(on) {
+      inspecting = on; opts.wheelZoom = on; opts.lockTouch = on; el.style.touchAction = on ? "none" : "";
+      players.A.concat(players.B).forEach((p) => { p.g.visible = !on; if (p.blob) p.blob.visible = !on; });
+      user.theta = 0; user.phi = 0; user.zoom = 1;
+      if (!on) { pinned = null; highlight(null); }
+    }
+    function focusZone(z) {
+      if (!VIEWS["z_" + z]) return;
+      pinned = z; highlight(z); user.theta = 0; user.phi = 0; user.zoom = 1; setView("z_" + z);
+    }
+    function zoomBy(f) { user.zoom = Math.max(0.35, Math.min(1.6, user.zoom * f)); }
 
     const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.1), hitP = new THREE.Vector3();
     function pick(e) {
@@ -735,7 +764,7 @@
     }
     let hoverZone = null, pinned = null;
     function hover(e) { if (!opts.clickZones) return; const z = pick(e); if (z !== hoverZone) { hoverZone = z; el.style.cursor = z ? "pointer" : "grab"; highlight(z || pinned); } }
-    function click(e) { if (!opts.clickZones) return; const z = pick(e); pinned = z; highlight(z); opts.onZone && opts.onZone(z); }
+    function click(e) { if (!opts.clickZones) return; const z = pick(e); if (inspecting && z) focusZone(z); else { pinned = z; highlight(z); } opts.onZone && opts.onZone(z); }
 
     // ---------- choreography helpers ----------
     // Everything runs on simulation time, so slow motion slows the moves, the waits and the physics together.
@@ -1363,6 +1392,7 @@
     new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(container);
     const tmp = new THREE.Vector3();
     function frame(now) {
+      if (hlGroup.children.length) hlMat.opacity = 0.84 + 0.16 * Math.sin(now * 0.006);
       requestAnimationFrame(frame);
       const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = Math.max(last, now);   // never step backwards: the first frame timestamp can predate start-up
       if (!visible) return;
@@ -1539,7 +1569,7 @@
 
     return {
       setView, highlight: (z) => { pinned = z; highlight(z); }, sync, playRaid, raiderTo, chant,
-      setAutoRotate: (v) => { autoRotate = v; }, resetUser: () => { user.theta = 0; user.phi = 0; user.zoom = 1; },
+      setAutoRotate: (v) => { autoRotate = v; }, resetUser: () => { user.theta = 0; user.phi = 0; user.zoom = 1; }, inspect, focusZone, zoomBy, get inspecting() { return inspecting; },
       setLabels: (on) => { showGroups.court = on; },
       get busy() { return raiding || !!replaying; }, outLists: () => outLists, players,
       onTick: (f) => { tickHooks.push(f); return () => { const i = tickHooks.indexOf(f); if (i >= 0) tickHooks.splice(i, 1); }; },

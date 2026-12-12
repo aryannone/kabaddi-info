@@ -120,6 +120,16 @@
   .card .more { margin-top: .2rem; }
   .angle-seg { display: grid; grid-template-columns: repeat(3, auto); border-radius: 14px; }
   .angle-seg button { border-radius: 10px; }
+  /* chapter 2: inspect court */
+  .insp-head { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; }
+  .insp-hint { font-size: .8rem; display: none; }
+  .insp.on .insp-hint { display: inline; }
+  .insp-tools [data-zoom] { display: none; width: 2.4rem; justify-content: center; font-size: 1.1rem; }
+  .insp.on .insp-tools [data-zoom] { display: inline-flex; }
+  .zone-info { display: grid; gap: .35rem; min-height: 6.4em; align-content: start; }
+  .zi-name { font: 900 1.35rem/1 var(--f-display); letter-spacing: .04em; text-transform: uppercase; }
+  .zi-size { font-size: .74rem; color: var(--clay); letter-spacing: .03em; }
+  .zi-text { line-height: 1.6; }
   /* chapter 4 library */
   .lib { gap: 1.2rem; }
   .lib-tabs { display: grid; grid-template-columns: 1fr 1fr; border-radius: 14px; }
@@ -189,16 +199,20 @@
   const split = matchMedia("(max-width: 900px), (max-width: 1100px) and (orientation: portrait)");
   let court = null, zonesOn = false;
   const zoneBox = () => $("#zoneInfo");
+  const ZONE_SIZE = { mid: "Full 10 m width, lobbies included", baulk: "3.75 m from the mid-line (men)", bonus: "4.75 m from the mid-line · 1.75 m before the end line",
+    end: "6.5 m from the mid-line", lobby: "1 m wide · 13 m long · one on each side", block: "8 m × 1 m · at least 2 m behind the end line", half: "6.5 m deep · 8 m wide (10 m with lobbies)" };
+  const zoneHtml = (z) => z && KB.zones[z] ? `<span class="zi-name">${KB.zones[z][0]}</span><span class="zi-size mono">${ZONE_SIZE[z] || ""}</span><span class="zi-text">${KB.zones[z][1]}</span>`
+    : `<span class="zi-text">${court && court.inspecting ? "Tap any line or zone on the court, or pick one below." : "Press <b>Inspect court</b>, then tap any line or zone."}</span>`;
   if (window.THREE) {
     court = KB3D.create($("#stage"), {
       view: "hero", autoRotate: true, clickZones: true, intro: !matchMedia("(prefers-reduced-motion: reduce)").matches,
       shift: () => [0, 0],   // the stage is its own area, so the court is centred in it
-      onZone: (z) => { if (zoneBox()) zoneBox().innerHTML = z ? `<b>${KB.zones[z][0]}.</b> ${KB.zones[z][1]}` : "Tap a line or zone on the court."; }
+      onZone: (z) => { if (zoneBox()) zoneBox().innerHTML = zoneHtml(z); if (court && court.__markZone) court.__markZone(z); }
     });
   } else {
     $("#stage").innerHTML = `<div class="nogl">The 3D court needs WebGL, which this browser has turned off.</div>`;
   }
-  const C = court || { setView() {}, sync() {}, playRaid: async () => {}, raiderTo() {}, chant() {}, setAutoRotate() {}, highlight() {}, setLabels() {}, busy: false, replay: async () => {}, hasReplay: () => false, setAngle() {}, banner() {}, setScore() {} };
+  const C = court || { setView() {}, sync() {}, playRaid: async () => {}, raiderTo() {}, chant() {}, setAutoRotate() {}, highlight() {}, setLabels() {}, inspect() {}, focusZone() {}, zoomBy() {}, resetUser() {}, inspecting: false, busy: false, replay: async () => {}, hasReplay: () => false, setAngle() {}, banner() {}, setScore() {} };
 
 
   /* chapter 4: every move, tackle, card and foul, played at match speed with slow motion at the key moment and a half-speed replay */
@@ -237,7 +251,7 @@
   };
 
   /* each chapter: view preset, what happens when you arrive, and its card content */
-  let simState = null, current = null;
+  let simState = null, current = null, courtLeave = () => {};
   const chapters = {
     roles: { view: "raid", build: (card, s) => {
       card.insertAdjacentHTML("beforeend", `<div class="widget"><div class="widget-title"><span>Play a raid on the court</span></div>
@@ -273,14 +287,34 @@
       }));
     } },
     court: { view: "court", labels: true, build: (card, s) => {
-      card.insertAdjacentHTML("beforeend", `<div class="zone-info" id="zoneInfo" aria-live="polite">Tap a line or zone on the 3D court.</div>
-        <div class="raid-row">${["mid", "baulk", "bonus", "lobby", "block"].map((z) => `<button class="btn sm" data-z="${z}">${KB.zones[z][0]}</button>`).join("")}</div>
-        <div class="seg" role="group" aria-label="Camera"><button type="button" data-cv="court" aria-pressed="true">Angled</button><button type="button" data-cv="top" aria-pressed="false">Top-down</button></div>` + W.more(s, "Dimensions for women & sub-juniors"));
+      const ZS = ["mid", "baulk", "bonus", "end", "lobby", "block", "half"];
+      card.insertAdjacentHTML("beforeend", `<div class="widget insp">
+        <div class="insp-head"><button class="btn primary" type="button" data-insp aria-pressed="false">Inspect court</button>
+          <span class="insp-hint muted">Drag to rotate · scroll or pinch to zoom · tap any line</span></div>
+        <div class="raid-row insp-zones">${ZS.map((z) => `<button class="btn sm" type="button" data-z="${z}">${KB.zones[z][0]}</button>`).join("")}</div>
+        <div class="zone-info" id="zoneInfo" aria-live="polite"></div>
+        <div class="raid-row insp-tools"><button class="btn sm" type="button" data-zoom="1.25" aria-label="Zoom out">−</button><button class="btn sm" type="button" data-zoom="0.8" aria-label="Zoom in">+</button>
+          <div class="seg" role="group" aria-label="Whole court"><button type="button" data-cv="court" aria-pressed="true">Angled</button><button type="button" data-cv="top" aria-pressed="false">Top-down</button></div></div>
+      </div>` + W.more(s, "Dimensions for women & sub-juniors"));
       card.querySelector(".more .body").insertAdjacentHTML("beforeend", `<div class="tbl-wrap"><table class="tbl mono"><thead><tr><th></th><th>Men</th><th>Women</th><th>Sub-jr</th></tr></thead><tbody>
         <tr><td>Total</td><td>13×10</td><td>12×8</td><td>11×8</td></tr><tr><td>Mid→Baulk</td><td>3.75</td><td>3.00</td><td>3.00</td></tr><tr><td>Baulk→Bonus</td><td>1.00</td><td>1.00</td><td>1.00</td></tr><tr><td>Bonus→End</td><td>1.75</td><td>2.00</td><td>1.50</td></tr><tr><td>Block</td><td>8×1</td><td>6×1</td><td>6×1</td></tr></tbody></table></div>`);
-      card.querySelectorAll("[data-z]").forEach((b) => b.addEventListener("click", () => { C.highlight(b.dataset.z); zoneBox().innerHTML = `<b>${KB.zones[b.dataset.z][0]}.</b> ${KB.zones[b.dataset.z][1]}`; }));
-      card.querySelectorAll("[data-cv]").forEach((b) => b.addEventListener("click", () => { card.querySelectorAll("[data-cv]").forEach((x) => x.setAttribute("aria-pressed", x === b)); C.setView(b.dataset.cv); }));
-    }, leave: () => C.highlight(null) },
+      const W0 = card.querySelector(".insp"), inspBtn = card.querySelector("[data-insp]");
+      const mark = (z) => card.querySelectorAll("[data-z]").forEach((x) => x.classList.toggle("primary", x.dataset.z === z));
+      const setInspect = (on) => {
+        if (on === C.inspecting) return;
+        C.sync({ A: [], B: [] }, true); C.inspect(on); W0.classList.toggle("on", on); inspBtn.setAttribute("aria-pressed", on);
+        inspBtn.textContent = on ? "Exit inspect" : "Inspect court";
+        if (!on) { C.setView("court"); mark(null); }
+        zoneBox().innerHTML = zoneHtml(null);
+      };
+      inspBtn.addEventListener("click", () => setInspect(!C.inspecting));
+      card.querySelectorAll("[data-z]").forEach((b) => b.addEventListener("click", () => { setInspect(true); C.focusZone(b.dataset.z); mark(b.dataset.z); zoneBox().innerHTML = zoneHtml(b.dataset.z); }));
+      card.querySelectorAll("[data-zoom]").forEach((b) => b.addEventListener("click", () => C.zoomBy(+b.dataset.zoom)));
+      card.querySelectorAll("[data-cv]").forEach((b) => b.addEventListener("click", () => { card.querySelectorAll("[data-cv]").forEach((x) => x.setAttribute("aria-pressed", x === b)); C.highlight(null); mark(null); C.resetUser(); C.setView(b.dataset.cv); zoneBox().innerHTML = zoneHtml(null); }));
+      zoneBox().innerHTML = zoneHtml(null);
+      if (court) court.__markZone = mark;
+      courtLeave = () => { if (C.inspecting) { C.inspect(false); W0.classList.remove("on"); inspBtn.textContent = "Inspect court"; inspBtn.setAttribute("aria-pressed", "false"); mark(null); zoneBox().innerHTML = zoneHtml(null); } };
+    }, leave: () => { courtLeave(); C.highlight(null); } },
     scoring: { view: "wide", build: (card, s) => {
       card.classList.add("wide");
       card.insertAdjacentHTML("beforeend", `<p>Play a match. Every raid you enter is acted out on the court, and the sitting blocks fill up and empty by the real rules.</p>`);
