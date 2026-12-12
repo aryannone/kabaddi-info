@@ -88,20 +88,31 @@
     const on = (t) => [1, 2, 3, 4, 5, 6, 7].filter((n) => !S[t].out.includes(n));
     const other = (t) => (t === "A" ? "B" : "A");
     root.innerHTML = `
-      <div class="widget-title"><span>Scoreboard simulator</span><button type="button" class="btn sm" data-reset>Reset match</button></div>
-      <div class="sb">
-        <div class="sb-team a"><span class="sb-name">Team A</span><span class="sb-score" data-s="A">0</span><div class="dots" data-d="A"></div><div class="queue" data-q="A"></div></div>
-        <div class="sb-mid" data-raid></div>
-        <div class="sb-team b"><span class="sb-name">Team B</span><span class="sb-score" data-s="B">0</span><div class="dots" data-d="B"></div><div class="queue" data-q="B"></div></div>
+      <div class="grp">
+        <div class="grp-head"><span class="grp-label">Scoreboard</span><button type="button" class="ibtn" data-reset title="Reset match" aria-label="Reset match">↻</button></div>
+        <div class="sb-box">
+          <div class="sb">
+            <div class="sb-team a"><span class="sb-name">Team A</span><span class="sb-score" data-s="A">0</span><div class="dots" data-d="A"></div></div>
+            <div class="sb-mid" data-raid></div>
+            <div class="sb-team b"><span class="sb-name">Team B</span><span class="sb-score" data-s="B">0</span><div class="dots" data-d="B"></div></div>
+          </div>
+          <div class="sb-queues"><span class="queue" data-q="A"></span><span class="queue" data-q="B"></span></div>
+          <div class="flash" aria-live="polite"></div>
+        </div>
       </div>
-      <div class="flash" aria-live="polite"></div>
-      <div class="raid-ctrl">
-        <div class="raid-row"><span class="mono muted" style="font-size:.75rem">DEFENDERS TOUCHED</span>
-          <span class="stepper"><button type="button" data-t="-1" aria-label="Fewer touches">−</button><output data-touch>1</output><button type="button" data-t="1" aria-label="More touches">+</button></span>
-          <label><input type="checkbox" id="simBonus"> Crossed bonus line</label></div>
-        <div class="raid-row"><button type="button" class="btn primary" data-o="safe">Raider returns safely</button><button type="button" class="btn" data-o="tackle">Defenders tackle the raider</button></div>
+      <div class="grp raid-ctrl">
+        <span class="grp-label">Next raid</span>
+        <div class="rlist">
+          <div class="rrow static"><b>Touches</b><span class="stepper"><button type="button" data-t="-1" aria-label="Fewer touches">−</button><output data-touch>1</output><button type="button" data-t="1" aria-label="More touches">+</button></span></div>
+          <label class="rrow"><b>Crossed the bonus line</b><input type="checkbox" class="tog" id="simBonus"></label>
+        </div>
+        <span class="grp-label">How it ends</span>
+        <div class="rlist">
+          <button type="button" class="rrow" data-o="safe"><i class="play-ic"></i><b>Raider returns safely</b></button>
+          <button type="button" class="rrow" data-o="tackle"><i class="play-ic"></i><b>Defenders tackle the raider</b></button>
+        </div>
       </div>
-      <div class="log" aria-live="polite"></div>`;
+      <div class="grp"><span class="grp-label">Raid log</span><div class="log" aria-live="polite"></div></div>`;
     const log = $(".log", root), flash = $(".flash", root), bonusBox = $("#simBonus", root);
     const say = (html) => { S.log.unshift(html); log.innerHTML = S.log.slice(0, 8).map((x) => `<div>${x}</div>`).join(""); };
     const revive = (t, n) => { const back = S[t].out.splice(0, Math.min(n, S[t].out.length)); return back; };
@@ -109,7 +120,7 @@
       for (const t of ["A", "B"]) {
         $(`[data-s="${t}"]`, root).textContent = S[t].score;
         $(`[data-d="${t}"]`, root).innerHTML = [1, 2, 3, 4, 5, 6, 7].map((n) => `<span class="dot ${S[t].out.includes(n) ? "out" : ""}">${n}</span>`).join("");
-        $(`[data-q="${t}"]`, root).textContent = S[t].out.length ? "Sitting block: " + S[t].out.map((n) => "P" + n).join(" → ") : "All 7 on court";
+        $(`[data-q="${t}"]`, root).textContent = S[t].out.length ? "Block: " + S[t].out.map((n) => "P" + n).join(" → ") : "All 7 on court";
       }
       const R = S.raiding, D = other(R), dod = S.empty[R] >= 2;
       $("[data-raid]", root).innerHTML = `Team ${R}<br>raiding${dod ? `<br><b style="color:var(--bad)">DO-OR-DIE</b>` : ""}`;
@@ -119,7 +130,7 @@
       const bonusOk = on(D).length >= 6;
       bonusBox.disabled = !bonusOk; if (!bonusOk) bonusBox.checked = false;
       bonusBox.parentElement.title = bonusOk ? "" : "Bonus line is only active with 6+ defenders on court";
-      bonusBox.parentElement.style.opacity = bonusOk ? 1 : .45;
+      bonusBox.parentElement.classList.toggle("off", !bonusOk);
       hooks.onChange && hooks.onChange(S);
     };
     const lonaCheck = () => {

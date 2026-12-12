@@ -214,9 +214,36 @@
     ["A", "B"].forEach((t) => { for (let n = 1; n <= 7; n++) players[t].push(makePlayer(t, n)); });
     // soft contact shadow under every player, so feet feel planted (fades and shrinks when airborne)
     const blobTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"), g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, "rgba(0,0,0,.55)"); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+    // touch highlight: a colour picked per kit to stand out against that jersey (cyan on saffron, lime on indigo, …)
+    const TOUCH_CANDS = ["#00E5FF", "#7CFF2E", "#FF2BD6"].map((h) => new THREE.Color(h));
+    function touchColorFor(kit) {
+      const hk = {}; kit.getHSL(hk); let best = TOUCH_CANDS[0], bs = -1;
+      TOUCH_CANDS.forEach((c) => {
+        const hc = {}; c.getHSL(hc);
+        let dh = Math.abs(hc.h - hk.h); dh = Math.min(dh, 1 - dh) * 2;   // 0..1 hue distance
+        const score = dh * Math.min(1, hk.s * 2) + Math.abs(hc.l - hk.l) * 0.6;
+        if (score > bs) { bs = score; best = c; }
+      });
+      return best.clone();
+    }
+    const touchRingGeo = new THREE.RingGeometry(0.42, 0.58, 40), touchBackGeo = new THREE.RingGeometry(0.36, 0.66, 40);
+    function touchTint(p) {
+      const f = Math.min(1, p.flash * 1.5);
+      if (f <= 0) { if (p.tinted) { p.m.color.copy(p.kitCol); p.m.emissive.setRGB(0, 0, 0); p.ring.visible = false; p.tinted = false; } return; }
+      p.tinted = true;
+      p.m.color.copy(p.kitCol).lerp(p.touchCol, f * 0.95);
+      p.m.emissive.copy(p.touchCol).multiplyScalar(f * 0.45);
+      const g = p.g.position; p.ring.visible = true; p.ring.position.set(g.x, 0.12, g.z);
+      const sc = 1 + (1 - p.flash) * 0.6; p.ring.scale.set(sc, sc, sc); p.ring.material.opacity = 0.95 * f; p.ring.children[0].material.opacity = 0.55 * f;
+    }
     players.A.concat(players.B).forEach((p) => {
       p.blob = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, toneMapped: false }));
       p.blob.rotation.x = -Math.PI / 2; p.blob.renderOrder = 1; scene.add(p.blob);
+      p.kitCol = p.m.color.clone(); p.touchCol = touchColorFor(p.kitCol);
+      p.ring = new THREE.Mesh(touchRingGeo, new THREE.MeshBasicMaterial({ color: p.touchCol, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+      p.ring.rotation.x = -Math.PI / 2; p.ring.renderOrder = 3; p.ring.visible = false; scene.add(p.ring);
+      const back = new THREE.Mesh(touchBackGeo, new THREE.MeshBasicMaterial({ color: 0x07080a, transparent: true, opacity: 0.55, depthWrite: false, toneMapped: false }));
+      back.position.z = -0.001; back.renderOrder = 2; p.ring.add(back);
       if (opts.intro) { const st = seatSpot(p.team, p.n - 1); p.g.position.set(st.x, 0.1, st.z * 0.95); p.aiX = st.x; p.aiZ = st.z * 0.95; p.target.copy(p.g.position); }
     });
     const P = (t, n) => players[t][n - 1];
@@ -758,7 +785,7 @@
     el.addEventListener("pointerup", endPinch); el.addEventListener("pointercancel", endPinch);
     function inspect(on) {
       inspecting = on; opts.wheelZoom = on; opts.lockTouch = on; el.style.touchAction = on ? "none" : "";
-      players.A.concat(players.B).forEach((p) => { p.g.visible = !on; if (p.blob) p.blob.visible = !on; });
+      players.A.concat(players.B).forEach((p) => { p.g.visible = !on; if (p.blob) p.blob.visible = !on; if (on && p.ring) p.ring.visible = false; });
       user.theta = 0; user.phi = 0; user.zoom = 1;
       if (!on) { pinned = null; highlight(null); setZoneCard(null); }
     }
@@ -1307,7 +1334,7 @@
       const R = replaying, fr = R.rec.frames, at = R.from + (now - R.t0) * R.speed;
       while (R.fi < fr.length - 1 && fr[R.fi + 1].rt <= at) R.fi++;
       restore(fr[R.fi].d);
-      ALLP().forEach((p) => { applyPose(p, time); p.m.emissive.setRGB(p.flash * 0.9, p.flash * 0.2, 0); });
+      ALLP().forEach((p) => { applyPose(p, time); touchTint(p); });
       showGroups.chant = fr[R.fi].chant; chantLabel.follow = R.subject;
       while (R.ti < R.rec.tags.length && R.rec.tags[R.ti].rt <= at) { const tg = R.rec.tags[R.ti++]; showMove(tg.name, P(tg.team, tg.n)); }
       if (R.fi >= fr.length - 1 || at > R.to) endReplay();
@@ -1315,7 +1342,7 @@
     function endReplay() {
       const R = replaying; if (!R) return;
       restore(R.live); showGroups.chant = false; replaying = null;
-      ALLP().forEach((p) => { p.m.emissive.setRGB(0, 0, 0); p.flash = 0; });
+      ALLP().forEach((p) => { p.flash = 0; touchTint(p); });
       R.done(true);
     }
     function updateBlobs() {
@@ -1493,7 +1520,8 @@
       col = C();
       groundMat.color.copy(lin(col.ground));
       goldM.color.copy(lin(col.gold)); inkM.color.copy(lin(col.ink));
-      players.A.forEach((p) => p.m.color.copy(lin(col.indigo))); players.B.forEach((p) => p.m.color.copy(lin(col.saffron)));
+      const rekit = (p, hex) => { p.kitCol.copy(lin(hex)); p.touchCol.copy(touchColorFor(p.kitCol)); p.ring.material.color.copy(p.touchCol); p.m.color.copy(p.kitCol); p.tinted = true; touchTint(p); };
+      players.A.forEach((p) => rekit(p, col.indigo)); players.B.forEach((p) => rekit(p, col.saffron));
       applyKits();
     }
     const kits = {};
@@ -1501,7 +1529,7 @@
     function applyKits() {
       ["A", "B"].forEach((t) => {
         if (!kits[t]) return;
-        players[t].forEach((p) => p.m.color.copy(lin(kits[t])));
+        players[t].forEach((p) => { p.kitCol.copy(lin(kits[t])); p.m.color.copy(p.kitCol); p.touchCol.copy(touchColorFor(p.kitCol)); p.ring.material.color.copy(p.touchCol); p.tinted = true; touchTint(p); });
         staff.forEach((p) => { if (p.team !== t) return; if (p.role === "sub") p.m.color.copy(lin(kits[t])); if (p.role === "coach" || p.role === "assistant") p.m.color.copy(lin(shade(kits[t], 0.62))); });
       });
     }
@@ -1627,7 +1655,7 @@
         p.reach = Math.max(0, p.reach - ds * 2.2); p.hit = Math.max(0, p.hit - ds * 2.2);
         p.linkL += (p.linkTL - p.linkL) * Math.min(1, ds * 6); p.linkR += (p.linkTR - p.linkR) * Math.min(1, ds * 6);
         applyPose(p, time);
-        if (p.flash > 0) { p.flash = Math.max(0, p.flash - ds * 1.2); p.m.emissive.setRGB(p.flash * .9, p.flash * .2, 0); }
+        if (p.flash > 0 || p.tinted) { p.flash = Math.max(0, p.flash - ds * 0.9); touchTint(p); }
       };
       updateStaff(time, ds);
       updateCrowd(time, dt);
