@@ -33,15 +33,15 @@
   .rail a.on { background: var(--clay); color: #fff; border-color: var(--clay); }
 
   .story { position: relative; z-index: 5; width: var(--col); background: var(--bg); pointer-events: none; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-  .chap { min-height: 115vh; display: flex; align-items: center; padding-block: 12vh; }
-  .card { pointer-events: auto; width: calc(var(--col) - 88px); margin-left: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: clamp(1.1rem, 3vw, 1.6rem); display: grid; gap: 1.1rem; box-shadow: var(--shadow); }
+  .chap { min-height: 120vh; display: flex; align-items: center; padding-block: 16vh; }
+  .card { pointer-events: auto; width: calc(var(--col) - 88px); margin-left: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: clamp(1.5rem, 3.2vw, 2.4rem); display: grid; gap: 1.8rem; box-shadow: var(--shadow); }
   .card.wide { width: calc(var(--col) - 88px); }
   .card h2 { font-size: clamp(2rem, 4.4vw, 3rem); }
   .card .widget { background: var(--bg); }
   .zone-info { min-height: 3.2em; font-size: .92rem; padding: .6rem .8rem; border-radius: 8px; background: var(--clay-soft); }
 
   .hero { min-height: 100vh; display: flex; align-items: flex-end; padding-block: 90px 9vh; }
-  .hero-inner { pointer-events: auto; display: grid; gap: .9rem; width: calc(var(--col) - 88px); margin-left: 16px; }
+  .hero-inner { pointer-events: auto; display: grid; gap: 1.5rem; width: calc(var(--col) - 88px); margin-left: 16px; }
   .hero h1 { font-size: clamp(3.6rem, 6.4vw, 7.6rem); line-height: .8; font-weight: 900; }
   /* intro reveal: the title rises in while the court lines draw and the players jog on */
   @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
@@ -57,7 +57,7 @@
     -webkit-mask-image: radial-gradient(ellipse 62% 70% at 50% 50%, transparent 62%, #000 100%); mask-image: radial-gradient(ellipse 62% 70% at 50% 50%, transparent 62%, #000 100%); }
   .angle-seg { margin-top: .2rem; }
   .hero .deva { font: clamp(2rem, 4vw, 3rem)/1 var(--f-deva); color: var(--clay); }
-  .hero .lede { font-size: 1.12rem; max-width: 42ch; }
+  .hero .lede { font-size: 1.15rem; line-height: 1.65; max-width: 42ch; }
   .stats { display: flex; gap: 1.4rem; flex-wrap: wrap; }
   .stats div { display: grid; } .stats b { font: 800 1.7rem/1 var(--f-display); } .stats span { font-size: .78rem; color: var(--muted); max-width: 14ch; }
   .live { gap: .7rem; padding: .9rem; animation-delay: 1.5s !important; }
@@ -113,14 +113,21 @@
       border: 1px solid var(--line); border-radius: 999px; padding: .3rem .7rem; max-width: calc(100% - 24px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
     .stage-cap b { color: var(--clay); }
   }
+  /* breathing room inside the cards */
+  .card p { line-height: 1.65; }
+  .card .widget { padding: clamp(1.1rem, 2.4vw, 1.6rem); gap: 1.1rem; }
+  .card .raid-row { gap: .7rem; }
+  .card .more { margin-top: .2rem; }
+  .angle-seg { display: grid; grid-template-columns: repeat(3, auto); border-radius: 14px; }
+  .angle-seg button { border-radius: 10px; }
   /* chapter 4 library */
-  .lib { gap: .8rem; }
+  .lib { gap: 1.2rem; }
   .lib-tabs { display: grid; grid-template-columns: 1fr 1fr; border-radius: 14px; }
   .lib-tabs button { border-radius: 10px; }
   .lib-items .btn { display: inline-flex; align-items: center; gap: .4rem; }
   .chip-card { width: 11px; height: 15px; border-radius: 2px; display: inline-block; transform: rotate(-8deg); box-shadow: 0 1px 2px rgba(0,0,0,.3); }
   .card-green .chip-card { background: #2e9e4f; } .card-yellow .chip-card { background: #f2c014; } .card-red .chip-card { background: #d2302c; }
-  .lib-info { display: grid; gap: .45rem; min-height: 6.5em; }
+  .lib-info { display: grid; gap: .8rem; min-height: 6.5em; }
   .lib-info p { margin: 0; }
   .lib-rule { display: flex; gap: .6rem; align-items: baseline; font-size: .92rem; }
   .lib-rule span { flex: none; font: 700 .64rem var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--bg); background: var(--ink); border-radius: 4px; padding: .2rem .4rem; }
@@ -141,7 +148,6 @@
 <main class="story" id="story">
   <section class="hero" id="hero" data-view="hero">
     <div class="hero-inner">
-      <span class="eyebrow" id="heroEyebrow"></span>
       <h1 id="heroTitle"></h1>
       <span class="deva" lang="hi" id="heroDeva"></span>
       <p class="lede" id="heroLede"></p>
@@ -176,7 +182,7 @@
     try { localStorage.setItem("kb-theme", root.dataset.theme); } catch (e) {}
   });
 
-  $("#heroEyebrow").textContent = KB.hero.eyebrow; $("#heroTitle").textContent = KB.hero.title;
+  $("#heroTitle").textContent = KB.hero.title;
   $("#heroDeva").textContent = KB.hero.deva; $("#heroLede").textContent = KB.hero.lede;
   $("#stats").innerHTML = KB.hero.stats.map((s) => `<div><b>${s.v}</b><span>${s.l}</span></div>`).join("");
 
@@ -234,7 +240,7 @@
   let simState = null, current = null;
   const chapters = {
     roles: { view: "raid", build: (card, s) => {
-      card.insertAdjacentHTML("beforeend", W.points(s) + `<div class="widget"><div class="widget-title"><span>Play a raid on the court</span></div>
+      card.insertAdjacentHTML("beforeend", `<div class="widget"><div class="widget-title"><span>Play a raid on the court</span></div>
         <div class="raid-row"><button class="btn primary sm" data-r='{}'>Random raid</button><button class="btn sm" data-r='{"touches":1,"tackled":false,"bonus":false}'>1 touch, safe return</button><button class="btn sm" data-r='{"touches":2,"bonus":true,"tackled":false}'>2 touches + bonus</button><button class="btn sm" data-r='{"touches":0,"tackled":false,"bonus":false}'>Empty raid</button><button class="btn sm" data-r='{"touches":1,"tackled":true,"bonus":false}'>Raider gets tackled</button></div>
         <p class="verdict" data-rv style="font-weight:400">Every raid is different: a random raider, route, targets and moves. Every named move, tackle, card and foul is in chapter 4.</p>
         <div class="raid-row"><button class="btn sm" data-replay disabled>▶ Replay</button>
@@ -267,7 +273,7 @@
       }));
     } },
     court: { view: "court", labels: true, build: (card, s) => {
-      card.insertAdjacentHTML("beforeend", W.points(s) + `<div class="zone-info" id="zoneInfo" aria-live="polite">Tap a line or zone on the 3D court.</div>
+      card.insertAdjacentHTML("beforeend", `<div class="zone-info" id="zoneInfo" aria-live="polite">Tap a line or zone on the 3D court.</div>
         <div class="raid-row">${["mid", "baulk", "bonus", "lobby", "block"].map((z) => `<button class="btn sm" data-z="${z}">${KB.zones[z][0]}</button>`).join("")}</div>
         <div class="seg" role="group" aria-label="Camera"><button type="button" data-cv="court" aria-pressed="true">Angled</button><button type="button" data-cv="top" aria-pressed="false">Top-down</button></div>` + W.more(s, "Dimensions for women & sub-juniors"));
       card.querySelector(".more .body").insertAdjacentHTML("beforeend", `<div class="tbl-wrap"><table class="tbl mono"><thead><tr><th></th><th>Men</th><th>Women</th><th>Sub-jr</th></tr></thead><tbody>
@@ -300,7 +306,7 @@
     moves: { view: "raid", build: (card, s) => {
       card.classList.add("wide");
       const tabs = Object.keys(LIB);
-      card.insertAdjacentHTML("beforeend", W.points(s) + `<div class="widget lib">
+      card.insertAdjacentHTML("beforeend", `<div class="widget lib">
         <div class="seg lib-tabs" role="tablist" aria-label="Library">${tabs.map((t, i) => `<button type="button" role="tab" data-t="${t}" aria-pressed="${!i}">${LIB[t].label}</button>`).join("")}</div>
         <div class="raid-row lib-items"></div>
         <div class="lib-info" aria-live="polite"><p class="muted">Pick one to watch it on the court.</p></div>

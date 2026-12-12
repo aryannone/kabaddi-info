@@ -4,7 +4,6 @@
    3) Development Report 2026 (points 10–13)                                  */
 window.KB = {
   hero: {
-    eyebrow: "A 4,000-year-old contact sport, explained by playing it",
     title: "Kabaddi",
     deva: "कबड्डी",
     lede: "One breath. One raider. Seven defenders. No ball, no bat and no pads. Explore the court, run a raid and keep score as you scroll.",
@@ -19,25 +18,12 @@ window.KB = {
   sections: [
     {
       id: "roles", n: 1, kicker: "Gameplay", title: "Raiders vs. Defenders",
-      points: [
-        "Teams take turns sending one Raider into the opponent's half.",
-        "The Raider tags defenders and must return across the mid-line within 30 seconds.",
-        "The 7 Defenders (called Antis in IKF rules) try to stop the Raider getting back.",
-        "If the Raider tags nobody, they must still cross the Baulk Line for a valid empty raid."
-      ],
       more: `<p><b>The Raider (offense).</b> They cross the mid-line, touch one or more defenders with any part of the body, clothing or shoes, and return safely within the 30-second raid clock. Each defender tagged earns 1 point and goes out to the sitting block. For every point scored, the raiding team revives one of its own players, in the order they were put out (IKF, 2017).</p>
       <p><b>Baulk Line requirement.</b> A raider who touches nobody must still put at least one foot on the ground beyond the opponent's Baulk Line, with no part of the body touching the ground between the mid-line and the Baulk Line. Otherwise the raider is declared out.</p>
       <p><b>The Defenders (defense).</b> They work in coordinated chains, typically two-player corners and covers, using ankle holds, thigh holds, waist tackles and blocks. Holding the raider until the cant breaks or the 30 seconds run out earns 1 point and 1 revival.</p>`
     },
     {
       id: "court", n: 2, kicker: "The field of play", title: "Court Layout & Dimensions",
-      points: [
-        "A flat rectangle split into two identical halves by the Mid-Line.",
-        "Senior men: 13 m × 10 m including two 1 m lobbies.",
-        "Mid-line → Baulk 3.75 m · Baulk → Bonus 1 m · Bonus → End 1.75 m.",
-        "Lobbies are out of bounds until contact is made, then they become live.",
-        "Markings are 3–5 cm wide and count as part of the field of play."
-      ],
       more: `<p>Specifications follow the IKF and AKFI Version 2.1.0 regulations (AKFI, 2017).</p>
       <p><b>Lobbies:</b> stepping into a lobby before any touch eliminates that player. Once a touch or struggle happens, the lobbies become active areas that both the raider and the defenders may use.</p>
       <p><b>Baulk and Bonus lines</b> run only across the inner court (8 m for men, 6 m for women) and do not extend into the lobbies.</p>
@@ -70,11 +56,6 @@ window.KB = {
     },
     {
       id: "moves", n: 4, kicker: "Watch it in slow motion", title: "Moves, Cards & Fouls",
-      points: [
-        "Pick any raid move, tackle, card or foul and it is acted out on the court.",
-        "It plays at match speed, slows down at the key moment, then replays that moment at half speed.",
-        "Fouls end with the referee's whistle, his signal and the penalty; cards show what happens to the player."
-      ],
       more: `<p>Penalties shown follow the general kabaddi rules (AKFI/IKF). Cards are as used in Pro Kabaddi: green is a warning, yellow a two-minute suspension and red removal from the match. The exact consequences can vary with each competition's rulebook.</p>`
     }
   ],
