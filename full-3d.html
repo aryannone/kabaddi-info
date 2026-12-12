@@ -194,10 +194,18 @@
 
   const split = matchMedia("(max-width: 900px), (max-width: 1100px) and (orientation: portrait)");
   let court = null, zonesOn = false;
-  const ZONE_SIZE = { mid: "Full 10 m width, lobbies included", baulk: "3.75 m from the mid-line (men)", bonus: "4.75 m from the mid-line · 1.75 m before the end line",
-    end: "6.5 m from the mid-line", lobby: "1 m wide · 13 m long · one on each side", block: "8 m × 1 m · at least 2 m behind the end line", half: "6.5 m deep · 8 m wide (10 m with lobbies)" };
+  // [men, women] measurements for each zone (PKL / AKFI rules)
+  const ZONE_SIZE = {
+    mid:   ["Full 10 m width, lobbies included", "Full 8 m width, lobbies included"],
+    baulk: ["3.75 m from the mid-line", "3 m from the mid-line"],
+    bonus: ["4.75 m from the mid-line · 1.75 m before the end line", "4 m from the mid-line · 2 m before the end line"],
+    end:   ["6.5 m from the mid-line", "6 m from the mid-line"],
+    lobby: ["1 m wide · 13 m long · one on each side", "1 m wide · 12 m long · one on each side"],
+    block: ["8 m × 1 m · at least 2 m behind the end line", "6 m × 1 m · at least 2 m behind the end line"],
+    half:  ["6.5 m deep · 8 m wide (10 m with lobbies)", "6 m deep · 6 m wide (8 m with lobbies)"]
+  };
   // the zone's explanation is drawn on the court itself (next to the highlight, never over it)
-  const zoneHtml = (z) => z && KB.zones[z] ? `<span class="zc-n">${KB.zones[z][0]}</span><span class="zc-s">${ZONE_SIZE[z] || ""}</span><span class="zc-t">${KB.zones[z][1]}</span>` : null;
+  const zoneHtml = (z) => z && KB.zones[z] ? `<span class="zc-n">${KB.zones[z][0]}</span>${ZONE_SIZE[z] ? `<span class="zc-s"><b>Men</b> ${ZONE_SIZE[z][0]}</span><span class="zc-s"><b>Women</b> ${ZONE_SIZE[z][1]}</span>` : ""}<span class="zc-t">${KB.zones[z][1]}</span>` : null;
   const showZone = (z) => { if (court && court.setZoneCard) court.setZoneCard(zoneHtml(z)); };
   if (window.THREE) {
     court = KB3D.create($("#stage"), {

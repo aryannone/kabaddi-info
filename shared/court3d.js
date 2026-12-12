@@ -112,8 +112,9 @@
       end: [[-HALF - .14, -5, -HALF + .14, 5], [HALF - .14, -5, HALF + .14, 5]],
       lobby: [[-HALF, -5, HALF, -4], [-HALF, 4, HALF, 5]],
       block: [[-BLOCK_X - .5, -4, -BLOCK_X + .5, 4], [BLOCK_X - .5, -4, BLOCK_X + .5, 4]],
-      half: [[-HALF, -4, 0, 4], [0, -4, HALF, 4]]
+      half: [[0, -4, HALF, 4]]   // one half only: mirrored to the side that was picked
     };
+    let hlSide = 1;   // which half a "Court Half" highlight covers
     function highlight(zone) {
       while (hlGroup.children.length) { const c = hlGroup.children[0]; hlGroup.remove(c); c.geometry.dispose(); }
       if (!zone) return;
@@ -128,7 +129,7 @@
         return;
       }
       // flat zones and lines: a thin slab tracing the exact rectangle of the line or area
-      zoneRects[zone].forEach(([x0, z0, x1, z1]) => add(new THREE.BoxGeometry(x1 - x0, 0.02, z1 - z0), (x0 + x1) / 2, 0.122, (z0 + z1) / 2));
+      zoneRects[zone].map((r) => zone === "half" && hlSide < 0 ? [-r[2], r[1], -r[0], r[3]] : r).forEach(([x0, z0, x1, z1]) => add(new THREE.BoxGeometry(x1 - x0, 0.02, z1 - z0), (x0 + x1) / 2, 0.122, (z0 + z1) / 2));
     }
 
     // players: jointed humanoids (jersey with number, shorts, skin, shoes), animated procedurally
@@ -760,8 +761,9 @@
       user.theta = 0; user.phi = 0; user.zoom = 1;
       if (!on) { pinned = null; highlight(null); setZoneCard(null); }
     }
-    function focusZone(z) {
+    function focusZone(z, side = 1) {
       if (!VIEWS["z_" + z]) return;
+      hlSide = side; if (z === "half") VIEWS.z_half.target[0] = 3.25 * side;
       pinned = z; highlight(z); user.theta = 0; user.phi = 0; user.zoom = 1; setView("z_" + z);
       zcPan.tx = 0; zcPan.ty = 0; zcPan.tz = 1; zcSlot = -1;
     }
@@ -772,11 +774,12 @@
       const r = el.getBoundingClientRect();
       ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(ndc, camera);
-      return ray.ray.intersectPlane(plane, hitP) ? zoneAt(hitP.x, hitP.z) : null;
+      if (!ray.ray.intersectPlane(plane, hitP)) return null;
+      const z = zoneAt(hitP.x, hitP.z); if (z === "half") pickSide = hitP.x < 0 ? -1 : 1; return z;
     }
-    let hoverZone = null, pinned = null;
-    function hover(e) { if (!opts.clickZones) return; const z = pick(e); if (z !== hoverZone) { hoverZone = z; el.style.cursor = z ? "pointer" : "grab"; if (!(inspecting && pinned)) highlight(z || pinned); } }   // while a zone is open, the highlight stays on it
-    function click(e) { if (!opts.clickZones) return; const z = pick(e); if (inspecting && z) focusZone(z); else { pinned = z; highlight(z); } opts.onZone && opts.onZone(z); }
+    let hoverZone = null, pinned = null, pickSide = 1;
+    function hover(e) { if (!opts.clickZones) return; const z = pick(e); if (z !== hoverZone) { hoverZone = z; el.style.cursor = z ? "pointer" : "grab"; if (!(inspecting && pinned)) { if (z === "half") hlSide = pickSide; highlight(z || pinned); } } }   // while a zone is open, the highlight stays on it
+    function click(e) { if (!opts.clickZones) return; const z = pick(e); if (inspecting && z) focusZone(z, z === "half" ? pickSide : 1); else { if (z === "half") hlSide = pickSide; pinned = z; highlight(z); } opts.onZone && opts.onZone(z); }
 
     // ---------- choreography helpers ----------
     // Everything runs on simulation time, so slow motion slows the moves, the waits and the physics together.
@@ -1342,9 +1345,10 @@
     let stageW = 1, stageH = 1;
     function zcStyle() {
       const small = stageW < 560;
-      Object.assign(zc.style, { maxWidth: (small ? Math.min(250, stageW * 0.62) : 300) + "px", padding: small ? "9px 11px" : "13px 16px" });
+      Object.assign(zc.style, { width: small ? (stageW - 20) + "px" : "", maxWidth: (small ? stageW - 20 : 300) + "px", padding: small ? "9px 11px" : "13px 16px" });
       zc.querySelectorAll(".zc-n").forEach((e) => { e.style.font = `900 ${small ? 17 : 22}px/1 'Big Shoulders Display',sans-serif`; e.style.letterSpacing = ".05em"; e.style.textTransform = "uppercase"; });
-      zc.querySelectorAll(".zc-s").forEach((e) => { e.style.font = `600 ${small ? 9.5 : 11}px/1.35 'JetBrains Mono',monospace`; e.style.color = "#ffe56a"; e.style.letterSpacing = ".02em"; });
+      zc.querySelectorAll(".zc-s").forEach((e) => { e.style.font = `600 ${small ? 9.5 : 11}px/1.35 'JetBrains Mono',monospace`; e.style.color = "#ffe56a"; e.style.letterSpacing = ".02em";
+        e.querySelectorAll("b").forEach((t) => Object.assign(t.style, { display: "inline-block", minWidth: "4.6em", color: "rgba(255,255,255,.62)", fontWeight: "700", textTransform: "uppercase", letterSpacing: ".08em" })); });
       zc.querySelectorAll(".zc-t").forEach((e) => { e.style.font = `400 ${small ? 11.5 : 13.5}px/1.5 Inter,system-ui,sans-serif`; e.style.color = "rgba(255,255,255,.88)"; });
       zcW = zc.offsetWidth; zcH = zc.offsetHeight;
     }
@@ -1394,6 +1398,7 @@
     function zcSlots() {
       const m = stageW < 560 ? 10 : 16, top = m, bot = stageH - zcH - (stageW < 560 ? 42 : m), lft = m, rgt = stageW - zcW - m;
       const cx = (stageW - zcW) / 2, cy = (stageH - zcH) / 2;
+      if (stageW < 560) return [[lft, top], [lft, bot]];   // phones: a full-width strip above or below the court
       return [[rgt, top], [lft, top], [rgt, bot], [lft, bot], [cx, top], [cx, bot], [lft, cy], [rgt, cy]];
     }
     function updateZoneCard() {
@@ -1411,9 +1416,9 @@
         else {
           // nowhere is clear yet: keep the card in the first corner and slide the court away from it
           if (zcSlot < 0) zcSlot = 0;
-          const s = slots[zcSlot], dy = Math.sign(stageH / 2 - (s[1] + zcH / 2)) || 1, dx = zcPan.ty * dy >= stageH * 0.22 ? Math.sign(stageW / 2 - (s[0] + zcW / 2)) * 0.6 : 0, d = Math.hypot(dx, dy);   // slide straight down/up first, sideways only if that is not enough
+          const s = slots[zcSlot], dy = Math.sign(stageH / 2 - (s[1] + zcH / 2)) || 1, dx = stageW >= 560 && zcPan.ty * dy >= stageH * 0.22 ? Math.sign(stageW / 2 - (s[0] + zcW / 2)) * 0.6 : 0, d = Math.hypot(dx, dy);   // slide straight down/up first, sideways only if that is not enough
           if (Math.abs(zcPan.tz - zcPan.zoom) > 0.01 || Math.abs(zcPan.tx - zcPan.x) > 3 || Math.abs(zcPan.ty - zcPan.y) > 3) { zc.style.opacity = "0"; zcSvg.style.opacity = "0"; zcShown = false; return; }   // let the camera catch up before stepping again
-          const lim = { x: stageW * 0.2, y: stageH * 0.3 }, st = Math.min(stageW, stageH) * 0.03;
+          const lim = { x: stageW * 0.2, y: stageH * (stageW < 560 ? 0.5 : 0.3) }, st = Math.min(stageW, stageH) * 0.05;
           zcPan.tx = Math.max(-lim.x, Math.min(lim.x, zcPan.tx + dx / d * st)); zcPan.ty = Math.max(-lim.y, Math.min(lim.y, zcPan.ty + dy / d * st));
           if (Math.abs(zcPan.ty) >= stageH * 0.15) zcPan.tz = Math.min(1.6, zcPan.tz * 1.025);   // and pull back a little so the court shrinks away from the corner
           zc.style.opacity = "0"; zcSvg.style.opacity = "0"; zcShown = false;   // hidden until it no longer covers the shape
