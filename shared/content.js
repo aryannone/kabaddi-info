@@ -17,17 +17,17 @@ window.KB = {
 
   sections: [
     {
-      id: "roles", n: 1, kicker: "Gameplay", title: "Raiders vs. Defenders",
-      more: `<p><b>The Raider (offense).</b> They cross the mid-line, touch one or more defenders with any part of the body, clothing or shoes, and return safely within the 30-second raid clock. Each defender tagged earns 1 point and goes out to the sitting block. For every point scored, the raiding team revives one of its own players, in the order they were put out (IKF, 2017).</p>
-      <p><b>Baulk Line requirement.</b> A raider who touches nobody must still put at least one foot on the ground beyond the opponent's Baulk Line, with no part of the body touching the ground between the mid-line and the Baulk Line. Otherwise the raider is declared out.</p>
-      <p><b>The Defenders (defense).</b> They work in coordinated chains, typically two-player corners and covers, using ankle holds, thigh holds, waist tackles and blocks. Holding the raider until the cant breaks or the 30 seconds run out earns 1 point and 1 revival.</p>`
-    },
-    {
-      id: "court", n: 2, kicker: "The field of play", title: "Court Layout & Dimensions",
+      id: "court", n: 1, kicker: "The field of play", title: "Court Layout & Dimensions",
       more: `<p>Specifications follow the IKF and AKFI Version 2.1.0 regulations (AKFI, 2017).</p>
       <p><b>Lobbies:</b> stepping into a lobby before any touch eliminates that player. Once a touch or struggle happens, the lobbies become active areas that both the raider and the defenders may use.</p>
       <p><b>Baulk and Bonus lines</b> run only across the inner court (8 m for men, 6 m for women) and do not extend into the lobbies.</p>
       <p><b>Sitting block:</b> 8 m × 1 m (men), placed at least 2 m behind the end line. Players who are out wait here.</p>`
+    },
+    {
+      id: "roles", n: 2, kicker: "Gameplay", title: "Raiders vs. Defenders",
+      more: `<p><b>The Raider (offense).</b> They cross the mid-line, touch one or more defenders with any part of the body, clothing or shoes, and return safely within the 30-second raid clock. Each defender tagged earns 1 point and goes out to the sitting block. For every point scored, the raiding team revives one of its own players, in the order they were put out (IKF, 2017).</p>
+      <p><b>Baulk Line requirement.</b> A raider who touches nobody must still put at least one foot on the ground beyond the opponent's Baulk Line, with no part of the body touching the ground between the mid-line and the Baulk Line. Otherwise the raider is declared out.</p>
+      <p><b>The Defenders (defense).</b> They work in coordinated chains, typically two-player corners and covers, using ankle holds, thigh holds, waist tackles and blocks. Holding the raider until the cant breaks or the 30 seconds run out earns 1 point and 1 revival.</p>`
     },
     {
       id: "scoring", n: 3, kicker: "Point system", title: "How Points Are Scored",
