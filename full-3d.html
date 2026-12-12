@@ -133,6 +133,14 @@
   .lib-items .btn { display: inline-flex; align-items: center; gap: .4rem; }
   .chip-card { width: 11px; height: 15px; border-radius: 2px; display: inline-block; transform: rotate(-8deg); box-shadow: 0 1px 2px rgba(0,0,0,.3); }
   .card-green .chip-card { background: #2e9e4f; } .card-yellow .chip-card { background: #f2c014; } .card-red .chip-card { background: #d2302c; }
+  .card-none .chip-card { background: none; border: 1.5px dashed var(--muted); box-shadow: none; }
+  .chip-card.big { width: 22px; height: 30px; border-radius: 3px; flex: none; }
+  .lib-verdict { display: flex; align-items: center; gap: .8rem; padding: .7rem .9rem; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); }
+  .lib-verdict div { display: grid; gap: .1rem; } .lib-verdict b { font: 800 1.05rem/1.1 var(--f-display); letter-spacing: .05em; text-transform: uppercase; } .lib-verdict span { font-size: .85rem; color: var(--muted); }
+  .card-green.lib-verdict { border-color: #2e9e4f; } .card-yellow.lib-verdict { border-color: #f2c014; } .card-red.lib-verdict { border-color: #d2302c; }
+  .lib-then { display: grid; gap: .45rem; font-size: .92rem; }
+  .lib-then ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .3rem; } .lib-then li::marker { color: var(--clay); }
+  .lib-tag { justify-self: start; font: 700 .64rem var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--bg); background: var(--ink); border-radius: 4px; padding: .2rem .4rem; }
   .lib-info { display: grid; gap: .8rem; }
   .lib-info p { margin: 0; }
   .lib-rule { display: flex; gap: .6rem; align-items: baseline; font-size: .92rem; }
@@ -237,13 +245,20 @@
       { k: "red", name: "Red card", scene: ["violent", "red"], why: "After the whistle, the raider shoves the defender who tackled him. The referee shows a red card.", rule: "Removed from the match: his team plays the rest of the game a player short." }
     ] },
     fouls: { label: "Fouls", items: [
-      { k: "hold", name: "Holding clothes or hair", scene: ["hold"], why: "A defender stops the raider by grabbing his jersey from behind instead of holding his body or limbs.", rule: "The raider is declared not out and keeps his touch point." },
-      { k: "dangerous", name: "Dangerous tackling", scene: ["dangerous"], why: "The raider is lifted by the waist and dropped head first: a tackle that risks injury.", rule: "The raider is not out and keeps his points. Repeated or serious cases draw a card." },
-      { k: "cant", name: "Stifling the cant", scene: ["cant"], why: "A defender clamps a hand over the raider's mouth to stop the chant and make him lose his breath.", rule: "The raider is declared not out and the raiding team is awarded a point." },
-      { k: "scissor", name: "Illegal scissoring", scene: ["scissor"], why: "A defender drops to the mat and clamps both his legs round the raider's legs like scissors.", rule: "An illegal hold: the raider is not out and keeps his points." },
-      { k: "boundary", name: "Boundary violation", scene: ["boundary"], why: "Backing away from the raider, a corner steps over the side line without any contact.", rule: "That defender is out: 1 point to the raiding team." },
-      { k: "improper", name: "Improper raid", scene: ["improper"], why: "The raider crosses the mid-line without starting the cant.", rule: "The raid is stopped and the defending team gets a technical point." },
-      { k: "unsporting", name: "Unsporting behaviour", scene: ["unsporting", "green"], why: "Disputing a decision, abusive language or ignoring the officials' instructions.", rule: "A technical point to the opponents, plus a warning or card from the referee." }
+      { k: "hold", name: "Holding clothes or hair", scene: ["hold", "green"], card: "green", why: "A defender stops the raider by grabbing his jersey from behind instead of holding his body or limbs.", rule: "The raider is declared not out and keeps his touch point.",
+        then: ["Raider declared not out: his touch point stands", "+1 point to the raiding team", "Defender gets a green card: an official warning, he stays on"] },
+      { k: "dangerous", name: "Dangerous tackling", scene: ["dangerous", "yellow"], card: "yellow", why: "The raider is lifted by the waist and dropped head first: a tackle that risks injury.", rule: "The raider is not out and keeps his points; the tackler is suspended.",
+        then: ["Raider not out: his touch point stands", "+1 point to the raiding team", "Defender gets a yellow card: off for 2 minutes", "His team plays a player short until he returns"] },
+      { k: "cant", name: "Stifling the cant", scene: ["cant", "yellow"], card: "yellow", why: "A defender clamps a hand over the raider's mouth to stop the chant and make him lose his breath.", rule: "The raider is declared not out and the raiding team is awarded a point.",
+        then: ["Raider declared not out", "+1 technical point to the raiding team", "Defender gets a yellow card: off for 2 minutes"] },
+      { k: "scissor", name: "Illegal scissoring", scene: ["scissor", "green"], card: "green", why: "A defender drops to the mat and clamps both his legs round the raider's legs like scissors.", rule: "An illegal hold: the raider is not out and keeps his points.",
+        then: ["Raider not out: his touch point stands", "+1 point to the raiding team", "Defender gets a green card warning; doing it again earns a yellow"] },
+      { k: "boundary", name: "Boundary violation", scene: ["boundary", "none", "NO CARD · DEFENDER OUT"], card: "none", why: "Backing away from the raider, a corner steps over the side line without any contact.", rule: "That defender is out: 1 point to the raiding team.",
+        then: ["The defender who stepped out is out and goes to the sitting block", "+1 point to the raiding team", "No card: a rule breach, not misconduct"] },
+      { k: "improper", name: "Improper raid", scene: ["improper", "none", "NO CARD · +1 TO TEAM B"], card: "none", why: "The raider crosses the mid-line without starting the cant.", rule: "The raid is stopped and the defending team gets a technical point.",
+        then: ["The raid is stopped and the raider sent back", "+1 technical point to the defending team", "No card: a rule breach, not misconduct"] },
+      { k: "unsporting", name: "Unsporting behaviour", scene: ["unsporting", "green"], card: "green", why: "Disputing a decision, abusive language or ignoring the officials' instructions.", rule: "A technical point to the opponents, plus a warning or card from the referee.",
+        then: ["+1 technical point to the opponents", "Green card: an official warning, the player stays on", "Doing it again: yellow (2 minutes off), then red (out of the match)"] }
     ] }
   };
 
@@ -311,16 +326,19 @@
       </div>` + W.more(s, "About the penalties"));
       const itemsEl = card.querySelector(".lib-items"), info = card.querySelector(".lib-info"), again = card.querySelector("[data-again]"), slowBtn = card.querySelector("[data-slow]");
       let tab = tabs[0], last = null, busy = false;
-      const drawItems = () => { itemsEl.innerHTML = LIB[tab].items.map((m) => `<button class="btn sm${tab === "cards" ? " card-" + m.k : ""}" data-k="${m.k}">${tab === "cards" ? `<i class="chip-card"></i>` : ""}${m.name}</button>`).join(""); };
+      const cardOf = (m) => tab === "cards" ? m.k : m.card;
+      const drawItems = () => { itemsEl.innerHTML = LIB[tab].items.map((m) => `<button class="btn sm${cardOf(m) ? " card-" + cardOf(m) : ""}" data-k="${m.k}">${cardOf(m) ? `<i class="chip-card"></i>` : ""}${m.name}</button>`).join(""); };
+      const CARD_TXT = { green: ["Green card", "Official warning"], yellow: ["Yellow card", "2-minute suspension"], red: ["Red card", "Out of the match"], none: ["No card", "Rule breach, not misconduct"] };
       const setBusy = (b) => { busy = b; again.disabled = b || !last; slowBtn.disabled = b || !C.hasReplay(); itemsEl.querySelectorAll("button").forEach((x) => (x.disabled = b)); };
       async function play(m) {
         if (busy || C.busy) return; setBusy(true); last = m;
         itemsEl.querySelectorAll("[data-k]").forEach((x) => x.classList.toggle("primary", x.dataset.k === m.k));
-        info.innerHTML = `<p><b>${m.name}.</b> ${m.why}</p><p class="lib-rule"><span>Rule</span>${m.rule}</p><p class="lib-state mono">Playing at match speed…</p>`;
+        info.innerHTML = `<p><b>${m.name}.</b> ${m.why}</p>` + (m.card ? `<div class="lib-verdict card-${m.card}"><i class="chip-card big"></i><div><b>${CARD_TXT[m.card][0]}</b><span>${CARD_TXT[m.card][1]}</span></div></div>
+          <div class="lib-then"><span class="lib-tag">Consequences</span><ul>${m.then.map((t) => `<li>${t}</li>`).join("")}</ul></div>` : `<p class="lib-rule"><span>Rule</span>${m.rule}</p>`) + `<p class="lib-state mono">Playing at match speed…</p>`;
         const st = () => info.querySelector(".lib-state");
         C.sync({ A: [], B: [] });
         await new Promise((r) => setTimeout(r, 700));
-        const res = m.scene ? await C.playScene(m.scene[0], m.scene[1] || null) : await C.playRaid({ team: "A", bonus: false, tackled: false, focus: true, ...m.o });
+        const res = m.scene ? await C.playScene(m.scene[0], m.scene[1] || null, m.scene[2] || "") : await C.playRaid({ team: "A", bonus: false, tackled: false, focus: true, ...m.o });
         if (!res || current !== "moves") { setBusy(false); return; }
         await new Promise((r) => setTimeout(r, 700));
         if (current !== "moves") { setBusy(false); return; }

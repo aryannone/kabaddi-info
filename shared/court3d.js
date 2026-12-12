@@ -1072,7 +1072,7 @@
     /* ---------- fouls and cards, acted out: the incident, the whistle, the official's signal, the card and what follows ----------
        kind: hold · dangerous · cant · scissor · boundary · improper · unsporting · violent
        card: null | "green" | "yellow" | "red" (yellow = the offender sits out a 2-minute suspension, red = he leaves the match) */
-    async function playScene(kind, card = null) {
+    async function playScene(kind, card = null, note = "") {
       if (raiding || replaying) return null; raiding = true;
       const team = "A", s = 1, D = "B";
       const tok = raidToken, ABORT = {};
@@ -1219,7 +1219,7 @@
             await wt(500); raid.rmode = "walk"; await mv(raider, -s * 0.9, rpos().z * 0.5, 2.6);
             result.points = { A: 1 }; result.offender = g0;
           }
-          if (card) {
+          if (card && card !== "none") {
             const off = result.offender; raid.rmode = "stand";
             await showCard(off, card, card === "yellow" ? "YELLOW · OFF FOR 2 MINUTES" : card === "red" ? "RED · OUT OF THE MATCH" : "GREEN · OFFICIAL WARNING");
             if (card !== "green") result.off = off;
@@ -1241,7 +1241,7 @@
             cardHud("yellow", `#${off.n} BACK ON THE MAT`, 1800);
             off.mode = "walk"; const h = homeSpot(T, off.n); await mv(off, h.x, h.z, 2.6);
           } else { off.mode = "stand"; off.look = { x: 0, z: 0 }; cardHud("red", `#${off.n} OFF · TEAM ${T} PLAYS WITH 6`, 3200); await wt(1400); }
-        } else if (card) cardHud(card, card === "green" ? "GREEN · WARNING ONLY, PLAY ON" : "", 2400);
+        } else if (card) cardHud(card, note || (card === "green" ? "GREEN · WARNING ONLY, PLAY ON" : card === "none" ? "NO CARD · PLAY ON" : ""), 3600);
         lastResult = result;
         return result;
       } catch (e) { if (e !== ABORT) throw e; return null; }
@@ -1454,7 +1454,7 @@
         { opacity: 0, transform: "translateX(-50%) translateY(-8px) scale(1)" }
       ], { duration: 2600, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both" });
     }
-    const CARD_COL = { green: "#2e9e4f", yellow: "#f2c014", red: "#d2302c" };
+    const CARD_COL = { green: "#2e9e4f", yellow: "#f2c014", red: "#d2302c", none: "#4a4f57" };   // none: a grey "no card" tile
     let cardTimer = 0;
     function cardHud(c, text, ms = 3600) {
       const w = Hq("card"); clearTimeout(cardTimer);
